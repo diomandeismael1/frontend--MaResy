@@ -1,0 +1,91 @@
+import { Link } from "react-router-dom";
+
+import { useDispatch, useSelector } from "react-redux";
+
+import { logout } from "../features/auth/authSlice";
+
+function Navbar() {
+
+  const { isAuthenticated, user } =
+    useSelector((state) => state.auth);
+
+  const dispatch = useDispatch();
+
+  function handleLogout() {
+    dispatch(logout());
+  }
+
+  return (
+    <nav className="bg-white shadow-md px-8 py-4 flex justify-between items-center">
+
+      {/* LOGO */}
+
+      <Link
+        to="/"
+        className="text-2xl font-bold text-rose-500"
+      >
+        MaResy
+      </Link>
+
+      {/* NAVIGATION */}
+
+      <div className="flex items-center gap-5">
+
+        <Link
+          to="/"
+          className="hover:text-rose-500 transition"
+        >
+          Home
+        </Link>
+
+        <Link
+          to="/dashboard"
+          className="hover:text-rose-500 transition"
+        >
+          Dashboard
+        </Link>
+
+        {/* SI NON CONNECTÉ */}
+
+        {!isAuthenticated && (
+          <>
+            <Link
+              to="/login"
+              className="hover:text-rose-500 transition"
+            >
+              Login
+            </Link>
+
+            <Link
+              to="/register"
+              className="bg-rose-500 text-white px-4 py-2 rounded-xl hover:bg-rose-600 transition"
+            >
+              Register
+            </Link>
+          </>
+        )}
+
+        {/* SI CONNECTÉ */}
+
+        {isAuthenticated && (
+          <>
+            <span className="text-slate-600">
+              Bonjour {user?.name}
+            </span>
+
+            <button
+              onClick={handleLogout}
+              className="text-red-500 hover:text-red-600 font-medium"
+            >
+              Logout
+            </button>
+          </>
+        )}
+
+      </div>
+
+    </nav>
+  );
+}
+
+export default Navbar;

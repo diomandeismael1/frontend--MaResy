@@ -1,0 +1,162 @@
+import { useState, useEffect } from 'react';
+
+import { useDispatch, useSelector } from 'react-redux';
+
+import { Link, useNavigate } from 'react-router-dom';
+
+import { loginUser } from '../features/auth/authSlice';
+
+export default function Login() {
+
+  const dispatch = useDispatch();
+
+  const navigate = useNavigate();
+
+  const {
+    loading,
+    error,
+    isAuthenticated,
+  } = useSelector((state) => state.auth);
+
+  const [formData, setFormData] = useState({
+    email: '',
+    password: '',
+  });
+
+  // Redirection automatique si connecté
+
+  useEffect(() => {
+
+    if (isAuthenticated) {
+      navigate('/');
+    }
+
+  }, [isAuthenticated, navigate]);
+
+  // Gestion des inputs
+
+  function handleChange(e) {
+
+    setFormData({
+      ...formData,
+      [e.target.name]: e.target.value,
+    });
+  }
+
+  // Submit login
+
+  async function handleSubmit(e) {
+
+    e.preventDefault();
+
+    await dispatch(loginUser(formData));
+  }
+
+  return (
+    <div className="min-h-screen flex items-center justify-center bg-slate-100 px-4">
+
+      <div className="bg-white shadow-xl rounded-3xl w-full max-w-md p-8">
+
+        {/* TITLE */}
+
+        <div className="mb-8 text-center">
+
+          <h1 className="text-3xl font-bold text-slate-800">
+            Welcome Back
+          </h1>
+
+          <p className="text-slate-500 mt-2">
+            Connectez-vous à votre compte
+          </p>
+
+        </div>
+
+        {/* ERROR */}
+
+        {error && (
+          <div className="bg-red-100 border border-red-300 text-red-600 px-4 py-3 rounded-xl mb-4 text-sm">
+            {error}
+          </div>
+        )}
+
+        {/* FORM */}
+
+        <form
+          onSubmit={handleSubmit}
+          className="space-y-5"
+        >
+
+          {/* EMAIL */}
+
+          <div>
+
+            <label className="block text-sm font-medium text-slate-700 mb-2">
+              Email
+            </label>
+
+            <input
+              type="email"
+              name="email"
+              placeholder="Votre email"
+              value={formData.email}
+              onChange={handleChange}
+              required
+              className="w-full border border-slate-200 rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-rose-400"
+            />
+
+          </div>
+
+          {/* PASSWORD */}
+
+          <div>
+
+            <label className="block text-sm font-medium text-slate-700 mb-2">
+              Mot de passe
+            </label>
+
+            <input
+              type="password"
+              name="password"
+              placeholder="Votre mot de passe"
+              value={formData.password}
+              onChange={handleChange}
+              required
+              className="w-full border border-slate-200 rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-rose-400"
+            />
+
+          </div>
+
+          {/* BUTTON */}
+
+          <button
+            type="submit"
+            disabled={loading}
+            className="w-full bg-rose-500 hover:bg-rose-600 text-white py-3 rounded-xl font-semibold transition duration-200 disabled:opacity-50"
+          >
+
+            {loading ? 'Connexion...' : 'Se connecter'}
+
+          </button>
+
+        </form>
+
+        {/* FOOTER */}
+
+        <p className="text-center text-slate-500 text-sm mt-6">
+
+          Vous n'avez pas de compte ?
+
+          <Link
+            to="/register"
+            className="text-rose-500 font-medium ml-1 hover:underline"
+          >
+            Inscription
+          </Link>
+
+        </p>
+
+      </div>
+
+    </div>
+  );
+}
