@@ -70,7 +70,7 @@ function Navbar() {
         {isAuthenticated && (
           <>
             <span className="text-slate-600">
-              Bonjour {user?.name}
+              Bonjour {user?.first_name}
             </span>
 
             <button
