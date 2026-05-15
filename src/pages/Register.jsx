@@ -107,7 +107,7 @@ export default function Register() {
               ⌂
             </span>
 
-            StayNow
+            MaResy
 
           </Link>
 
@@ -124,7 +124,7 @@ export default function Register() {
           ">
             Bienvenue sur
             <span className="text-rose-500">
-              {' '}StayNow
+              {' '}MaResy
             </span>
           </h1>
 
@@ -143,11 +143,8 @@ export default function Register() {
             ou partagez votre espace avec
             des voyageurs du monde entier.
           </p>
-
         </div>
-
         {/* ROLE CARDS */}
-
         <div className="
           grid
           grid-cols-1

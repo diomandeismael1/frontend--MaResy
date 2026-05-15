@@ -1,45 +1,62 @@
-// src/features/properties/propertiesSlice.js
-import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
+import {
+  createSlice,
+  createAsyncThunk,
+} from '@reduxjs/toolkit';
+
 import api from '../../services/api';
 
 export const fetchProperties = createAsyncThunk(
-  'properties/fetchAll',
-  async (filters = {}) => {
-    const res = await api.get('/properties', { params: filters });
-    return res.data;
-  }
-);
+  'properties/fetchProperties',
 
-export const createProperty = createAsyncThunk(
-  'properties/create',
-  async (formData, { rejectWithValue }) => {
+  async (_, { rejectWithValue }) => {
+
     try {
-      // formData est un FormData (pour gérer les images)
-      const res = await api.post('/properties', formData, {
-        headers: { 'Content-Type': 'multipart/form-data' },
-      });
+
+      const res =
+        await api.get('/properties');
+
       return res.data;
+
     } catch (err) {
-      return rejectWithValue(err.response.data.error);
+
+      return rejectWithValue(
+        err.response?.data?.error ||
+        'Erreur chargement logements'
+      );
     }
   }
 );
 
-const propertiesSlice = createSlice({
+const propertySlice = createSlice({
+
   name: 'properties',
-  initialState: { items: [], current: null, loading: false, error: null },
+
+  initialState: {
+    properties: [],
+    loading: false,
+    error: null,
+  },
+
   reducers: {},
+
   extraReducers: (builder) => {
+
     builder
-      .addCase(fetchProperties.pending,   (state) => { state.loading = true; })
+
+      .addCase(fetchProperties.pending, (state) => {
+        state.loading = true;
+      })
+
       .addCase(fetchProperties.fulfilled, (state, action) => {
         state.loading = false;
-        state.items   = action.payload;
+        state.properties = action.payload;
       })
-      .addCase(createProperty.fulfilled, (state, action) => {
-        state.items.push(action.payload);
+
+      .addCase(fetchProperties.rejected, (state, action) => {
+        state.loading = false;
+        state.error = action.payload;
       });
   },
 });
 
-export default propertiesSlice.reducer;
+export default propertySlice.reducer;
