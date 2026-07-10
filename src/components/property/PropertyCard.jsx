@@ -40,9 +40,8 @@ export default function PropertyCard({
         h-72
         overflow-hidden
       ">
-
         <img
-          src={property.images?.[0]?.url}
+          src={`http://localhost:5000${property.images?.[0]?.image_url}`}
           alt={property.title}
           className="
             w-full

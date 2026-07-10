@@ -6,7 +6,7 @@ import { logout } from "../features/auth/authSlice";
 
 function Navbar() {
 
-  const { isAuthenticated, user } =
+  const { isAuthenticated, user, role } =
     useSelector((state) => state.auth);
 
   const dispatch = useDispatch();
@@ -38,12 +38,23 @@ function Navbar() {
           Accueil
         </Link>
 
-        <Link
+        {
+          isAuthenticated && (
+            <Link
+              to="/dashboard"
+              className="hover:text-rose-500 transition"
+            >
+              Admin
+            </Link>
+          )
+        }
+        
+        {/* <Link
           to="/dashboard"
           className="hover:text-rose-500 transition"
         >
           Tableau de bord
-        </Link>
+        </Link> */}
 
         {/* SI NON CONNECTÉ */}
 
@@ -72,11 +83,15 @@ function Navbar() {
             <span className="text-slate-600">
               Bonjour {user?.first_name}
             </span>
+            <Link to="/profile">
+                Profile
+              </Link>
 
             <button
               onClick={handleLogout}
               className="text-red-500 hover:text-red-600 font-medium"
             >
+              
               Logout
             </button>
           </>

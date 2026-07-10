@@ -1,65 +1,62 @@
-import {
-  createSlice,
-  createAsyncThunk,
-} from '@reduxjs/toolkit';
+// src/features/booking/bookingSlice.js
 
-import api from '../../services/api';
+import { createSlice, createAsyncThunk } from "@reduxjs/toolkit";
+import api from "../../services/api";
 
 export const createBooking = createAsyncThunk(
-
-  'bookings/createBooking',
-
-  async (bookingData, { rejectWithValue }) => {
-
+  "booking/createBooking",
+  async (bookingData, thunkAPI) => {
     try {
-
-      const res = await api.post(
-        '/bookings',
-        bookingData
-      );
-
-      return res.data;
-
-    } catch (err) {
-
-      return rejectWithValue(
-        err.response?.data?.error ||
-        'Erreur réservation'
+      const response = await api.post("/bookings", bookingData);
+      return response.data;
+    } catch (error) {
+      return thunkAPI.rejectWithValue(
+        error.response?.data?.error || "Erreur lors de la création de la réservation."
       );
     }
   }
 );
 
+const initialState = {
+  booking: null,
+  loading: false,
+  success: false,
+  error: null,
+};
+
 const bookingSlice = createSlice({
-
-  name: 'bookings',
-
-  initialState: {
-    loading: false,
-    success: false,
-    error: null,
+  name: "booking",
+  initialState,
+  reducers: {
+    resetBooking: (state) => {
+      state.booking = null;
+      state.loading = false;
+      state.success = false;
+      state.error = null;
+    },
   },
-
-  reducers: {},
-
   extraReducers: (builder) => {
-
     builder
-
       .addCase(createBooking.pending, (state) => {
         state.loading = true;
+        state.success = false;
+        state.error = null;
       })
 
-      .addCase(createBooking.fulfilled, (state) => {
+      .addCase(createBooking.fulfilled, (state, action) => {
         state.loading = false;
         state.success = true;
+        state.booking = action.payload;
       })
 
       .addCase(createBooking.rejected, (state, action) => {
         state.loading = false;
+        state.success = false;
         state.error = action.payload;
       });
   },
 });
+
+export const { resetBooking } = bookingSlice.actions;
 
 export default bookingSlice.reducer;

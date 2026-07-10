@@ -12,6 +12,7 @@ async ({ email, password }, { rejectWithValue }) => {
     });
 
     localStorage.setItem('token', res.data.token);
+    localStorage.setItem('user', JSON.stringify(res.data.user));
 
     return res.data;
 
@@ -30,13 +31,9 @@ async (userData, { rejectWithValue }) => {
     try {
 
     const res = await api.post('/auth/register', userData);
-
     localStorage.setItem('token', res.data.token);
-
     return res.data;
-
     } catch (err) {
-
     return rejectWithValue(
         err.response?.data?.error || 'Erreur inscription'
     );
@@ -44,12 +41,27 @@ async (userData, { rejectWithValue }) => {
 }
 );
 
+export const fetchMe = createAsyncThunk(
+'auth/fetchMe',
+async (_, { rejectWithValue }) => {
+    try {
+        const res = await api.get('/auth/me');
+        return res.data;
+    } catch (err) {
+        return rejectWithValue(
+            err.response?.data?.error || 'Erreur lors de la récupération des informations de l\'utilisateur'
+        );
+    }
+}
+);
+
 const initialState = {
-user: null,
+user: localStorage.getItem('user') ? JSON.parse(localStorage.getItem('user')) : null,
 token: localStorage.getItem('token') || null,
-isAuthenticated: false,
+isAuthenticated: !!localStorage.getItem('token'),
 loading: false,
 error: null,
+
 };
 
 const authSlice = createSlice({
@@ -57,9 +69,12 @@ name: 'auth',
 initialState,
 
 reducers: {
+
+    // LOGOUT
     logout: (state) => {
 
     localStorage.removeItem('token');
+    localStorage.removeItem('user');
 
     state.user = null;
     state.token = null;

@@ -4,6 +4,7 @@ import registerHostReducer from './features/auth/registerHostSlice';
 import favoriteReducer from './features/favorites/favoriteSlice';
 import propertiesReducer from './features/properties/propertiesSlice';
 import bookingsReducer from './features/bookings/bookingSlice';
+import myPropertiesReducer from  './features/properties/myPropertiesSlice'
 
 export const store = configureStore({
   reducer: {
@@ -12,6 +13,7 @@ export const store = configureStore({
     favorites : favoriteReducer,
     properties : propertiesReducer ,
     bookings : bookingsReducer ,
+    myProperties : myPropertiesReducer ,
 
   },
 });

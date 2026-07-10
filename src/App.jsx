@@ -1,23 +1,64 @@
+import {useDispatch, useSelector} from 'react-redux'
+
+
+
+import ProtectedRoute from './components/ProtectedRoute'
+import {useEffect} from 'react'
 import Login from './pages/Login'
 import Register from './pages/Register'
 import DashBoard from './pages/DashBoard'
 import Home from './pages/Home'
-
+import Profile from './pages/Profile'
 import NavBar from './components/NavBar'
+import MyProperties from './components/property/MyProperties'
+import AddProperty from './components/property/AddProperty'
 import { Route, BrowserRouter, Routes } from 'react-router-dom'
 import './App.css'
 
 function App() {
 
+  const dispatch = useDispatch();
+  const {token , user, loading} = useSelector((s)=> s.auth);
+
+  useEffect(() => {
+    if (token && !user) dispatch(fetchMe());
+  }, []);
   return (
     <>
       <BrowserRouter>
       <NavBar />
         <Routes>
+
+          {/* Routes publiques */}
           <Route path="/login" element={<Login />} />
           <Route path="/register" element={<Register />} />
-          <Route path="/dashboard" element={<DashBoard />} />
           <Route path='/' element={<Home />} />
+
+          {/* Routes publiques */} 
+              <Route path="/dashboard" element={
+                <ProtectedRoute>
+                  <DashBoard/>
+                </ProtectedRoute>
+                }
+                />
+              <Route path="/profile" element={
+                <ProtectedRoute>
+                  <Profile />
+                </ProtectedRoute>
+                } />
+              <Route path="/myprops" element={
+                <ProtectedRoute>
+                  <MyProperties />
+                </ProtectedRoute>
+                } />
+
+          {/* Routes protéger hote */}
+          
+              <Route path='/addproperty' element={
+                <ProtectedRoute role='host'>
+                  <AddProperty/>
+                </ProtectedRoute>
+                }/>
 
         </Routes>
     </BrowserRouter>
