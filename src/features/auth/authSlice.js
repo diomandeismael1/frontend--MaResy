@@ -5,19 +5,14 @@ export const loginUser = createAsyncThunk(
 'auth/login',
 async ({ email, password }, { rejectWithValue }) => {
     try {
-
     const res = await api.post('/auth/login', {
         email,
         password,
     });
-
     localStorage.setItem('token', res.data.token);
     localStorage.setItem('user', JSON.stringify(res.data.user));
-
     return res.data;
-
     } catch (err) {
-
     return rejectWithValue(
         err.response?.data?.error || 'Erreur de connexion'
     );
@@ -32,6 +27,7 @@ async (userData, { rejectWithValue }) => {
 
     const res = await api.post('/auth/register', userData);
     localStorage.setItem('token', res.data.token);
+    localStorage.setItem('user', JSON.stringify(res.data.user));
     return res.data;
     } catch (err) {
     return rejectWithValue(

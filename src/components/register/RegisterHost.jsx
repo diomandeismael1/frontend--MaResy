@@ -58,7 +58,7 @@ export default function RegisterHost() {
       min-h-screen
       relative
       overflow-hidden
-      bg-gradient-to-br
+      bg-linear-to-br
       from-rose-50
       via-white
       to-slate-100
@@ -242,7 +242,7 @@ export default function RegisterHost() {
             <div
               className="
                 h-full
-                bg-gradient-to-r
+                bg-linear-to-r
                 from-rose-400
                 to-rose-500
                 rounded-full

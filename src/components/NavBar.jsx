@@ -66,7 +66,6 @@ function Navbar() {
             >
               Se connecter
             </Link>
-
             <Link
               to="/register"
               className="bg-rose-500 text-white px-4 py-2 rounded-xl hover:bg-rose-600 transition"
@@ -96,9 +95,7 @@ function Navbar() {
             </button>
           </>
         )}
-
       </div>
-
     </nav>
   );
 }

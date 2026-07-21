@@ -2,6 +2,7 @@
 import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
 import api from '../../services/api';
 
+
 // Soumission finale : crée compte + logement en une requête
 export const submitHostRegistration = createAsyncThunk(
   'registerHost/submit',
@@ -10,6 +11,7 @@ export const submitHostRegistration = createAsyncThunk(
       const res = await api.post('/auth/register/host', allData);
       localStorage.setItem('token', res.data.token);
       return res.data; // { user, token, property }
+      console.log('Soumission réussie :', res.data);
     } catch (err) {
       return rejectWithValue(err.response?.data?.error || 'Erreur lors de l\'inscription');
     }
@@ -55,11 +57,12 @@ const registerHostSlice = createSlice({
       // Étape 1 — Infos personnelles
       first_name: '', last_name: '', email: '', password: '', phone: '',
       // Étape 2 — Localisation
-      country: '', city: '', address: '',
+      country: '', city: '', address: '',lat: null, lng: null,
       // Étape 3 — Détails logement
       title: '', description: '', price_per_night: '', max_guests: '', num_rooms: '',
       // Étape 4 — Photos (stockées localement avant upload)
       photoFiles: [],
+      
     },
     // Résultat après soumission
     createdUser:     null,
@@ -96,7 +99,7 @@ const registerHostSlice = createSlice({
     // Réinitialiser tout (utile si l'utilisateur abandonne)
     resetRegistration(state) {
       state.step             = 1;
-      state.formData         = { first_name:'', last_name:'', email:'', password:'', phone:'', country:'', city:'', address:'', title:'', description:'', price_per_night:'', max_guests:'', num_rooms:'', photoFiles:[] };
+      state.formData         = { first_name:'', last_name:'', email:'', password:'', phone:'', country:'', city:'', address:'',lat: null, lng: null, title:'', description:'', price_per_night:'', max_guests:'', num_rooms:'', photoFiles:[] };
       state.createdUser      = null;
       state.createdProperty  = null;
       state.token            = null;
@@ -148,6 +151,6 @@ export const {
   nextStep, prevStep, goToStep,
   updateFormData, setPhotoFiles,
   resetRegistration, clearError,
-} = registerHostSlice.actions;
+} = registerHostSlice.actions; 
 
 export default registerHostSlice.reducer;

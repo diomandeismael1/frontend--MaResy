@@ -1,312 +1,105 @@
+// src/components/property/addProperties/steps/StepLocation.jsx
 import { useState } from 'react';
-
 import { useDispatch, useSelector } from 'react-redux';
-
-import {
-  updateFormData,
-  nextStep,
-  prevStep,
-} from '../../../features/auth/registerHostSlice';
-
-const COUNTRIES = [
-  "Côte d'Ivoire",
-  'Sénégal',
-  'Mali',
-  'Burkina Faso',
-  'Guinée',
-  'Cameroun',
-  'France',
-  'Belgique',
-  'Canada',
-  'Maroc',
-  'Algérie',
-  'Tunisie',
-];
+import { updateFormData, nextStep } from '../../../features/auth/registerHostSlice'
+import LocationPicker from '../../../components/property/LocationPicker';
 
 export default function StepLocation() {
-
-  const dispatch = useDispatch();
-
-  const { formData } =
-    useSelector((s) => s.registerHost);
+  const dispatch   = useDispatch();
+  const { formData } = useSelector((s) => s.registerHost);
 
   const [local, setLocal] = useState({
-    country: formData.country,
-    city: formData.city,
-    address: formData.address,
+    country: formData.country || 'Cote d\'Ivoire',
+    city:    formData.city    || '',
+    address: formData.address || '',
+    lat:     formData.lat    || null,
+    lng:     formData.lng    || null,
   });
-
   const [errors, setErrors] = useState({});
 
-  function set(field) {
-    return (e) => {
+  const set = (f) => (e) => {
+    setLocal({ ...local, [f]: e.target.value });
+    if (errors[f]) setErrors({ ...errors, [f]: null });
+  };
 
-      setLocal({
-        ...local,
-        [field]: e.target.value,
-      });
+  // ✅ Appelé par LocationPicker quand l'utilisateur clique sur la carte
+  const handleMapClick = ({ lat, lng }) => {
+    setLocal((prev) => ({ ...prev, lat, lng }));
+    if (errors.position) setErrors({ ...errors, position: null });
+  };
 
-      if (errors[field]) {
-        setErrors({
-          ...errors,
-          [field]: null,
-        });
-      }
-    };
-  }
-
-  function validate() {
-
+  const validate = () => {
     const e = {};
-
-    if (!local.country) {
-      e.country = 'Sélectionnez un pays';
-    }
-
-    if (!local.city.trim()) {
-      e.city = 'La ville est requise';
-    }
-
+    if (!local.city.trim()) e.city     = 'La ville est requise';
+    if (!local.lat)         e.position = 'Cliquez sur la carte pour placer le logement';
     return e;
-  }
+  };
 
-  function handleNext() {
-
+  const handleNext = () => {
     const errs = validate();
-
-    if (Object.keys(errs).length > 0) {
-      setErrors(errs);
-      return;
-    }
-
+    if (Object.keys(errs).length) { setErrors(errs); return; }
+    // ✅ Sauvegarde tout dans Redux, y compris lat/lng
     dispatch(updateFormData(local));
-
     dispatch(nextStep());
-  }
-
-  function FieldError({ error }) {
-
-    if (!error) return null;
-
-    return (
-      <p className="text-red-500 text-xs mt-2">
-        {error}
-      </p>
-    );
-  }
+  };
 
   return (
-    <div className="max-w-xl mx-auto">
-
-      {/* CARD */}
-
-      <div className="bg-white rounded-3xl shadow-xl border border-slate-100 p-8">
-
-        {/* HEADER */}
-
-        <div className="mb-8">
-
-          <div className="inline-flex items-center gap-2 bg-rose-50 text-rose-500 px-4 py-2 rounded-full text-sm font-medium mb-4">
-            Étape 2
-          </div>
-
-          <h2 className="text-3xl font-bold text-slate-800">
-            Localisation
-          </h2>
-
-          <p className="text-slate-500 mt-2">
-            Où se trouve votre logement ?
-          </p>
-
-        </div>
-
-        {/* FORM */}
-
-        <div className="space-y-5">
-
-          {/* COUNTRY */}
-
-          <div>
-
-            <label className="block text-sm font-semibold text-slate-700 mb-2">
-              Pays
-            </label>
-
-            <select
-              value={local.country}
-              onChange={set('country')}
-              className={`
-                w-full
-                rounded-2xl
-                border
-                px-4
-                py-3
-                bg-white
-                text-slate-700
-                shadow-sm
-                transition
-                focus:outline-none
-                focus:ring-4
-                focus:ring-rose-100
-                focus:border-rose-400
-                ${
-                  errors.country
-                    ? 'border-red-400'
-                    : 'border-slate-200'
-                }
-              `}
-            >
-
-              <option value="">
-                Sélectionner un pays…
-              </option>
-
-              {COUNTRIES.map((country) => (
-                <option
-                  key={country}
-                  value={country}
-                >
-                  {country}
-                </option>
-              ))}
-
-            </select>
-
-            <FieldError error={errors.country} />
-
-          </div>
-
-          {/* CITY */}
-
-          <div>
-
-            <label className="block text-sm font-semibold text-slate-700 mb-2">
-              Ville
-            </label>
-
-            <input
-              type="text"
-              placeholder="Ex : Abidjan, Dakar, Paris..."
-              value={local.city}
-              onChange={set('city')}
-              className={`
-                w-full
-                rounded-2xl
-                border
-                px-4
-                py-3
-                bg-white
-                text-slate-700
-                placeholder:text-slate-400
-                shadow-sm
-                transition
-                focus:outline-none
-                focus:ring-4
-                focus:ring-rose-100
-                focus:border-rose-400
-                ${
-                  errors.city
-                    ? 'border-red-400'
-                    : 'border-slate-200'
-                }
-              `}
-            />
-
-            <FieldError error={errors.city} />
-
-          </div>
-
-          {/* ADDRESS */}
-
-          <div>
-
-            <label className="block text-sm font-semibold text-slate-700 mb-2">
-              Adresse
-              <span className="text-slate-400 font-normal ml-1">
-                (optionnel)
-              </span>
-            </label>
-
-            <input
-              type="text"
-              placeholder="Ex : Cocody Angré 8e tranche"
-              value={local.address}
-              onChange={set('address')}
-              className="
-                w-full
-                rounded-2xl
-                border
-                border-slate-200
-                px-4
-                py-3
-                bg-white
-                text-slate-700
-                placeholder:text-slate-400
-                shadow-sm
-                transition
-                focus:outline-none
-                focus:ring-4
-                focus:ring-rose-100
-                focus:border-rose-400
-              "
-            />
-
-            <div className="bg-slate-50 border border-slate-100 rounded-2xl p-4 mt-3">
-
-              <p className="text-sm text-slate-500 leading-relaxed">
-                🔒 L'adresse exacte ne sera partagée
-                qu'après confirmation d'une réservation.
-              </p>
-
-            </div>
-
-          </div>
-
-        </div>
-
-        {/* FOOTER BUTTONS */}
-
-        <div className="flex flex-col md:flex-row gap-4 mt-8">
-
-          <button
-            onClick={() => dispatch(prevStep())}
-            className="
-              flex-1
-              py-4
-              rounded-2xl
-              border
-              border-slate-200
-              text-slate-700
-              font-semibold
-              hover:bg-slate-50
-              transition
-            "
-          >
-            ← Retour
-          </button>
-
-          <button
-            onClick={handleNext}
-            className="
-              flex-1
-              py-4
-              rounded-2xl
-              bg-rose-500
-              hover:bg-rose-600
-              text-white
-              font-semibold
-              shadow-lg
-              hover:shadow-xl
-              transition
-            "
-          >
-            Continuer →
-          </button>
-
-        </div>
-
+    <div className="bg-white/80 backdrop-blur-xl border border-white/50 shadow-xl rounded-3xl p-6 space-y-5">
+      <div>
+        <h2 className="text-xl font-bold text-slate-800 mb-1">Localisation</h2>
+        <p className="text-slate-500 text-sm">Indiquez où se trouve votre logement.</p>
       </div>
 
+      {/* Ville + Adresse */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div>
+          <label className="block text-xs font-semibold text-slate-600 mb-1.5 uppercase tracking-wide">
+            Ville *
+          </label>
+          <input
+            className={`w-full border rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-rose-300
+              ${errors.city ? 'border-rose-400 ring-1 ring-rose-200' : 'border-slate-200'}`}
+            placeholder="Ex : Abidjan"
+            value={local.city}
+            onChange={set('city')}
+          />
+          {errors.city && <p className="text-rose-500 text-xs mt-1">{errors.city}</p>}
+        </div>
+
+        <div>
+          <label className="block text-xs font-semibold text-slate-600 mb-1.5 uppercase tracking-wide">
+            Adresse <span className="text-slate-300 font-normal normal-case">(optionnel)</span>
+          </label>
+          <input
+            className="w-full border border-slate-200 rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-rose-300"
+            placeholder="Ex : 12 rue des Palmiers, Cocody"
+            value={local.address}
+            onChange={set('address')}
+          />
+        </div>
+      </div>
+
+      {/* Carte */}
+      <div>
+        <label className="block text-xs font-semibold text-slate-600 mb-2 uppercase tracking-wide">
+          Position sur la carte *
+        </label>
+        <LocationPicker
+          onChange={handleMapClick}
+          initialPosition={local.lat ? { lat: local.lat, lng: local.lng } : null}
+        />
+        {errors.position && (
+          <p className="text-rose-500 text-xs mt-1">{errors.position}</p>
+        )}
+      </div>
+
+      {/* Bouton suivant */}
+      <button
+        onClick={handleNext}
+        className="w-full py-3 bg-rose-500 hover:bg-rose-600 text-white rounded-xl font-semibold text-sm transition-colors"
+      >
+        Continuer — Détails du logement →
+      </button>
     </div>
   );
 }
