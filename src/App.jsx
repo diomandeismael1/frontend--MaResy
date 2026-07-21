@@ -13,6 +13,7 @@ import NavBar from './components/NavBar'
 import MyProperties from './components/property/MyProperties'
 import AddProperty from './components/property/AddProperty'
 import { Route, BrowserRouter, Routes } from 'react-router-dom'
+import PropertyDetailPage from './pages/PropertyDetailPage'
 import './App.css'
 
 function App() {
@@ -33,6 +34,8 @@ function App() {
           <Route path="/login" element={<Login />} />
           <Route path="/register" element={<Register />} />
           <Route path='/' element={<Home />} />
+          <Route path='/properties/:id' element={<PropertyDetailPage />} />
+
 
           {/* Routes publiques */} 
               <Route path="/dashboard" element={
