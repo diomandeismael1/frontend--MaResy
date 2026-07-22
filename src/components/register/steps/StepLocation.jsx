@@ -22,7 +22,7 @@ export default function StepLocation() {
     if (errors[f]) setErrors({ ...errors, [f]: null });
   };
 
-  // ✅ Appelé par LocationPicker quand l'utilisateur clique sur la carte
+  //  Appelé par LocationPicker quand l'utilisateur clique sur la carte
   const handleMapClick = ({ lat, lng }) => {
     setLocal((prev) => ({ ...prev, lat, lng }));
     if (errors.position) setErrors({ ...errors, position: null });

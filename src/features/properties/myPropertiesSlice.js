@@ -71,12 +71,12 @@ const myPropertiesSlice = createSlice({
         loading: false,
         error: null,
     formData: {
-      // Étape 1 — Localisation
-      country: '', city: '', address: '',
-      // Étape 2 — Détails logement
-      title: '', description: '', price_per_night: '', max_guests: '', num_rooms: '',
-      // Étape 3 — Photos (stockées localement avant upload)
-      photoFiles: [],
+        // Étape 1 — Localisation
+        country: '', city: '', address: '',lat: null,
+        // Étape 2 — Détails logement
+        title: '', description: '', price_per_night: '', max_guests: '', num_rooms: '',
+        // Étape 3 — Photos (stockées localement avant upload)
+        photoFiles: [],
     },
     // Résultat après soumission
 
