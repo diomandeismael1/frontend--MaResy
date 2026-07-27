@@ -57,9 +57,9 @@ const registerHostSlice = createSlice({
       // Étape 1 — Infos personnelles
       first_name: '', last_name: '', email: '', password: '', phone: '',
       // Étape 2 — Localisation
-      country: '', city: '', address: '',lat: null, lng: null,
+      country: '', city: '', address: '',locality:'',quarter:'' ,lat: null, lng: null,
       // Étape 3 — Détails logement
-      title: '', description: '', price_per_night: '', max_guests: '', num_rooms: '',
+      title: '', description: '', price_per_night: '', max_guests: '', num_rooms: '',amenities:  [],
       // Étape 4 — Photos (stockées localement avant upload)
       photoFiles: [],
       
@@ -99,7 +99,7 @@ const registerHostSlice = createSlice({
     // Réinitialiser tout (utile si l'utilisateur abandonne)
     resetRegistration(state) {
       state.step             = 1;
-      state.formData         = { first_name:'', last_name:'', email:'', password:'', phone:'', country:'', city:'', address:'',lat: null, lng: null, title:'', description:'', price_per_night:'', max_guests:'', num_rooms:'', photoFiles:[] };
+      state.formData         = { first_name:'', last_name:'', email:'', password:'', phone:'', country:'', city:'', address:'',locality:'',quarter:'', lat: null, lng: null, title:'', description:'', price_per_night:'', max_guests:'', num_rooms:'', photoFiles:[], amenities:  [], };
       state.createdUser      = null;
       state.createdProperty  = null;
       state.token            = null;

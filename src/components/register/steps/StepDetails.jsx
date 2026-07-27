@@ -81,6 +81,7 @@ export default function StepDetails() {
     };
 
     console.log('Données complètes envoyées au backend :', allData);
+    console.log('Données contenu dans formaData:',formData)
 
     const result = await dispatch(submitHostRegistration(allData));
 

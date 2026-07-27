@@ -1,4 +1,4 @@
-// src/components/property/addProperties/steps/StepLocation.jsx
+// src/components/register/steps/StepLocation.jsx
 import { useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { updateFormData, nextStep } from '../../../features/auth/registerHostSlice'
@@ -12,6 +12,8 @@ export default function StepLocation() {
     country: formData.country || 'Cote d\'Ivoire',
     city:    formData.city    || '',
     address: formData.address || '',
+    locality : formData.locality || '',
+    quarter : formData.quarter || '',
     lat:     formData.lat    || null,
     lng:     formData.lng    || null,
   });
@@ -66,6 +68,43 @@ export default function StepLocation() {
           {errors.city && <p className="text-rose-500 text-xs mt-1">{errors.city}</p>}
         </div>
 
+    {/* Localité */}
+        <div>
+            <label className="block text-xs font-semibold text-slate-600 mb-1.5 uppercase tracking-wide">
+            Commune/localité
+            <span className="text-slate-400 font-normal normal-case ml-1">(optionnel)</span>
+            </label>
+            <input
+            className="w-full border border-slate-200 rounded-xl px-4 py-3 text-sm
+              focus:outline-none focus:ring-2 focus:ring-rose-300 transition-all"
+            placeholder="Ex : Cocody, Yopougon, Plateau…"
+            value={local.locality}
+            onChange={set('locality')}
+            />
+            <p className="text-slate-400 text-xs mt-1">
+            Commune ou arrondissement
+            </p>
+        </div>
+
+         {/* ──  Quartier ── */}
+
+        <div>
+        <label className="block text-xs font-semibold text-slate-600 mb-1.5 uppercase tracking-wide">
+          Quartier
+          <span className="text-slate-400 font-normal normal-case ml-1">(optionnel)</span>
+        </label>
+        <input
+          className="w-full border border-slate-200 rounded-xl px-4 py-3 text-sm
+            focus:outline-none focus:ring-2 focus:ring-rose-300 transition-all"
+          placeholder="Ex : Riviera 3, Angré, Zone 4…"
+          value={local.quarter}
+          onChange={set('quarter')}
+        />
+        <p className="text-slate-400 text-xs mt-1">
+          Quartier précis — visible par les voyageurs pour se repérer
+        </p>
+      </div>
+
         <div>
           <label className="block text-xs font-semibold text-slate-600 mb-1.5 uppercase tracking-wide">
             Adresse <span className="text-slate-300 font-normal normal-case">(optionnel)</span>
@@ -92,6 +131,24 @@ export default function StepLocation() {
           <p className="text-rose-500 text-xs mt-1">{errors.position}</p>
         )}
       </div>
+      {/* Résumé de localisation sous la carte */}
+        {(local.city || local.locality || local.quarter) && (
+          <div className="mt-3 flex items-center gap-2 text-sm text-slate-600
+            bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5">
+            <span className="text-base">📍</span>
+            <span>
+              {[local.quarter, local.locality, local.city]
+                .filter(Boolean)
+                .join(', ')}
+            </span>
+            {local.lat && (
+              <span className="ml-auto text-xs text-slate-400 font-mono">
+                {local.lat.toFixed(4)}, {local.lng.toFixed(4)}
+              </span>
+            )}
+          </div>
+        )}
+      
 
       {/* Bouton suivant */}
       <button

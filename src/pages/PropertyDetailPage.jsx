@@ -275,12 +275,12 @@ export default function PropertyDetailPage() {
               {nights > 0 && (
                 <div className="space-y-2 text-sm text-slate-600 border-t border-slate-100 pt-4">
                   <div className="flex justify-between">
-                    <span>€{property.price_per_night} x {nights} nuit(s)</span>
-                    <span>€{totalPrice}</span>
+                    <span>{property.price_per_night}FCFA x {nights} nuit(s)</span>
+                    <span>{totalPrice}FCFA</span>
                   </div>
                   <div className="flex justify-between font-bold text-slate-800 text-base pt-2 border-t border-slate-100">
                     <span>Total</span>
-                    <span>€{totalPrice}</span>
+                    <span>{totalPrice}FCFA</span>
                   </div>
                 </div>
               )}

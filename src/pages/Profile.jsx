@@ -18,9 +18,9 @@ export default function Profile() {
   );
 
   const {properties } = useSelector(
-    (state) => state.properties
+    (state) => state.myProperties
   );
-
+console.log(properties)
   const { favorites } = useSelector(
     (state) => state.favorites
   );

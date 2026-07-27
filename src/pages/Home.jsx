@@ -109,7 +109,9 @@ export default function Home() {
     return (
       p.city?.toLowerCase().includes(term) ||
       p.title?.toLowerCase().includes(term) ||
-      p.address?.toLowerCase().includes(term)
+      p.address?.toLowerCase().includes(term) ||
+      p.locality?.toLowerCase().includes(term) ||
+      p.quarter?.toLowerCase().includes(term)
     );
   });
 

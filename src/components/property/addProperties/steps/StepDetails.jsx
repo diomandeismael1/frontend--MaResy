@@ -8,6 +8,7 @@ import {
   addMyProperties,
   nextStep,
 } from '../../../../features/properties/myPropertiesSlice';
+import AmenitiesPicker from '../../AmenitiesPicker';
 
 export default function StepDetails() {
 
@@ -26,6 +27,7 @@ export default function StepDetails() {
     max_guests: formData.max_guests,
     num_rooms: formData.num_rooms,
     type: formData.type || 'apartment',
+    amenities: formData.amenities || [],
   });
 
   const [errors, setErrors] = useState({});
@@ -508,6 +510,20 @@ export default function StepDetails() {
           </div>
 
         </div>
+
+         {/* ── Section équipements ── */}
+      <div>
+        <label className="block text-xs font-semibold text-slate-600 mb-2 uppercase tracking-wide">
+          Équipements & services
+        </label>
+        <div className="border border-slate-200 rounded-2xl p-4 bg-slate-50/50">
+          <AmenitiesPicker
+            amenities={local.amenities}
+            onChange={(updated) => setLocal({ ...local, amenities: updated })}
+          />
+        </div>
+      </div>
+
 
         {/* FOOTER */}
 
