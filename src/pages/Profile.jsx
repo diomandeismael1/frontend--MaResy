@@ -1,6 +1,7 @@
 import { useDispatch, useSelector } from 'react-redux';
 
 import { logout } from '../features/auth/authSlice';
+import PropertyCard from '../components/property/PropertyCard';
 
 import { Link, useNavigate } from 'react-router-dom';
 import { fetchMyProperties } from '../features/properties/myPropertiesSlice';
@@ -355,79 +356,8 @@ console.log(properties)
 
               {favorites.map((property) => (
 
-                <div
-                  key={property.id}
-
-                  className="
-                    border
-                    border-slate-100
-                    rounded-3xl
-                    overflow-hidden
-                    hover:shadow-lg
-                    transition
-                  "
-                >
-
-                  <img
-                    src={property.images?.[0]?.url}
-                    alt={property.title}
-
-                    className="
-                      w-full
-                      h-52
-                      object-cover
-                    "
-                  />
-
-                  <div className="p-5">
-
-                    <h3 className="
-                      font-bold
-                      text-lg
-                      text-slate-800
-                    ">
-                      {property.title}
-                    </h3>
-
-                    <p className="
-                      text-slate-500
-                      text-sm
-                      mt-2
-                    ">
-                      {property.description}
-                    </p>
-
-                    <div className="
-                      mt-4
-                      flex
-                      items-center
-                      justify-between
-                    ">
-
-                      <span className="
-                        font-bold
-                        text-rose-500
-                      ">
-                        €{property.price_per_night}
-                      </span>
-
-                      <button className="
-                        bg-rose-500
-                        hover:bg-rose-600
-                        text-white
-                        px-4
-                        py-2
-                        rounded-xl
-                        text-sm
-                      ">
-                        Voir
-                      </button>
-
-                    </div>
-
-                  </div>
-
-                </div>
+                
+                  <PropertyCard key={property.id} property={property} />
 
               ))}
 

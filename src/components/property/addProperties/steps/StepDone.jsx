@@ -2,7 +2,7 @@
 import { useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useSelector, useDispatch } from 'react-redux';
-import { resetRegistration } from "../../../../features/auth/registerHostSlice"
+import { resetRegistration } from "../../../../features/properties/myPropertiesSlice"
 
 export default function StepDone() {
   const { createdUser, createdProperty, uploadedCount } = useSelector((s) => s.registerHost);
