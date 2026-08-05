@@ -1,46 +1,50 @@
-import {
-    createSlice, createAsyncThunk,
-} from '@reduxjs/toolkit';
+import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
 import api from '../../services/api';
 
-
+// Récupérer mes logements
 export const fetchMyProperties = createAsyncThunk(
-    'properties/myProperties', 
-async (_,{rejectWithValue})=>{
-    try{
-        const res = await api.get('/properties/my');
-    return res.data ;
-    }catch(err){
-        return rejectWithValue(
-            err.response?.data?.error || "erreur lors du chargement des données de vos logements"
-        )
+  'properties/myProperties',
+  async (_, { rejectWithValue }) => {
+    try {
+      const res = await api.get('/properties/my');
+      return res.data;
+    } catch (err) {
+      return rejectWithValue(
+        err.response?.data?.error || "Erreur lors du chargement des données de vos logements"
+      );
     }
-}
-)
+  }
+);
 
+// Créer un logement (avec formData contenant les amenities)
 export const addMyProperties = createAsyncThunk(
-    'properties/createProperties', 
-    async (propertyData,{rejectWithValue})=>{
-        try{
-            const res = await api.post('/properties', propertyData);
-            return res.data
-        }
-        catch(err){
-            return rejectWithValue(err.response?.data?.error || "Erreur lors de la création de la propriété" )
-        }
+  'properties/createProperties',
+  async (propertyData, { rejectWithValue }) => {
+    try {
+      const res = await api.post('/properties', propertyData);
+      return res.data;
+    } catch (err) {
+      return rejectWithValue(
+        err.response?.data?.error || "Erreur lors de la création de la propriété"
+      );
     }
-)
+  }
+);
 
 // Active le logement une fois les photos uploadées
 export const activateProperty = createAsyncThunk(
   'properties/activate',
-  async (propertyId) => {
-    const res = await api.put(`/properties/${propertyId}`, { is_available: true });
-    return res.data;
+  async (propertyId, { rejectWithValue }) => {
+    try {
+      const res = await api.put(`/properties/${propertyId}`, { is_available: true });
+      return res.data;
+    } catch (err) {
+      return rejectWithValue(err.response?.data?.error || "Erreur d'activation");
+    }
   }
 );
 
-// Upload des photos après création (étape 4)
+// Upload des photos après création
 export const uploadPropertyImages = createAsyncThunk(
   'registerProperties/uploadImages',
   async ({ propertyId, files }, { rejectWithValue }) => {
@@ -61,132 +65,133 @@ export const uploadPropertyImages = createAsyncThunk(
   }
 );
 
+const initialFormData = {
+  country: '',
+  city: '',
+  locality: '',
+  quarter: '',
+  address: '',
+  lat: null,
+  title: '',
+  description: '',
+  price_per_night: '',
+  max_guests: '',
+  num_rooms: '',
+  amenities: [], // Contient les objets ou IDs des commodités
+  photoFiles: [],
+};
 
 const myPropertiesSlice = createSlice({
-    name : 'myProperties', 
-
-    initialState: {
-        step: 1,
-        properties: [],
-        loading: false,
-        error: null,
-    formData: {
-        // Étape 1 — Localisation
-        country: '', city: '',locality:'',quarter:'' , address: '',lat: null,
-        // Étape 2 — Détails logement
-        title: '', description: '', price_per_night: '', max_guests: '', num_rooms: '',amenities : [],
-        // Étape 3 — Photos (stockées localement avant upload)
-        photoFiles: [],
+  name: 'myProperties',
+  initialState: {
+    step: 1,
+    properties: [],
+    loading: false,
+    error: null,
+    formData: initialFormData,
+    createdProperty: null,
+    submitting: false,
+    uploading: false,
+    uploadedCount: 0,
+    done: false,
+  },
+  reducers: {
+    nextStep(state) {
+      if (state.step < 4) state.step += 1;
     },
-    // Résultat après soumission
-
-        createdProperty : null,
-        submitting: false,
-        uploading: false,
-        uploadedCount: 0,
-        error: null ,
-        done: false,
-    }, 
-            reducers: {
-            // Avancer à l'étape suivante
-            nextStep(state) {
-            if (state.step < 4) state.step += 1;
-            },
-            // Reculer à l'étape précédente
-            prevStep(state) {
-            if (state.step > 1) state.step -= 1;
-            },
-            // Aller directement à une étape
-            goToStep(state, action) {
-            state.step = action.payload;
-            },
-            // Mettre à jour les données du formulaire (fonctionne pour n'importe quel champ)
-            updateFormData(state, action) {
-            state.formData = { ...state.formData, ...action.payload };
-            },
-            // Stocker les fichiers photos sélectionnés
-            setPhotoFiles(state, action) {
-            state.formData.photoFiles = action.payload;
-            },
-            // Réinitialiser tout (utile si l'utilisateur abandonne)
-            resetRegistration(state) {
-            state.step             = 1;
-            state.formData         = { country:'', city:'', address:'', locality:'',quarter:'', title:'', description:'', price_per_night:'', max_guests:'', num_rooms:'',amenities : [], photoFiles:[] };
-            state.createdUser      = null;
-            state.createdProperty  = null;
-            state.token            = null;
-            state.submitting       = false;
-            state.uploading        = false;
-            state.uploadedCount    = 0;
-            state.error            = null;
-            state.done             = false;
-            },
-            clearError(state) { state.error = null; },
-        },
-    extraReducers:(builder)=>{
-        builder
-
-        .addCase(fetchMyProperties.pending, (state)=>{
-            state.loading = true;
-        })
-
-        .addCase(fetchMyProperties.fulfilled, (state, action)=>{
-            state.loading = false;
-            state.properties = action.payload; 
-        })
-
-        .addCase(fetchMyProperties.rejected, (state, action)=>{
-            state.loading = false ;
-            state.error = action.payload;
-        })
-
-        // Add properties
-
-        .addCase(addMyProperties.pending, (state)=>{
-            state.loading = true;
-            state.error = null;
-            state.createdProperty = null;
-            state.submitting = true;
-        })
-
-        // .addCase(addMyProperties.fulfilled, (state, action)=>{
-        //     state.loading = false;
-        //     state.createdProperty = action.payload.property;
-        //     state.submitting = false;
-        // })
-
-        .addCase(addMyProperties.fulfilled, (state, action)=>{
+    prevStep(state) {
+      if (state.step > 1) state.step -= 1;
+    },
+    goToStep(state, action) {
+      state.step = action.payload;
+    },
+    updateFormData(state, action) {
+      state.formData = { ...state.formData, ...action.payload };
+    },
+    setPhotoFiles(state, action) {
+      state.formData.photoFiles = action.payload;
+    },
+    resetRegistration(state) {
+      state.step = 1;
+      state.formData = initialFormData;
+      state.createdProperty = null;
+      state.submitting = false;
+      state.uploading = false;
+      state.uploadedCount = 0;
+      state.error = null;
+      state.done = false;
+    },
+    clearError(state) {
+      state.error = null;
+    },
+  },
+  extraReducers: (builder) => {
+    builder
+      // Fetch My Properties
+      .addCase(fetchMyProperties.pending, (state) => {
+        state.loading = true;
+        state.error = null;
+      })
+      .addCase(fetchMyProperties.fulfilled, (state, action) => {
         state.loading = false;
-        state.createdProperty = action.payload;
+        // Vérification de sécurité pour s'assurer d'avoir un tableau
+        state.properties = Array.isArray(action.payload)
+          ? action.payload
+          : action.payload?.properties || [];
+      })
+      .addCase(fetchMyProperties.rejected, (state, action) => {
+        state.loading = false;
+        state.error = action.payload;
+      })
+
+      // Add Property
+      .addCase(addMyProperties.pending, (state) => {
+        state.loading = true;
+        state.error = null;
+        state.createdProperty = null;
+        state.submitting = true;
+      })
+      .addCase(addMyProperties.fulfilled, (state, action) => {
+        state.loading = false;
         state.submitting = false;
-})
+        state.createdProperty = action.payload;
+      })
+      .addCase(addMyProperties.rejected, (state, action) => {
+        state.loading = false;
+        state.submitting = false;
+        state.error = action.payload;
+      })
 
-        .addCase(addMyProperties.rejected, (state, action)=>{
-            state.loading = false ;
-            state.error = action.payload;
-            state.uploading = false;
+      // Upload Images
+      .addCase(uploadPropertyImages.pending, (state) => {
+        state.uploading = true;
+        state.error = null;
+        state.uploadedCount = 0;
+      })
+      .addCase(uploadPropertyImages.fulfilled, (state, action) => {
+        state.uploading = false;
+        state.uploadedCount = action.payload.length;
+      })
+      .addCase(uploadPropertyImages.rejected, (state, action) => {
+        state.uploading = false;
+        state.error = action.payload;
+      })
 
-        })
+      // Activation
+      .addCase(activateProperty.fulfilled, (state) => {
+        state.done = true;
+      });
+  },
+});
 
-        // Upload photos
-        .addCase(uploadPropertyImages.pending, (state) => {
-            state.uploading = true; state.error = null; state.uploadedCount = 0;
-        })
-        .addCase(uploadPropertyImages.fulfilled, (state, action) => {
-            state.uploading     = false;
-            state.uploadedCount = action.payload.length;
-        })
-        .addCase(uploadPropertyImages.rejected, (state, action) => {
-            state.uploading = false; state.error = action.payload;
-        })
+export const {
+  nextStep,
+  prevStep,
+  goToStep,
+  updateFormData,
+  setPhotoFiles,
+  resetRegistration,
+  clearError,
+} = myPropertiesSlice.actions;
 
-        // Activation logement
-        .addCase(activateProperty.fulfilled, (state) => {
-            state.done = true; // tout est terminé !
-        });
-    }
-    
-})
-export const { nextStep, prevStep, goToStep, updateFormData, setPhotoFiles, resetRegistration, clearError } = myPropertiesSlice.actions ;
-export default myPropertiesSlice.reducer ;
-
+export default myPropertiesSlice.reducer;

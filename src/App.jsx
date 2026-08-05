@@ -12,6 +12,7 @@ import Profile from './pages/Profile'
 import NavBar from './components/NavBar'
 import MyProperties from './components/property/MyProperties'
 import AddProperty from './components/property/AddProperty'
+import AddMonthlyProperty from './components/rental_property/AddMonthlyProperty'
 import { Route, BrowserRouter, Routes } from 'react-router-dom'
 import PropertyDetailPage from './pages/PropertyDetailPage'
 import './App.css'
@@ -62,6 +63,12 @@ function App() {
                   <AddProperty/>
                 </ProtectedRoute>
                 }/>
+                <Route path="/add-monthly-property" element={
+                  <ProtectedRoute role='host'>
+                    <AddMonthlyProperty />
+                  </ProtectedRoute>
+                  
+                  } />
 
         </Routes>
     </BrowserRouter>

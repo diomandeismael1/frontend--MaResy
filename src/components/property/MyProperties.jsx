@@ -12,6 +12,7 @@ export default function MyProperties() {
         loading,
         error
     } = useSelector((state)=> state.myProperties);
+    
     useEffect(()=>{
         dispatch(fetchMyProperties());
     },[dispatch])

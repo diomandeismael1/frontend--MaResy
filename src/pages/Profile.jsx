@@ -1,202 +1,94 @@
+import { useEffect } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
+import { Link, useNavigate } from 'react-router-dom';
 
 import { logout } from '../features/auth/authSlice';
+import { fetchMyProperties } from '../features/properties/myPropertiesSlice';
 import PropertyCard from '../components/property/PropertyCard';
 
-import { Link, useNavigate } from 'react-router-dom';
-import { fetchMyProperties } from '../features/properties/myPropertiesSlice';
-
-
-
 export default function Profile() {
-
   const dispatch = useDispatch();
-
   const navigate = useNavigate();
 
-  const { user } = useSelector(
-    (state) => state.auth
-  );
+  const { user } = useSelector((state) => state.auth);
+  const { properties = [] } = useSelector((state) => state.myProperties);
+  const { favorites = [] } = useSelector((state) => state.favorites);
 
-  const {properties } = useSelector(
-    (state) => state.myProperties
-  );
-console.log(properties)
-  const { favorites } = useSelector(
-    (state) => state.favorites
-  );
+  // Charger la liste des logements de l'utilisateur au montage
+  useEffect(() => {
+    if (user) {
+      dispatch(fetchMyProperties());
+    }
+  }, [dispatch, user]);
 
   const handleLogout = () => {
-
     dispatch(logout());
-
     localStorage.removeItem('token');
-
     navigate('/login');
   };
 
   if (!user) {
-
     return (
-
-      <div className="
-        min-h-screen
-        flex
-        items-center
-        justify-center
-      ">
-
-        <div className="
-          bg-white
-          p-10
-          rounded-3xl
-          shadow-xl
-          text-center
-        ">
-
-          <h1 className="
-            text-2xl
-            font-bold
-            text-slate-800
-          ">
-            Aucun utilisateur connecté
+      <div className="min-h-screen flex items-center justify-center bg-slate-50">
+        <div className="bg-white p-10 rounded-3xl shadow-xl text-center max-w-md w-full mx-4">
+          <div className="text-5xl mb-4">🔒</div>
+          <h1 className="text-2xl font-bold text-slate-800 mb-2">
+            Session expirée
           </h1>
-
+          <p className="text-slate-500 mb-6">
+            Veuillez vous connecter pour accéder à votre profil.
+          </p>
+          <Link
+            to="/login"
+            className="inline-block bg-rose-500 hover:bg-rose-600 text-white font-semibold px-6 py-3 rounded-2xl transition shadow-lg hover:shadow-xl"
+          >
+            Se connecter
+          </Link>
         </div>
-
       </div>
     );
   }
 
   return (
-
-    <div className="
-      min-h-screen
-      bg-slate-50
-      py-10
-      px-4
-    ">
-
-      <div className="
-        max-w-6xl
-        mx-auto
-      ">
-
-        {/* HEADER */}
-
-        <div className="
-          bg-white
-          rounded-3xl
-          shadow-xl
-          overflow-hidden
-          mb-8
-        ">
-
-          {/* COVER */}
-
-          <div className="
-            h-48
-            bg-gradient-to-r
-            from-rose-500
-            to-orange-400
-          " />
+    <div className="min-h-screen bg-slate-50 py-10 px-4">
+      <div className="max-w-6xl mx-auto">
+        
+        {/* HEADER / BANNIÈRE */}
+        <div className="bg-white rounded-3xl shadow-xl overflow-hidden mb-8">
+          <div className="h-48 bg-gradient-to-r from-rose-500 to-orange-400" />
 
           {/* USER INFO */}
-
-          <div className="
-            px-8
-            pb-8
-            relative
-          ">
-
+          <div className="px-8 pb-8 relative">
             {/* AVATAR */}
-
-            <div className="
-              w-32
-              h-32
-              rounded-full
-              border-4
-              border-white
-              overflow-hidden
-              absolute
-              -top-16
-              bg-white
-              shadow-xl
-            ">
+            <div className="w-32 h-32 rounded-full border-4 border-white overflow-hidden absolute -top-16 bg-white shadow-xl">
               <img
-                src={
-                  user.avatar ||
-                  'https://i.pravatar.cc/300'
-                }
-                alt={user.first_name}
-
-                className="
-                  w-full
-                  h-full
-                  object-cover
-                "
+                src={user.avatar || 'https://i.pravatar.cc/300'}
+                alt={`${user.first_name || ''} ${user.last_name || ''}`}
+                className="w-full h-full object-cover"
               />
-
             </div>
+
             {/* CONTENT */}
             <div className="pt-20">
-              <div className="
-                flex
-                flex-col
-                md:flex-row
-                md:items-center
-                md:justify-between
-                gap-6
-              ">
+              <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-6">
                 <div>
-                  <h1 className="
-                    text-4xl
-                    font-bold
-                    text-slate-800
-                  ">
+                  <h1 className="text-3xl md:text-4xl font-bold text-slate-800">
                     {user.first_name} {user.last_name}
                   </h1>
-                  <p className="
-                    text-slate-500
-                    mt-2
-                  ">
-                    {user.email}
-                  </p>
-                  <p className="
-                    text-slate-400
-                    mt-1
-                  ">
+                  <p className="text-slate-500 mt-1">{user.email}</p>
+                  <p className="text-slate-400 text-sm mt-1">
                     {user.phone || 'Téléphone non renseigné'}
                   </p>
                 </div>
-                {/* BUTTONS */}
-                <div className="
-                  flex
-                  gap-3
-                ">
-                  <button className="
-                    bg-slate-100
-                    hover:bg-slate-200
-                    px-5
-                    py-3
-                    rounded-2xl
-                    font-medium
-                    transition
-                  ">
+
+                {/* BOUTONS D'ACTION */}
+                <div className="flex gap-3">
+                  <button className="bg-slate-100 hover:bg-slate-200 text-slate-700 px-5 py-3 rounded-2xl font-medium transition">
                     Modifier profil
                   </button>
                   <button
                     onClick={handleLogout}
-                    className="
-                      bg-rose-500
-                      hover:bg-rose-600
-                      text-white
-                      px-5
-                      py-3
-                      rounded-2xl
-                      font-medium
-                      transition
-                    "
+                    className="bg-rose-500 hover:bg-rose-600 text-white px-5 py-3 rounded-2xl font-medium transition shadow-md hover:shadow-lg"
                   >
                     Déconnexion
                   </button>
@@ -205,170 +97,70 @@ console.log(properties)
             </div>
           </div>
         </div>
-        {/* STATS */}
-        <div className="
-          grid
-          grid-cols-1
-          md:grid-cols-3
-          gap-6
-          mb-8
-        ">
-          <div className="
-            bg-white
-            rounded-3xl
-            p-6
-            shadow-lg
-          ">
-            <p className="
-              text-slate-400
-              text-sm
-            ">
-              Favoris
-            </p>
-            <h2 className="
-              text-4xl
-              font-bold
-              mt-2
-              text-slate-800
-            ">
+
+        {/* CARTES DE STATISTIQUES */}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+          {/* FAVORIS */}
+          <div className="bg-white rounded-3xl p-6 shadow-lg border border-slate-100">
+            <p className="text-slate-400 text-sm font-medium">Favoris</p>
+            <h2 className="text-4xl font-bold mt-2 text-slate-800">
               {favorites.length}
             </h2>
           </div>
-          <div className="
-            bg-white
-            rounded-3xl
-            p-6
-            shadow-lg
-          ">
-            <p className="
-              text-slate-400
-              text-sm
-            ">
-              Réservations
-            </p>
 
-            <h2 className="
-              text-4xl
-              font-bold
-              mt-2
-              text-slate-800
-            ">
-              0
-            </h2>
-
+          {/* RÉSERVATIONS */}
+          <div className="bg-white rounded-3xl p-6 shadow-lg border border-slate-100">
+            <p className="text-slate-400 text-sm font-medium">Réservations</p>
+            <h2 className="text-4xl font-bold mt-2 text-slate-800">0</h2>
           </div>
 
-
-          <Link to="/myprops">
-          <div className="
-            bg-white
-            rounded-3xl
-            p-6
-            shadow-lg
-          ">
-
-            <p className="
-              text-slate-400
-              text-sm
-            ">
-              Logements
-            </p>
-
-            <h2 className="
-              text-4xl
-              font-bold
-              mt-2
-              text-slate-800
-            ">
+          {/* MES LOGEMENTS (Lien) */}
+          <Link
+            to="/myprops"
+            className="bg-white rounded-3xl p-6 shadow-lg border border-slate-100 hover:border-rose-200 hover:shadow-xl transition-all duration-200 group"
+          >
+            <div className="flex justify-between items-center">
+              <p className="text-slate-400 text-sm font-medium group-hover:text-rose-500 transition-colors">
+                Mes Logements
+              </p>
+              <span className="text-xs text-rose-500 font-semibold opacity-0 group-hover:opacity-100 transition-opacity">
+                Voir tout →
+              </span>
+            </div>
+            <h2 className="text-4xl font-bold mt-2 text-slate-800">
               {properties.length}
             </h2>
-
-          </div>
-          
           </Link>
-          
-
         </div>
 
-        {/* FAVORITES */}
-
-        <div className="
-          bg-white
-          rounded-3xl
-          p-8
-          shadow-xl
-        ">
-
-          <div className="
-            flex
-            items-center
-            justify-between
-            mb-8
-          ">
-
-            <h2 className="
-              text-2xl
-              font-bold
-              text-slate-800
-            ">
+        {/* SECTION FAVORIS */}
+        <div className="bg-white rounded-3xl p-8 shadow-xl border border-slate-100">
+          <div className="flex items-center justify-between mb-8">
+            <h2 className="text-2xl font-bold text-slate-800">
               Logements favoris
             </h2>
-
           </div>
 
           {favorites.length === 0 ? (
-
-            <div className="
-              text-center
-              py-16
-            ">
-
-              <div className="text-6xl mb-4">
-                ❤️
-              </div>
-
-              <h3 className="
-                text-xl
-                font-semibold
-                text-slate-700
-              ">
-                Aucun favori
+            <div className="text-center py-16">
+              <div className="text-6xl mb-4">❤️</div>
+              <h3 className="text-xl font-semibold text-slate-700">
+                Aucun favori enregistré
               </h3>
-
-              <p className="
-                text-slate-400
-                mt-2
-              ">
-                Ajoutez des logements à vos favoris.
+              <p className="text-slate-400 mt-2 max-w-sm mx-auto">
+                Explorez les offres et ajoutez des logements à vos favoris pour les retrouver ici.
               </p>
-
             </div>
-
           ) : (
-
-            <div className="
-              grid
-              grid-cols-1
-              md:grid-cols-2
-              lg:grid-cols-3
-              gap-6
-            ">
-
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
               {favorites.map((property) => (
-
-                
-                  <PropertyCard key={property.id} property={property} />
-
+                <PropertyCard key={property.id} property={property} />
               ))}
-
             </div>
-
           )}
-
         </div>
 
       </div>
-
     </div>
   );
 }
