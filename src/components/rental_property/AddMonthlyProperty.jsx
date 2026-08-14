@@ -3,8 +3,8 @@ import { Link } from "react-router-dom";
 import { useSelector } from "react-redux";
 
 // Vous pouvez réutiliser les mêmes étapes ou importer des étapes spécifiques
-import StepLocation from "../property/addProperties/steps/StepLocation";
-import StepMonthlyDetails from "./StepMonthlyDetails";
+import StepMonthlyLocation from "../rental_property/steps/StepMonthlyLocation";
+import StepMonthlyDetails from "../rental_property/steps/StepMonthlyDetails";
 import StepPhotos from "../property/addProperties/steps/StepPhotos";
 import StepDone from "../property/addProperties/steps/StepDone";
 
@@ -143,7 +143,7 @@ export default function AddMonthlyProperty() {
 
         {/* STEP CONTENT */}
         <div key={currentStep} className="animate-fade-up">
-          {currentStep === 1 && <StepLocation />}
+          {currentStep === 1 && <StepMonthlyLocation />}
           {currentStep === 2 && <StepMonthlyDetails />}
           {currentStep === 3 && <StepPhotos />}
           {currentStep === 4 && <StepDone />}

@@ -4,9 +4,9 @@ import {
   updateFormData,
   prevStep,
   createRentalProperty,
-  nextStep,handleSubmit
-} from '../../features/properties/myRentalPropertiesSlice';
-import AmenitiesPicker from '../../components/property/AmenitiesPicker';
+  nextStep
+} from '../../../features/properties/myRentalPropertiesSlice';
+import AmenitiesPicker from '../../property/AmenitiesPicker';
 
 export default function StepMonthlyDetails() {
   const dispatch = useDispatch();
@@ -14,7 +14,7 @@ export default function StepMonthlyDetails() {
   const { formData, loading, error } = useSelector((s) => s.myRentalProperties);
 
   const [local, setLocal] = useState({
-    
+    title: formData.title || '',
     description: formData.description || '',
     property_type: formData.property_type || 'apartment',
     
@@ -34,7 +34,7 @@ export default function StepMonthlyDetails() {
     kitchens: formData.kitchens || 1,
     total_area: formData.total_area || '',
     minimum_lease_months: formData.minimum_lease_months || 12,
-    
+
     amenities: formData.amenities || [],
   });
 

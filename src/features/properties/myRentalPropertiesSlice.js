@@ -2,24 +2,33 @@ import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
 import api from '../../services/api'
 
 
-// Utilisation de la variable d'environnement ou fallback sur la route Flask /api/rentals
-const API_URL = import.meta.env.VITE_API_URL 
-  ? `${import.meta.env.VITE_API_URL}/rentals`
-  : '/api/rentals';
 
-// Helper pour récupérer le header d'autorisation JWT
-const getAuthHeader = () => {
-  const token = localStorage.getItem('token');
-  return {
-    headers: {
-      Authorization: `Bearer ${token}`,
-    },
-  };
-};
+;
 
 // ==========================================
 // THUNKS ASYNCHRONES (ACTIONS API)
 // ==========================================
+
+/**
+ * Récupérer la liste de tous les logements en location
+ * GET /api/rentals/
+ */
+
+
+export const fetchRentalProperties = createAsyncThunk(
+  'myRentalProperties/fetchRentalProperties',
+  async (_, { rejectWithValue }) => {
+    try {
+      const res = await api.get(`rentals/`, );
+      return res.data;
+    } catch (error) {
+      return rejectWithValue(
+        error.response?.data?.error || 'Erreur lors de la récupération des logements en location'
+      );
+    }
+  }
+);
+
 
 /**
  * Récupérer la liste des logements en location de l'hôte connecté
@@ -29,8 +38,8 @@ export const FetchMyRentalProperties = createAsyncThunk(
   'myRentalProperties/fetchMyRentalProperties',
   async (_, { rejectWithValue }) => {
     try {
-      const response = await axios.get(`${API_URL}/my`, getAuthHeader());
-      return response.data;
+      const res = await api.get(`rental_properties/my`, );
+      return res.data;
     } catch (error) {
       return rejectWithValue(
         error.response?.data?.error || 'Erreur lors de la récupération de vos logements en location'
@@ -47,8 +56,8 @@ export const createRentalProperty = createAsyncThunk(
   'myRentalProperties/createRentalProperty',
   async (propertyData, { rejectWithValue }) => {
     try {
-      const response = await axios.post(API_URL, propertyData, getAuthHeader());
-      return response.data;
+      const res = await api.post(`/rentals`, propertyData);
+      return res.data;
     } catch (error) {
       return rejectWithValue(
         error.response?.data?.error || 'Erreur lors de la création du logement'
@@ -126,7 +135,6 @@ const initialState = {
   uploadedCount: 0,
   done: false,
 };
-
 
 
 const myRentalPropertiesSlice = createSlice({
