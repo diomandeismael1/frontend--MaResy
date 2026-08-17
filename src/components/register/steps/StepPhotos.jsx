@@ -27,9 +27,7 @@ export default function StepPhotos() {
   // DRAG & DROP
 
   const handleDrop = useCallback((e) => {
-
     e.preventDefault();
-
     setDragOver(false);
 
     const droppedFiles = Array.from(

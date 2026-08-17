@@ -5,7 +5,7 @@ import { useSelector } from "react-redux";
 // Vous pouvez réutiliser les mêmes étapes ou importer des étapes spécifiques
 import StepMonthlyLocation from "../rental_property/steps/StepMonthlyLocation";
 import StepMonthlyDetails from "../rental_property/steps/StepMonthlyDetails";
-import StepPhotos from "../property/addProperties/steps/StepPhotos";
+import StepMonthlyPhotos from "../../components/rental_property/steps/StepMonthlyPhotos"
 import StepDone from "../property/addProperties/steps/StepDone";
 
 const STEPS = [
@@ -32,8 +32,8 @@ const STEPS = [
 ];
 
 export default function AddMonthlyProperty() {
-  // Ajuster le nom de la tranche Redux si vous utilisez un état séparé (ex: state.myMonthlyProperties)
-  const { step, done } = useSelector((s) => s.myProperties);
+  // Ajuster le nom de la tranche Redux si vous utilisez un état séparé (ex: state.myRentalProperties)
+  const { step, done } = useSelector((s) => s.myRentalProperties);
 
   const currentStep = done ? 4 : step;
 
@@ -145,7 +145,7 @@ export default function AddMonthlyProperty() {
         <div key={currentStep} className="animate-fade-up">
           {currentStep === 1 && <StepMonthlyLocation />}
           {currentStep === 2 && <StepMonthlyDetails />}
-          {currentStep === 3 && <StepPhotos />}
+          {currentStep === 3 && <StepMonthlyPhotos />}
           {currentStep === 4 && <StepDone />}
         </div>
 

@@ -1,6 +1,6 @@
 //scr/components/rental_property/steps/StepMonthlyLocation.jsx
 
-
+import LocationPicker from '../../../components/property/LocationPicker'
 import {useState} from 'react' ;
 import { useDispatch, useSelector } from 'react-redux';
 import { nextStep, prevStep, goToStep, updateFormData} from '../../../features/properties/myRentalPropertiesSlice'
@@ -156,6 +156,4 @@ export default function StepMonthlyLocation(){
     </button>
   </div>
 );
-
 }
-

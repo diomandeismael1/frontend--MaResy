@@ -1,34 +1,24 @@
 import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
-import api from '../../services/api'
-
-
-
-;
-
-// ==========================================
-// THUNKS ASYNCHRONES (ACTIONS API)
-// ==========================================
+import api from '../../services/api';
 
 /**
  * Récupérer la liste de tous les logements en location
  * GET /api/rentals/
  */
-
-
 export const fetchRentalProperties = createAsyncThunk(
   'myRentalProperties/fetchRentalProperties',
   async (_, { rejectWithValue }) => {
     try {
-      const res = await api.get(`rentals/`, );
+      const res = await api.get('rentals/');
       return res.data;
     } catch (error) {
       return rejectWithValue(
-        error.response?.data?.error || 'Erreur lors de la récupération des logements en location'
+        error.response?.data?.error ||
+          'Erreur lors de la récupération des logements en location'
       );
     }
   }
 );
-
 
 /**
  * Récupérer la liste des logements en location de l'hôte connecté
@@ -38,11 +28,12 @@ export const FetchMyRentalProperties = createAsyncThunk(
   'myRentalProperties/fetchMyRentalProperties',
   async (_, { rejectWithValue }) => {
     try {
-      const res = await api.get(`rental_properties/my`, );
+      const res = await api.get('rental_properties/my');
       return res.data;
     } catch (error) {
       return rejectWithValue(
-        error.response?.data?.error || 'Erreur lors de la récupération de vos logements en location'
+        error.response?.data?.error ||
+          'Erreur lors de la récupération de vos logements en location'
       );
     }
   }
@@ -56,11 +47,12 @@ export const createRentalProperty = createAsyncThunk(
   'myRentalProperties/createRentalProperty',
   async (propertyData, { rejectWithValue }) => {
     try {
-      const res = await api.post(`/rentals`, propertyData);
+      const res = await api.post('/rentals', propertyData);
       return res.data;
     } catch (error) {
       return rejectWithValue(
-        error.response?.data?.error || 'Erreur lors de la création du logement'
+        error.response?.data?.error ||
+          'Erreur lors de la création du logement'
       );
     }
   }
@@ -74,11 +66,12 @@ export const updateRentalProperty = createAsyncThunk(
   'myRentalProperties/updateRentalProperty',
   async ({ id, data }, { rejectWithValue }) => {
     try {
-      const response = await axios.put(`${API_URL}/${id}`, data, getAuthHeader());
-      return response.data;
+      const res = await api.put(`/rentals/${id}`, data);
+      return res.data;
     } catch (error) {
       return rejectWithValue(
-        error.response?.data?.error || 'Erreur lors de la modification du logement'
+        error.response?.data?.error ||
+          'Erreur lors de la modification du logement'
       );
     }
   }
@@ -92,11 +85,57 @@ export const deleteRentalProperty = createAsyncThunk(
   'myRentalProperties/deleteRentalProperty',
   async (id, { rejectWithValue }) => {
     try {
-      await axios.delete(`${API_URL}/${id}`, getAuthHeader());
-      return id; // On retourne l'ID pour le filtrer dans le state local
+      await api.delete(`/rentals/${id}`);
+      return id;
     } catch (error) {
       return rejectWithValue(
-        error.response?.data?.error || 'Erreur lors de la suppression du logement'
+        error.response?.data?.error ||
+          'Erreur lors de la suppression du logement'
+      );
+    }
+  }
+);
+
+/**
+ * Upload des photos après création
+ * POST /api/properties/:id/images
+ */
+export const uploadPropertyImages = createAsyncThunk(
+  'myRentalProperties/uploadImages',
+  async ({ propertyId, files }, { rejectWithValue }) => {
+    try {
+      const results = [];
+      for (const file of files) {
+        const fd = new FormData();
+        fd.append('image', file);
+        const res = await api.post(`/rentals/${propertyId}/images`, fd, {
+          headers: { 'Content-Type': 'multipart/form-data' },
+        });
+        results.push(res.data);
+      }
+      return results;
+    } catch (err) {
+      return rejectWithValue(
+        err.response?.data?.error || "Erreur lors de l'upload des images"
+      );
+    }
+  }
+);
+
+/**
+ * Activer la propriété / Finaliser l'annonce
+ * PATCH /api/rentals/:id/activate
+ */
+export const activateProperty = createAsyncThunk(
+  'myRentalProperties/activateProperty',
+  async (propertyId, { rejectWithValue }) => {
+    try {
+      const res = await api.patch(`/rentals/${propertyId}/activate`);
+      return res.data;
+    } catch (error) {
+      return rejectWithValue(
+        error.response?.data?.error ||
+          "Erreur lors de l'activation du logement"
       );
     }
   }
@@ -105,6 +144,7 @@ export const deleteRentalProperty = createAsyncThunk(
 // ==========================================
 // SLICE REDUX
 // ==========================================
+
 const initialFormData = {
   country: '',
   city: '',
@@ -117,10 +157,9 @@ const initialFormData = {
   price_per_night: '',
   max_guests: '',
   num_rooms: '',
-  amenities: [], // Contient les objets ou IDs des commodités
+  amenities: [],
   photoFiles: [],
-}
-
+};
 
 const initialState = {
   step: 1,
@@ -136,39 +175,35 @@ const initialState = {
   done: false,
 };
 
-
 const myRentalPropertiesSlice = createSlice({
   name: 'myRentalProperties',
   initialState,
   reducers: {
-    nextStep(state){
-        if (state.step < 4) state.step += 1;
-    }, 
+    nextStep(state) {
+      if (state.step < 4) state.step += 1;
+    },
     prevStep(state) {
-        if (state.step > 1) state.step -= 1;
+      if (state.step > 1) state.step -= 1;
     },
     goToStep(state, action) {
-        state.step = action.payload;
+      state.step = action.payload;
     },
     updateFormData(state, action) {
-        state.formData = { ...state.formData, ...action.payload };
+      state.formData = { ...state.formData, ...action.payload };
     },
     setPhotoFiles(state, action) {
-        state.formData.photoFiles = action.payload;
+      state.formData.photoFiles = action.payload;
     },
-
-
-    // Réinitialiser les états d'erreur et de succès (ex: après fermeture d'un modal/formulaire)
     resetRegistration(state) {
-          state.step = 1;
-          state.formData = initialFormData;
-          state.createdProperty = null;
-          state.submitting = false;
-          state.uploading = false;
-          state.uploadedCount = 0;
-          state.error = null;
-          state.done = false;
-        },
+      state.step = 1;
+      state.formData = initialFormData;
+      state.createdProperty = null;
+      state.submitting = false;
+      state.uploading = false;
+      state.uploadedCount = 0;
+      state.error = null;
+      state.done = false;
+    },
   },
   extraReducers: (builder) => {
     builder
@@ -195,7 +230,8 @@ const myRentalPropertiesSlice = createSlice({
       .addCase(createRentalProperty.fulfilled, (state, action) => {
         state.loading = false;
         state.success = true;
-        state.properties.unshift(action.payload); // Ajouter le nouveau logement en tête de liste
+        state.createdProperty = action.payload;
+        state.properties.unshift(action.payload);
       })
       .addCase(createRentalProperty.rejected, (state, action) => {
         state.loading = false;
@@ -239,9 +275,46 @@ const myRentalPropertiesSlice = createSlice({
       .addCase(deleteRentalProperty.rejected, (state, action) => {
         state.loading = false;
         state.error = action.payload;
+      })
+
+      // --- Upload Property Images ---
+      .addCase(uploadPropertyImages.pending, (state) => {
+        state.uploading = true;
+        state.error = null;
+        state.uploadedCount = 0;
+      })
+      .addCase(uploadPropertyImages.fulfilled, (state, action) => {
+        state.uploading = false;
+        state.uploadedCount = action.payload.length;
+      })
+      .addCase(uploadPropertyImages.rejected, (state, action) => {
+        state.uploading = false;
+        state.error = action.payload;
+      })
+
+      // --- Activate Property ---
+      .addCase(activateProperty.pending, (state) => {
+        state.loading = true;
+        state.error = null;
+      })
+      .addCase(activateProperty.fulfilled, (state) => {
+        state.loading = false;
+        state.done = true;
+      })
+      .addCase(activateProperty.rejected, (state, action) => {
+        state.loading = false;
+        state.error = action.payload;
       });
   },
 });
 
-export const { resetRentalState, nextStep, prevStep, goToStep, updateFormData, setPhotoFiles     } = myRentalPropertiesSlice.actions;
+export const {
+  nextStep,
+  prevStep,
+  goToStep,
+  updateFormData,
+  setPhotoFiles,
+  resetRegistration,
+} = myRentalPropertiesSlice.actions;
+
 export default myRentalPropertiesSlice.reducer;
