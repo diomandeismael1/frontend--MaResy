@@ -207,12 +207,16 @@ export default function PropertyDetailPage() {
             <div className="space-y-4">
               <h3 className="text-xl font-bold text-slate-800">Ce que propose ce logement</h3>
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 text-sm text-slate-700">
-                {['WiFi haut débit', 'Climatisation', 'Cuisine équipée', 'Parking gratuit', 'Piscine', 'Machine à laver'].map((item, idx) => (
-                  <div key={idx} className="flex items-center gap-2 bg-white p-3 rounded-2xl shadow-sm border border-slate-100">
-                    <span className="text-rose-500">✓</span>
-                    <span>{item}</span>
-                  </div>
-                ))}
+                {property.amenities && property.amenities.length > 0 ? (
+                  property.amenities.map((amenity, idx) => (
+                    <div key={idx} className="flex items-center gap-2 bg-slate-50 px-3 py-2 rounded-xl shadow-sm border border-slate-100">
+                      <span className="text-rose-500">{amenity.icon}</span>
+                      <span>{amenity.label}</span>
+                    </div>
+                  ))
+                ) : (
+                  <p className="text-slate-500 italic">Aucun aménagement ou service spécifié.</p>
+                )}
               </div>
             </div>
           </div>

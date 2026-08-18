@@ -1,110 +1,40 @@
-// // src/pages/Home.jsx
-// import { useState } from 'react';
-// import PropertiesMap  from '../components/property/PropertiesMap';
-// import PropertyCard   from '../components/property/PropertyCard';
-// import { useSelector } from 'react-redux';
-
-// import { fetchProperties } from '../features/properties/propertiesSlice';
-
-// export default function Home() {
-//   const { items } = useSelector((s) => s.properties);
-//   console.log('items', items);
-//   // Bascule entre vue liste et vue carte
-//   const [view, setView] = useState('list'); // 'list' | 'map'
-
-//   return (
-//     <div className="max-w-6xl mx-auto px-4 py-8">
-
-//       {/* Titre */}
-//       <div className="mb-6">
-//         <h1 className="text-3xl font-bold text-slate-800 mb-1">
-//           Trouvez votre séjour idéal
-//         </h1>
-//         <p className="text-slate-400">
-//           {items.length} logement{items.length > 1 ? 's' : ''} disponible{items.length > 1 ? 's' : ''} 
-//         </p>
-//       </div>
-
-//       {/* Barre de recherche */}
-//       <div className="mb-6">
-//         <input
-//           className="w-full border border-slate-200 rounded-2xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-rose-300"
-//           placeholder="Rechercher par ville, quartier, adresse..."
-//         />
-//       </div>
-
-//       {/* Sélecteur de vue */}
-//       <div className="flex items-center gap-2 mb-6">
-//         <button
-//           onClick={() => setView('list')}
-//           className={`
-//             flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium transition-all
-//             ${view === 'list'
-//               ? 'bg-rose-500 text-white shadow-sm'
-//               : 'bg-white text-slate-600 border border-slate-200 hover:border-slate-300'}
-//           `}
-//         >
-//           ▦ Liste
-//         </button>
-//         <button
-//           onClick={() => setView('map')}
-//           className={`
-//             flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium transition-all
-//             ${view === 'map'
-//               ? 'bg-rose-500 text-white shadow-sm'
-//               : 'bg-white text-slate-600 border border-slate-200 hover:border-slate-300'}
-//           `}
-//         >
-//           🗺 Carte
-//         </button>
-//       </div>
-
-//       {/* Vue Carte */}
-//       {view === 'map' && (
-//         <PropertiesMap height="600px" />
-//       )}
-
-//       {/* Vue Liste */}
-//       {view === 'list' && (
-//         items.length === 0 ? (
-//           <div className="text-center py-20 text-slate-400">
-//             <div className="text-5xl mb-3">🔍</div>
-//             <p>Aucun logement trouvé</p>
-//           </div>
-//         ) : (
-//           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
-//             {items.map((p) => <PropertyCard key={p.id} property={p} />)}
-//           </div>
-//         )
-//       )}
-//     </div>
-//   );
-// }
-
-
 import { useState, useEffect } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import PropertiesMap from '../components/property/PropertiesMap';
 import PropertyCard from '../components/property/PropertyCard';
+import PropertyTypeTabs from '../components/property/PropertyTypeTabs';
 import { fetchProperties } from '../features/properties/propertiesSlice';
+import { fetchRentalProperties } from '../features/properties/myRentalPropertiesSlice';
 
 export default function Home() {
   const dispatch = useDispatch();
-  
-  // ✅ On extrait "properties" (au lieu de items), loading et error
-  const { properties, loading, error } = useSelector((s) => s.properties);
-  
-  // Gestion de la bascule liste/carte et de la recherche
+
+  // Switch de type (residences vs rentals) et de vue (list vs map)
+  const [propertyType, setPropertyType] = useState('residences'); // 'residences' | 'rentals'
   const [view, setView] = useState('list'); // 'list' | 'map'
   const [search, setSearch] = useState('');
 
-  // ✅ Chargement automatique des logements au premier affichage
-  useEffect(() => {
-    dispatch(fetchProperties());
-  }, [dispatch]);
+  // Slices Redux
+  const residencesState = useSelector((s) => s.properties);
+  const rentalsState = useSelector((s) => s.myRentalProperties);
 
-  // Filtrage simple par ville, titre ou adresse
-  const filteredProperties = (properties || []).filter((p) => {
+  // Détermination de la source de données active
+  const isResidences = propertyType === 'residences';
+  const currentData = isResidences ? residencesState.properties : rentalsState.properties;
+  const loading = isResidences ? residencesState.loading : rentalsState.loading;
+  const error = isResidences ? residencesState.error : rentalsState.error;
+
+  // Chargement des données lors du changement d'onglet
+  useEffect(() => {
+    if (isResidences) {
+      dispatch(fetchProperties());
+    } else {
+      dispatch(fetchRentalProperties());
+    }
+  }, [dispatch, isResidences]);
+
+  // Filtrage unifié
+  const filteredProperties = (currentData || []).filter((p) => {
     const term = search.toLowerCase();
     return (
       p.city?.toLowerCase().includes(term) ||
@@ -117,85 +47,104 @@ export default function Home() {
 
   return (
     <div className="max-w-6xl mx-auto px-4 py-8">
-      {/* Titre */}
-      <div className="mb-6">
+      {/* Switcher de Type de Logement (UX Principale) */}
+      <PropertyTypeTabs
+        activeType={propertyType}
+        onChange={(type) => {
+          setPropertyType(type);
+          setSearch(''); // Réinitialise la recherche au changement de catégorie
+        }}
+      />
+
+      {/* Titre dynamique */}
+      <div className="mb-6 text-center sm:text-left">
         <h1 className="text-3xl font-bold text-slate-800 mb-1">
-          Trouvez votre séjour idéal
+          {isResidences ? 'Résidences meublées' : 'Maisons & Appartements en location'}
         </h1>
         <p className="text-slate-400">
-          {filteredProperties.length} logement
+          {filteredProperties.length} {isResidences ? 'résidence' : 'logement'}
           {filteredProperties.length > 1 ? 's' : ''} disponible
           {filteredProperties.length > 1 ? 's' : ''}
         </p>
       </div>
 
-      {/* Barre de recherche */}
-      <div className="mb-6">
-        <input
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          className="w-full border border-slate-200 rounded-2xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-rose-300"
-          placeholder="Rechercher par ville, quartier, adresse..."
-        />
+      {/* Barre de recherche et Toggle Vue (Liste / Carte) */}
+      <div className="flex flex-col sm:flex-row gap-3 mb-6">
+        <div className="relative flex-1">
+          <input
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            className="w-full border border-slate-200 rounded-2xl pl-11 pr-4 py-3 focus:outline-none focus:ring-2 focus:ring-rose-300 transition-all"
+            placeholder={
+              isResidences
+                ? 'Rechercher une résidence par ville, quartier...'
+                : 'Rechercher une maison/appartement à louer...'
+            }
+          />
+          <span className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400">🔍</span>
+        </div>
+
+        {/* Sélecteur Liste / Carte */}
+        <div className="flex items-center gap-1 bg-slate-100 p-1 rounded-2xl self-start sm:self-auto">
+          <button
+            onClick={() => setView('list')}
+            className={`flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium transition-all ${
+              view === 'list'
+                ? 'bg-white text-slate-800 shadow-sm'
+                : 'text-slate-500 hover:text-slate-700'
+            }`}
+          >
+            ▦ Liste
+          </button>
+          <button
+            onClick={() => setView('map')}
+            className={`flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium transition-all ${
+              view === 'map'
+                ? 'bg-white text-slate-800 shadow-sm'
+                : 'text-slate-500 hover:text-slate-700'
+            }`}
+          >
+            🗺 Carte
+          </button>
+        </div>
       </div>
 
-      {/* Sélecteur de vue */}
-      <div className="flex items-center gap-2 mb-6">
-        <button
-          onClick={() => setView('list')}
-          className={`flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium transition-all ${
-            view === 'list'
-              ? 'bg-rose-500 text-white shadow-sm'
-              : 'bg-white text-slate-600 border border-slate-200 hover:border-slate-300'
-          }`}
-        >
-          ▦ Liste
-        </button>
-        <button
-          onClick={() => setView('map')}
-          className={`flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium transition-all ${
-            view === 'map'
-              ? 'bg-rose-500 text-white shadow-sm'
-              : 'bg-white text-slate-600 border border-slate-200 hover:border-slate-300'
-          }`}
-        >
-          🗺 Carte
-        </button>
-      </div>
-
-      {/* Gestion de l'état de chargement et des erreurs */}
+      {/* Etats de chargement et erreurs */}
       {loading && (
         <div className="text-center py-16 text-slate-400">
           <div className="animate-spin text-4xl mb-3">⏳</div>
-          <p>Chargement des logements...</p>
+          <p>Chargement des offres en cours...</p>
         </div>
       )}
 
       {error && (
-        <div className="bg-red-50 border border-red-200 text-red-600 rounded-2xl p-4 mb-6">
+        <div className="bg-red-50 border border-red-200 text-red-600 rounded-2xl p-4 mb-6 text-center">
           {error}
         </div>
       )}
 
-      {/* Vue Carte */}
-      {!loading && !error && view === 'map' && (
-        <PropertiesMap properties={filteredProperties} height="600px" />
-      )}
-
-      {/* Vue Liste */}
-      {!loading && !error && view === 'list' && (
-        filteredProperties.length === 0 ? (
-          <div className="text-center py-20 text-slate-400">
-            <div className="text-5xl mb-3">🔍</div>
-            <p>Aucun logement trouvé</p>
-          </div>
-        ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
-            {filteredProperties.map((p) => (
-              <PropertyCard key={p.id} property={p} />
-            ))}
-          </div>
-        )
+      {/* Affichage des résultats */}
+      {!loading && !error && (
+        <>
+          {view === 'map' ? (
+            <PropertiesMap properties={filteredProperties} height="600px" />
+          ) : filteredProperties.length === 0 ? (
+            <div className="text-center py-20 text-slate-400">
+              <div className="text-5xl mb-3">🏚️</div>
+              <p>Aucun résultat correspondant à votre recherche.</p>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
+              {filteredProperties.map((p) => (
+                <PropertyCard
+                  key={p.id}
+                  property={p}
+                  isRental={!isResidences} // Permet à PropertyCard d'adapter l'affichage du prix (/nuit ou /mois)
+                />
+              ))}
+            </div>
+          )}
+        </>
       )}
     </div>
   );
