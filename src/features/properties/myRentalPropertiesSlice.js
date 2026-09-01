@@ -3,13 +3,13 @@ import api from '../../services/api';
 
 /**
  * Récupérer la liste de tous les logements en location
- * GET /api/rentals/
+ * GET /api/rentals
  */
 export const fetchRentalProperties = createAsyncThunk(
   'myRentalProperties/fetchRentalProperties',
   async (_, { rejectWithValue }) => {
     try {
-      const res = await api.get('rentals/');
+      const res = await api.get('/rentals');
       return res.data;
     } catch (error) {
       return rejectWithValue(
@@ -24,11 +24,11 @@ export const fetchRentalProperties = createAsyncThunk(
  * Récupérer la liste des logements en location de l'hôte connecté
  * GET /api/rentals/my
  */
-export const FetchMyRentalProperties = createAsyncThunk(
+export const fetchMyRentalProperties = createAsyncThunk(
   'myRentalProperties/fetchMyRentalProperties',
   async (_, { rejectWithValue }) => {
     try {
-      const res = await api.get('rental_properties/my');
+      const res = await api.get('/rentals/my');
       return res.data;
     } catch (error) {
       return rejectWithValue(
@@ -98,7 +98,7 @@ export const deleteRentalProperty = createAsyncThunk(
 
 /**
  * Upload des photos après création
- * POST /api/properties/:id/images
+ * POST /api/rentals/:propertyId/images
  */
 export const uploadPropertyImages = createAsyncThunk(
   'myRentalProperties/uploadImages',
@@ -207,16 +207,30 @@ const myRentalPropertiesSlice = createSlice({
   },
   extraReducers: (builder) => {
     builder
-      // --- Fetch My Rental Properties ---
-      .addCase(FetchMyRentalProperties.pending, (state) => {
+      // --- Fetch All Rental Properties ---
+      .addCase(fetchRentalProperties.pending, (state) => {
         state.loading = true;
         state.error = null;
       })
-      .addCase(FetchMyRentalProperties.fulfilled, (state, action) => {
+      .addCase(fetchRentalProperties.fulfilled, (state, action) => {
         state.loading = false;
         state.properties = action.payload;
       })
-      .addCase(FetchMyRentalProperties.rejected, (state, action) => {
+      .addCase(fetchRentalProperties.rejected, (state, action) => {
+        state.loading = false;
+        state.error = action.payload;
+      })
+
+      // --- Fetch My Rental Properties ---
+      .addCase(fetchMyRentalProperties.pending, (state) => {
+        state.loading = true;
+        state.error = null;
+      })
+      .addCase(fetchMyRentalProperties.fulfilled, (state, action) => {
+        state.loading = false;
+        state.properties = action.payload;
+      })
+      .addCase(fetchMyRentalProperties.rejected, (state, action) => {
         state.loading = false;
         state.error = action.payload;
       })
@@ -297,9 +311,22 @@ const myRentalPropertiesSlice = createSlice({
         state.loading = true;
         state.error = null;
       })
-      .addCase(activateProperty.fulfilled, (state) => {
+      .addCase(activateProperty.fulfilled, (state, action) => {
         state.loading = false;
         state.done = true;
+        
+        // Mettre à jour l'annonce dans la liste
+        if (action.payload?.id) {
+          const index = state.properties.findIndex(
+            (item) => item.id === action.payload.id
+          );
+          if (index !== -1) {
+            state.properties[index] = action.payload;
+          }
+        }
+        if (state.createdProperty?.id === action.payload?.id) {
+          state.createdProperty = action.payload;
+        }
       })
       .addCase(activateProperty.rejected, (state, action) => {
         state.loading = false;

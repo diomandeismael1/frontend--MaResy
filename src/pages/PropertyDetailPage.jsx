@@ -26,8 +26,7 @@ export default function PropertyDetailPage() {
     const fetchProperty = async () => {
       try {
         setLoading(true);
-        // Remplace l'URL par ton endpoint API réel (ex: http://localhost:5000/api/properties/${id})
-        const res = await fetch(`http://localhost:5000/api/properties/${id}`);
+        const res = await fetch(`http://localhost:5000/api/properties/${id}` ||`http://localhost:5000/api/rentals/${id}` );
         if (res.ok) {
           const data = await res.json();
           setProperty(data);

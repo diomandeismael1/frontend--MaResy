@@ -31,6 +31,7 @@ export default function Home() {
     } else {
       dispatch(fetchRentalProperties());
     }
+    console.log('Données chargées actuellement :', currentData)
   }, [dispatch, isResidences]);
 
   // Filtrage unifié

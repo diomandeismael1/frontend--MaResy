@@ -2,20 +2,21 @@ import { useDispatch, useSelector } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
 import { toggleFavorite } from '../../features/favorites/favoriteSlice';
 
-export default function PropertyCard({ property, onBook }) {
+export default function PropertyCard({ property, onBook, isRental = false }) {
   const dispatch = useDispatch();
   const navigate = useNavigate();
 
-  // ✅ Sécurisation de la lecture du store favorites avec un tableau par défaut
-  const favorites = useSelector((state) => state.favorites?.favorites || []);
+  // Détection si c'est une location mensuelle
+  const rentalMode = isRental || property?.type === 'rental' || property?.price_per_month !== undefined;
 
-  // ✅ Vérification si le logement est en favori
+  // Sécurisation de la lecture des favoris
+  const favorites = useSelector((state) => state.favorites?.favorites || []);
   const isFavorite = favorites.some((item) => item.id === property?.id);
 
-  // ✅ Gestion souple de la photo (url vs image_url, image principale ou première image)
+  // Gestion des images
   const primaryImg =
     property?.images?.find((img) => img.is_primary) || property?.images?.[0];
-  
+
   const rawUrl = primaryImg?.url || primaryImg?.image_url;
   const imageUrl = rawUrl
     ? rawUrl.startsWith('http')
@@ -23,22 +24,32 @@ export default function PropertyCard({ property, onBook }) {
       : `http://localhost:5000${rawUrl}`
     : null;
 
+  // Prix et Période
+  const price = rentalMode
+    ? property?.monthly_rent || property?.price
+    : property?.price_per_night || property?.price;
+
+  const unit = rentalMode ? '/ mois' : '/ nuit';
+  const formattedPrice = price ? Number(price).toLocaleString('fr-FR') : 'N/C';
+
   return (
     <div
-      onClick={() => navigate(`/properties/${property?.id}`)}
-      className="
+      onClick={() => navigate(rentalMode ? `/rentals/${property?.id}` : `/properties/${property?.id}`)}
+      className={`
         bg-white
         rounded-3xl
         overflow-hidden
-        shadow-lg
+        shadow-md
         hover:shadow-2xl
         transition-all
         duration-300
-        hover:-translate-y-2
+        hover:-translate-y-1.5
         group
         cursor-pointer
         flex flex-col justify-between
-      "
+        border
+        ${rentalMode ? 'border-blue-100 hover:border-blue-300' : 'border-slate-100 hover:border-rose-200'}
+      `}
     >
       <div>
         {/* IMAGE */}
@@ -58,15 +69,25 @@ export default function PropertyCard({ property, onBook }) {
             />
           ) : (
             <div className="w-full h-full flex items-center justify-center text-4xl text-slate-300">
-              🏠
+              {rentalMode ? '🏡' : '🏢'}
             </div>
           )}
+
+          {/* BADGE TYPE DE LOGEMENT */}
+          <span
+            className={`
+              absolute top-4 left-4 text-xs font-semibold px-3 py-1.5 rounded-xl shadow-md backdrop-blur-md text-white
+              ${rentalMode ? 'bg-blue-600/90' : 'bg-rose-500/90'}
+            `}
+          >
+            {rentalMode ? 'Location mensuelle' : 'Résidence meublée'}
+          </span>
 
           {/* FAVORI */}
           <button
             type="button"
             onClick={(e) => {
-              e.stopPropagation(); // ⚠️ Empêche la redirection vers la page de détail
+              e.stopPropagation();
               dispatch(toggleFavorite(property));
             }}
             className="
@@ -95,11 +116,11 @@ export default function PropertyCard({ property, onBook }) {
         {/* CONTENT */}
         <div className="p-5">
           <div className="flex items-center justify-between text-xs font-semibold text-slate-400 mb-1">
-            <span>📍 {property?.city || 'Abidjan'}</span>
+            <span>📍 {property?.city || property?.locality || 'Abidjan'}</span>
             {property?.num_rooms && <span>🛏 {property.num_rooms} ch.</span>}
           </div>
 
-          <h2 className="text-lg font-bold text-slate-800 line-clamp-1">
+          <h2 className="text-lg font-bold text-slate-800 line-clamp-1 group-hover:text-slate-900">
             {property?.title}
           </h2>
 
@@ -113,36 +134,44 @@ export default function PropertyCard({ property, onBook }) {
       <div className="px-5 pb-5 pt-0">
         <div className="flex items-center justify-between pt-3 border-t border-slate-100">
           <div>
-            <span className="text-xl font-bold text-slate-800">
-              €{property?.price_per_night}
+            <span
+              className={`text-xl font-extrabold ${
+                rentalMode ? 'text-blue-600' : 'text-slate-800'
+              }`}
+            >
+              {formattedPrice} FCFA
             </span>
-            <span className="text-slate-400 text-xs ml-1">/ nuit</span>
+            <span className="text-slate-400 text-xs ml-1 font-medium">{unit}</span>
           </div>
 
           <button
             type="button"
             onClick={(e) => {
-              e.stopPropagation(); // ⚠️ Empêche le clic carte
+              e.stopPropagation();
               if (onBook) {
                 onBook(property);
               } else {
-                navigate(`/properties/${property?.id}`);
+                navigate(rentalMode ? `/rentals/${property?.id}` : `/properties/${property?.id}`);
               }
             }}
-            className="
-              bg-rose-500
-              hover:bg-rose-600
-              text-white
+            className={`
               px-4
-              py-2
+              py-2.5
               rounded-2xl
               text-sm
-              font-medium
+              font-semibold
+              text-white
+              shadow-md
               transition
               active:scale-95
-            "
+              ${
+                rentalMode
+                  ? 'bg-blue-600 hover:bg-blue-700 shadow-blue-200'
+                  : 'bg-rose-500 hover:bg-rose-600 shadow-rose-200'
+              }
+            `}
           >
-            Réserver
+            {rentalMode ? 'Voir offre' : 'Réserver'}
           </button>
         </div>
       </div>
