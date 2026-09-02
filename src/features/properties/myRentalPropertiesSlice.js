@@ -124,19 +124,16 @@ export const uploadPropertyImages = createAsyncThunk(
 
 /**
  * Activer la propriété / Finaliser l'annonce
- * PATCH /api/rentals/:id/activate
  */
+
 export const activateProperty = createAsyncThunk(
   'myRentalProperties/activateProperty',
   async (propertyId, { rejectWithValue }) => {
     try {
-      const res = await api.patch(`/rentals/${propertyId}/activate`);
+      const res = await api.put(`/rentals/${propertyId}`, { is_available: true });
       return res.data;
-    } catch (error) {
-      return rejectWithValue(
-        error.response?.data?.error ||
-          "Erreur lors de l'activation du logement"
-      );
+    } catch (err) {
+      return rejectWithValue(err.response?.data?.error || "Erreur d'activation");
     }
   }
 );
@@ -146,19 +143,27 @@ export const activateProperty = createAsyncThunk(
 // ==========================================
 
 const initialFormData = {
-  country: '',
+  country: 'Côte d\'Ivoire',
   city: '',
   locality: '',
   quarter: '',
   address: '',
   lat: null,
+  lng:null ,
   title: '',
   description: '',
-  price_per_night: '',
-  max_guests: '',
-  num_rooms: '',
+
+  price_per_month: '',
+  deposit: '',
+
   amenities: [],
   photoFiles: [],
+
+  num_rooms: '',   
+  num_bedrooms: '',   
+  num_bathrooms: '',  
+  surface: '',        
+  furnished: false,
 };
 
 const initialState = {

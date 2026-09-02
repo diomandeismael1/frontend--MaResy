@@ -15,6 +15,7 @@ import AddProperty from './components/property/AddProperty'
 import AddMonthlyProperty from './components/rental_property/AddMonthlyProperty'
 import { Route, BrowserRouter, Routes } from 'react-router-dom'
 import PropertyDetailPage from './pages/PropertyDetailPage'
+import RentalDetailPage from './pages/RentalDetailPage'
 import './App.css'
 
 function App() {
@@ -36,6 +37,7 @@ function App() {
           <Route path="/register" element={<Register />} />
           <Route path='/' element={<Home />} />
           <Route path='/properties/:id' element={<PropertyDetailPage />} />
+          <Route path='/rentals/:id' element={<RentalDetailPage />} />
 
 
           {/* Routes publiques */} 

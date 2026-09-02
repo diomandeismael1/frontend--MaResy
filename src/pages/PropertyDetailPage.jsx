@@ -3,6 +3,28 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
 import { toggleFavorite } from '../features/favorites/favoriteSlice';
 
+// Dictionnaire de secours pour associer des icônes aux amenities si le backend ne renvoie que du texte
+const AMENITY_ICONS = {
+  wifi: '📶',
+  climatisation: '❄️',
+  piscine: '🏊‍♂️',
+  parking: '🅿️',
+  tv: '📺',
+  cuisine: '🍳',
+  machine: '🧺',
+  securite: '🛡️',
+  balcon: '🌅',
+  jardin: '🏡',
+};
+
+function getAmenityIcon(name = '') {
+  const cleanName = name.toLowerCase().trim();
+  for (const [key, icon] of Object.entries(AMENITY_ICONS)) {
+    if (cleanName.includes(key)) return icon;
+  }
+  return '✨';
+}
+
 export default function PropertyDetailPage() {
   const { id } = useParams();
   const navigate = useNavigate();
@@ -12,26 +34,29 @@ export default function PropertyDetailPage() {
   const [loading, setLoading] = useState(true);
   const [activeImageIndex, setActiveImageIndex] = useState(0);
 
-  // Dates et voyageurs pour le widget de réservation
+  // Widget de réservation / demande
   const [checkIn, setCheckIn] = useState('');
   const [checkOut, setCheckOut] = useState('');
   const [guests, setGuests] = useState(1);
 
-  // Récupération des favoris Redux
+  // Favoris Redux
   const favorites = useSelector((state) => state.favorites?.favorites || []);
   const isFavorite = favorites.some((item) => String(item.id) === String(id));
 
-  // Simulation / Fetch des données de la propriété
+  // Récupération des données avec fallback d'URL (Properties -> Rentals)
   useEffect(() => {
     const fetchProperty = async () => {
       try {
         setLoading(true);
-        const res = await fetch(`http://localhost:5000/api/properties/${id}` ||`http://localhost:5000/api/rentals/${id}` );
+        let res = await fetch(`http://localhost:5000/api/properties/${id}`);
+        if (!res.ok) {
+          res = await fetch(`http://localhost:5000/api/rentals/${id}`);
+        }
         if (res.ok) {
           const data = await res.json();
           setProperty(data);
         } else {
-          console.error("Erreur de chargement");
+          console.error("Erreur de chargement du logement");
         }
       } catch (err) {
         console.error("Erreur réseau :", err);
@@ -46,7 +71,7 @@ export default function PropertyDetailPage() {
   if (loading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-slate-50">
-        <div className="animate-spin rounded-full h-12 w-12 border-4 border-rose-500 border-t-transparent"></div>
+        <div className="animate-spin rounded-full h-12 w-12 border-4 border-indigo-600 border-t-transparent"></div>
       </div>
     );
   }
@@ -54,11 +79,11 @@ export default function PropertyDetailPage() {
   if (!property) {
     return (
       <div className="min-h-screen flex flex-col items-center justify-center bg-slate-50 p-4">
-        <h2 className="text-2xl font-bold text-slate-800 mb-2">Propriété introuvable</h2>
-        <p className="text-slate-500 mb-6">Le logement que vous cherchez n'existe pas ou a été supprimé.</p>
+        <h2 className="text-2xl font-bold text-slate-800 mb-2">Logement introuvable</h2>
+        <p className="text-slate-500 mb-6">Ce logement n'existe pas ou a été retiré.</p>
         <button
           onClick={() => navigate('/')}
-          className="bg-rose-500 hover:bg-rose-600 text-white px-6 py-2.5 rounded-xl transition"
+          className="bg-indigo-600 hover:bg-indigo-700 text-white px-6 py-2.5 rounded-xl transition font-medium"
         >
           Retour à l'accueil
         </button>
@@ -66,15 +91,41 @@ export default function PropertyDetailPage() {
     );
   }
 
-  // Traitement des images
+  // Détection si c'est une location mensuelle ou une résidence courte durée
+  const isRental = Boolean(property.price_per_month);
+
+  // Traitement et formatage des images
   const images = property.images && property.images.length > 0
     ? property.images.map((img) => {
-        const url = img.url || img.image_url;
-        return url.startsWith('http') ? url : `http://localhost:5000${url}`;
+        const url = typeof img === 'string' ? img : (img.url || img.image_url);
+        return url?.startsWith('http') ? url : `http://localhost:5000${url}`;
       })
     : ['https://images.unsplash.com/photo-1564013799919-ab600027ffc6?auto=format&fit=crop&w=1200&q=80'];
 
-  // Calcul du prix total si dates sélectionnées
+  // Parsing et normalisation des amenities (tableau, string JSON ou liste séparée par des virgules)
+  let parsedAmenities = [];
+  if (Array.isArray(property.amenities)) {
+    parsedAmenities = property.amenities.map((item) => {
+      if (typeof item === 'object' && item !== null) {
+        return { label: item.label || item.name, icon: item.icon || getAmenityIcon(item.label || item.name) };
+      }
+      return { label: item, icon: getAmenityIcon(item) };
+    });
+  } else if (typeof property.amenities === 'string') {
+    try {
+      const parsed = JSON.parse(property.amenities);
+      if (Array.isArray(parsed)) {
+        parsedAmenities = parsed.map((item) => ({ label: item, icon: getAmenityIcon(item) }));
+      }
+    } catch {
+      parsedAmenities = property.amenities.split(',').map((item) => ({
+        label: item.trim(),
+        icon: getAmenityIcon(item.trim()),
+      }));
+    }
+  }
+
+  // Calcul du tarif global
   const calculateTotalNights = () => {
     if (!checkIn || !checkOut) return 0;
     const start = new Date(checkIn);
@@ -84,11 +135,12 @@ export default function PropertyDetailPage() {
   };
 
   const nights = calculateTotalNights();
-  const totalPrice = nights * (property.price_per_night || 0);
+  const priceUnit = isRental ? property.price_per_month : property.price_per_night;
+  const totalPrice = nights * (priceUnit || 0);
 
   return (
     <div className="min-h-screen bg-slate-50 pb-16">
-      {/* 🧭 NAVIGATION DE EN-TÊTE */}
+      {/* 🧭 NAVIGATION EN-TÊTE */}
       <nav className="sticky top-0 z-50 bg-white/80 backdrop-blur-md border-b border-slate-100 px-4 md:px-12 py-4 flex items-center justify-between">
         <button
           onClick={() => navigate(-1)}
@@ -113,7 +165,7 @@ export default function PropertyDetailPage() {
       </nav>
 
       <main className="max-w-7xl mx-auto px-4 md:px-8 pt-6">
-        {/* 🖼️ GALERIE / CARROUSEL D'IMAGES */}
+        {/* 🖼️ GALERIE D'IMAGES */}
         <section className="mb-8">
           <div className="relative h-[350px] md:h-[500px] w-full rounded-3xl overflow-hidden shadow-lg bg-slate-200">
             <img
@@ -122,7 +174,6 @@ export default function PropertyDetailPage() {
               className="w-full h-full object-cover transition-all duration-500"
             />
 
-            {/* Navigation carrousel (si plus d'une image) */}
             {images.length > 1 && (
               <>
                 <button
@@ -145,7 +196,6 @@ export default function PropertyDetailPage() {
             )}
           </div>
 
-          {/* Miniatures */}
           {images.length > 1 && (
             <div className="flex gap-3 mt-4 overflow-x-auto pb-2 scrollbar-none">
               {images.map((imgUrl, idx) => (
@@ -153,7 +203,9 @@ export default function PropertyDetailPage() {
                   key={idx}
                   onClick={() => setActiveImageIndex(idx)}
                   className={`relative w-24 h-20 rounded-2xl overflow-hidden flex-shrink-0 border-2 transition ${
-                    activeImageIndex === idx ? 'border-rose-500 scale-105' : 'border-transparent opacity-70 hover:opacity-100'
+                    activeImageIndex === idx
+                      ? 'border-indigo-600 scale-105'
+                      : 'border-transparent opacity-70 hover:opacity-100'
                   }`}
                 >
                   <img src={imgUrl} alt="" className="w-full h-full object-cover" />
@@ -163,138 +215,171 @@ export default function PropertyDetailPage() {
           )}
         </section>
 
-        {/* 📑 DISPOSITION PRINCIPALE (DETAILS & RÉSERVATION) */}
+        {/* 📑 DISPOSITION DÉTAILS / CÔTÉ DROIT */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-10">
           
-          {/* COLONNE GAUCHE : DÉTAILS DU LOGEMENT */}
+          {/* COLONNE GAUCHE : DESCRIPTION & AMENITIES */}
           <div className="lg:col-span-2 space-y-8">
             <div>
-              <div className="flex items-center gap-2 text-sm font-semibold text-rose-500 uppercase tracking-wide">
-                <span>📍 {property.city || 'Abidjan'}</span>
-                {property.neighborhood && <span>• {property.neighborhood}</span>}
+              <div className="flex items-center gap-2 text-sm font-semibold uppercase tracking-wide">
+                <span className={isRental ? 'text-blue-600' : 'text-rose-500'}>
+                  📍 {property.city || 'Abidjan'}
+                </span>
+                {property.quarter && <span className="text-slate-400">• {property.quarter}</span>}
               </div>
               <h1 className="text-3xl font-extrabold text-slate-800 mt-1">
                 {property.title}
               </h1>
             </div>
 
-            {/* ÉQUIPEMENTS EN BREF */}
+            {/* SPÉCIFICATIONS EN BREF */}
             <div className="flex flex-wrap gap-4 py-4 border-y border-slate-200 text-slate-600 text-sm font-medium">
               <div className="flex items-center gap-2 bg-white px-4 py-2 rounded-2xl shadow-sm border border-slate-100">
                 <span>🛏</span>
-                <span>{property.num_rooms || 1} Chambre(s)</span>
+                <span>{property.num_rooms || property.num_bedrooms || 1} Pièce(s)</span>
               </div>
-              <div className="flex items-center gap-2 bg-white px-4 py-2 rounded-2xl shadow-sm border border-slate-100">
-                <span>🚿</span>
-                <span>{property.num_bathrooms || 1} Salle(s) de bain</span>
-              </div>
-              <div className="flex items-center gap-2 bg-white px-4 py-2 rounded-2xl shadow-sm border border-slate-100">
-                <span>👥</span>
-                <span>Jusqu'à {property.max_guests || 2} personnes</span>
-              </div>
+              {property.num_bathrooms && (
+                <div className="flex items-center gap-2 bg-white px-4 py-2 rounded-2xl shadow-sm border border-slate-100">
+                  <span>🚿</span>
+                  <span>{property.num_bathrooms} Salle(s) de bain</span>
+                </div>
+              )}
+              {property.max_guests && (
+                <div className="flex items-center gap-2 bg-white px-4 py-2 rounded-2xl shadow-sm border border-slate-100">
+                  <span>👥</span>
+                  <span>Jusqu'à {property.max_guests} personnes</span>
+                </div>
+              )}
             </div>
 
             {/* DESCRIPTION */}
             <div className="space-y-3">
               <h3 className="text-xl font-bold text-slate-800">À propos de ce logement</h3>
               <p className="text-slate-600 leading-relaxed whitespace-pre-line">
-                {property.description || "Aucune description fournie pour ce logement."}
+                {property.description || 'Aucune description fournie pour ce logement.'}
               </p>
             </div>
 
-            {/* AMÉNAGEMENTS ET SERVICES */}
+            {/* AMÉNAGEMENTS ET SERVICES (AMENITIES) */}
             <div className="space-y-4">
               <h3 className="text-xl font-bold text-slate-800">Ce que propose ce logement</h3>
-              <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 text-sm text-slate-700">
-                {property.amenities && property.amenities.length > 0 ? (
-                  property.amenities.map((amenity, idx) => (
-                    <div key={idx} className="flex items-center gap-2 bg-slate-50 px-3 py-2 rounded-xl shadow-sm border border-slate-100">
-                      <span className="text-rose-500">{amenity.icon}</span>
-                      <span>{amenity.label}</span>
+              {parsedAmenities.length > 0 ? (
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 text-sm text-slate-700">
+                  {parsedAmenities.map((amenity, idx) => (
+                    <div
+                      key={idx}
+                      className="flex items-center gap-3 bg-white px-4 py-3 rounded-2xl shadow-sm border border-slate-100"
+                    >
+                      <span className="text-xl">{amenity.icon}</span>
+                      <span className="font-medium text-slate-800">{amenity.label}</span>
                     </div>
-                  ))
-                ) : (
-                  <p className="text-slate-500 italic">Aucun aménagement ou service spécifié.</p>
-                )}
-              </div>
+                  ))}
+                </div>
+              ) : (
+                <p className="text-slate-500 italic">Aucun aménagement spécifié pour cette propriété.</p>
+              )}
             </div>
           </div>
 
-          {/* COLONNE DROITE : WIDGET DE RÉSERVATION (STICKY) */}
+          {/* COLONNE DROITE : CARD TARIF / RÉSERVATION */}
           <div className="lg:col-span-1">
             <div className="sticky top-24 bg-white rounded-3xl p-6 shadow-xl border border-slate-100 space-y-6">
               <div className="flex items-baseline justify-between border-b border-slate-100 pb-4">
                 <div>
-                  <span className="text-3xl font-bold text-slate-800">
-                    €{property.price_per_night}
+                  <span className="text-3xl font-extrabold text-slate-800">
+                    {Number(priceUnit || 0).toLocaleString('fr-FR')} FCFA
                   </span>
-                  <span className="text-slate-400 text-sm ml-1">/ nuit</span>
+                  <span className="text-slate-400 text-sm ml-1">
+                    {isRental ? '/ mois' : '/ nuit'}
+                  </span>
                 </div>
-                <span className="text-xs font-semibold text-emerald-600 bg-emerald-50 px-2.5 py-1 rounded-full">
-                  Disponible
+                <span
+                  className={`text-xs font-semibold px-2.5 py-1 rounded-full ${
+                    isRental ? 'bg-blue-50 text-blue-600' : 'bg-emerald-50 text-emerald-600'
+                  }`}
+                >
+                  {isRental ? 'Location mensuelle' : 'Disponible'}
                 </span>
               </div>
 
-              {/* FORMULAIRE DATES */}
-              <div className="space-y-4">
-                <div className="grid grid-cols-2 gap-2 bg-slate-50 p-2 rounded-2xl border border-slate-200">
-                  <div>
-                    <label className="block text-[10px] font-bold text-slate-400 uppercase px-2">Arrivée</label>
-                    <input
-                      type="date"
-                      value={checkIn}
-                      onChange={(e) => setCheckIn(e.target.value)}
-                      className="w-full bg-transparent text-xs font-semibold text-slate-700 p-2 focus:outline-none"
-                    />
+              {/* SECTION RÉSERVATION OU CONTACT */}
+              {!isRental ? (
+                <div className="space-y-4">
+                  <div className="grid grid-cols-2 gap-2 bg-slate-50 p-2 rounded-2xl border border-slate-200">
+                    <div>
+                      <label className="block text-[10px] font-bold text-slate-400 uppercase px-2">
+                        Arrivée
+                      </label>
+                      <input
+                        type="date"
+                        value={checkIn}
+                        onChange={(e) => setCheckIn(e.target.value)}
+                        className="w-full bg-transparent text-xs font-semibold text-slate-700 p-2 focus:outline-none"
+                      />
+                    </div>
+                    <div className="border-l border-slate-200 pl-2">
+                      <label className="block text-[10px] font-bold text-slate-400 uppercase px-2">
+                        Départ
+                      </label>
+                      <input
+                        type="date"
+                        value={checkOut}
+                        onChange={(e) => setCheckOut(e.target.value)}
+                        className="w-full bg-transparent text-xs font-semibold text-slate-700 p-2 focus:outline-none"
+                      />
+                    </div>
                   </div>
-                  <div className="border-l border-slate-200 pl-2">
-                    <label className="block text-[10px] font-bold text-slate-400 uppercase px-2">Départ</label>
-                    <input
-                      type="date"
-                      value={checkOut}
-                      onChange={(e) => setCheckOut(e.target.value)}
-                      className="w-full bg-transparent text-xs font-semibold text-slate-700 p-2 focus:outline-none"
-                    />
-                  </div>
-                </div>
 
-                <div className="bg-slate-50 p-3 rounded-2xl border border-slate-200">
-                  <label className="block text-[10px] font-bold text-slate-400 uppercase mb-1">Voyageurs</label>
-                  <select
-                    value={guests}
-                    onChange={(e) => setGuests(Number(e.target.value))}
-                    className="w-full bg-transparent text-xs font-semibold text-slate-700 focus:outline-none"
+                  <div className="bg-slate-50 p-3 rounded-2xl border border-slate-200">
+                    <label className="block text-[10px] font-bold text-slate-400 uppercase mb-1">
+                      Voyageurs
+                    </label>
+                    <select
+                      value={guests}
+                      onChange={(e) => setGuests(Number(e.target.value))}
+                      className="w-full bg-transparent text-xs font-semibold text-slate-700 focus:outline-none"
+                    >
+                      {[...Array(property.max_guests || 4)].map((_, i) => (
+                        <option key={i + 1} value={i + 1}>
+                          {i + 1} voyageur{i > 0 ? 's' : ''}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  {nights > 0 && (
+                    <div className="space-y-2 text-sm text-slate-600 border-t border-slate-100 pt-4">
+                      <div className="flex justify-between">
+                        <span>{Number(priceUnit).toLocaleString('fr-FR')} FCFA x {nights} nuit(s)</span>
+                        <span>{Number(totalPrice).toLocaleString('fr-FR')} FCFA</span>
+                      </div>
+                      <div className="flex justify-between font-bold text-slate-800 text-base pt-2 border-t border-slate-100">
+                        <span>Total</span>
+                        <span>{Number(totalPrice).toLocaleString('fr-FR')} FCFA</span>
+                      </div>
+                    </div>
+                  )}
+
+                  <button
+                    onClick={() => alert(`Réservation demandée pour ${nights || 1} nuit(s) !`)}
+                    className="w-full bg-rose-500 hover:bg-rose-600 text-white font-bold py-3.5 rounded-2xl shadow-lg hover:shadow-rose-500/25 transition active:scale-95"
                   >
-                    {[...Array(property.max_guests || 4)].map((_, i) => (
-                      <option key={i + 1} value={i + 1}>
-                        {i + 1} voyageur{i > 0 ? 's' : ''}
-                      </option>
-                    ))}
-                  </select>
+                    {nights > 0 ? 'Réserver maintenant' : 'Vérifier la disponibilité'}
+                  </button>
                 </div>
-              </div>
-
-              {/* DÉTAIL DES FRAIS */}
-              {nights > 0 && (
-                <div className="space-y-2 text-sm text-slate-600 border-t border-slate-100 pt-4">
-                  <div className="flex justify-between">
-                    <span>{property.price_per_night}FCFA x {nights} nuit(s)</span>
-                    <span>{totalPrice}FCFA</span>
-                  </div>
-                  <div className="flex justify-between font-bold text-slate-800 text-base pt-2 border-t border-slate-100">
-                    <span>Total</span>
-                    <span>{totalPrice}FCFA</span>
-                  </div>
+              ) : (
+                <div className="space-y-4">
+                  <p className="text-slate-500 text-sm leading-relaxed">
+                    Ce logement est disponible pour une bail de longue durée. Contactez l'hôte pour effectuer une visite ou discuter des conditions.
+                  </p>
+                  <button
+                    onClick={() => alert("Prise de contact initiée avec le propriétaire !")}
+                    className="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3.5 rounded-2xl shadow-lg hover:shadow-blue-500/25 transition active:scale-95"
+                  >
+                    Contacter l'hôte / Visiter
+                  </button>
                 </div>
               )}
-
-              {/* BOUTON D'ACTION */}
-              <button
-                onClick={() => alert(`Réservation soumise pour ${nights || 1} nuit(s) !`)}
-                className="w-full bg-rose-500 hover:bg-rose-600 text-white font-bold py-3.5 rounded-2xl shadow-lg hover:shadow-rose-500/25 transition active:scale-95"
-              >
-                {nights > 0 ? 'Réserver maintenant' : 'Vérifier la disponibilité'}
-              </button>
             </div>
           </div>
 

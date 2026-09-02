@@ -19,17 +19,13 @@ export default function StepPhotos() {
   } = useSelector((state) => state.myProperties);
 
   const [files, setFiles] = useState([]);
-
   const [previews, setPreviews] = useState([]);
-
   const [dragOver, setDragOver] = useState(false);
 
   // DRAG & DROP
 
   const handleDrop = useCallback((e) => {
-
     e.preventDefault();
-
     setDragOver(false);
 
     const droppedFiles = Array.from(
@@ -63,12 +59,9 @@ export default function StepPhotos() {
   // REMOVE FILE
 
   function removeFile(index) {
-
     const updatedFiles =
       files.filter((_, i) => i !== index);
-
     setFiles(updatedFiles);
-
     setPreviews(
       updatedFiles.map((file) =>
         URL.createObjectURL(file)
@@ -79,18 +72,14 @@ export default function StepPhotos() {
   // UPLOAD
 
   async function handleUpload() {
-
     if (files.length === 0) return;
-
     const result =
       await dispatch(
         uploadPropertyImages({
           propertyId: createdProperty.id,
-          files,
-          
+          files, 
         })
       );
-
     if (
       uploadPropertyImages.fulfilled.match(result)
     ) {

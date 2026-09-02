@@ -1,0 +1,376 @@
+import React, { useState, useEffect } from 'react';
+import { useParams, useNavigate } from 'react-router-dom';
+import { useDispatch, useSelector } from 'react-redux';
+import { toggleFavorite } from '../features/favorites/favoriteSlice';
+
+// Mappage des icônes pour les aménagement/équipements de location
+const RENTAL_AMENITY_ICONS = {
+  wifi: '📶',
+  climatisation: '❄️',
+  parking: '🅿️',
+  garage: '🚘',
+  cuisine: '🍳',
+  balcon: '🌅',
+  terrasse: '🌿',
+  jardin: '🏡',
+  securite: '🛡️',
+  gardien: '👮‍♂️',
+  piscine: '🏊‍♂️',
+  groupe: '⚡', // Groupe électrogène
+  surpresseur: '🚰', // Surpresseur d'eau
+};
+
+function getAmenityIcon(name = '') {
+  const cleanName = name.toLowerCase().trim();
+  for (const [key, icon] of Object.entries(RENTAL_AMENITY_ICONS)) {
+    if (cleanName.includes(key)) return icon;
+  }
+  return '✨';
+}
+
+export default function RentalDetailPage() {
+  const { id } = useParams();
+  const navigate = useNavigate();
+  const dispatch = useDispatch();
+
+  const [rental, setRental] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [activeImageIndex, setActiveImageIndex] = useState(0);
+
+  // Formulaire de contact / visite
+  const [visitDate, setVisitDate] = useState('');
+  const [userPhone, setUserPhone] = useState('');
+  const [userMessage, setUserMessage] = useState('');
+
+  // Redux Favorites
+  const favorites = useSelector((state) => state.favorites?.favorites || []);
+  const isFavorite = favorites.some((item) => String(item.id) === String(id));
+
+  useEffect(() => {
+    const fetchRental = async () => {
+      try {
+        setLoading(true);
+        const res = await fetch(`http://localhost:5000/api/rentals/${id}`);
+        if (res.ok) {
+          const data = await res.json();
+          setRental(data);
+        } else {
+          console.error("Erreur de chargement de la location");
+        }
+      } catch (err) {
+        console.error("Erreur réseau :", err);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchRental();
+  }, [id]);
+
+  if (loading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-slate-50">
+        <div className="animate-spin rounded-full h-12 w-12 border-4 border-blue-600 border-t-transparent"></div>
+      </div>
+    );
+  }
+
+  if (!rental) {
+    return (
+      <div className="min-h-screen flex flex-col items-center justify-center bg-slate-50 p-4">
+        <h2 className="text-2xl font-bold text-slate-800 mb-2">Location introuvable</h2>
+        <p className="text-slate-500 mb-6">Ce logement n'est plus disponible ou a été supprimé.</p>
+        <button
+          onClick={() => navigate('/rentals')}
+          className="bg-blue-600 hover:bg-blue-700 text-white px-6 py-2.5 rounded-xl transition font-medium"
+        >
+          Voir les autres locations
+        </button>
+      </div>
+    );
+  }
+
+  // Traitement des images
+  const images = rental.images && rental.images.length > 0
+    ? rental.images.map((img) => {
+        const url = typeof img === 'string' ? img : (img.url || img.image_url);
+        return url?.startsWith('http') ? url : `http://localhost:5000${url}`;
+      })
+    : ['https://images.unsplash.com/photo-1560448204-e02f11c3d0e2?auto=format&fit=crop&w=1200&q=80'];
+
+  // Normalisation des Amenities
+  let parsedAmenities = [];
+  if (Array.isArray(rental.amenities)) {
+    parsedAmenities = rental.amenities.map((item) => {
+      if (typeof item === 'object' && item !== null) {
+        return { label: item.label || item.name, icon: item.icon || getAmenityIcon(item.label || item.name) };
+      }
+      return { label: item, icon: getAmenityIcon(item) };
+    });
+  } else if (typeof rental.amenities === 'string') {
+    try {
+      const parsed = JSON.parse(rental.amenities);
+      if (Array.isArray(parsed)) {
+        parsedAmenities = parsed.map((item) => ({ label: item, icon: getAmenityIcon(item) }));
+      }
+    } catch {
+      parsedAmenities = rental.amenities.split(',').map((item) => ({
+        label: item.trim(),
+        icon: getAmenityIcon(item.trim()),
+      }));
+    }
+  }
+
+  const monthlyPrice = rental.price_per_month || rental.price;
+  const formattedPrice = monthlyPrice ? Number(monthlyPrice).toLocaleString('fr-FR') : 'N/C';
+
+  const handleVisitSubmit = (e) => {
+    e.preventDefault();
+    alert(`Demande de visite enregistrée pour le ${visitDate || 'plus tôt possible'}. Le bailleur vous recontactera au ${userPhone}.`);
+  };
+
+  return (
+    <div className="min-h-screen bg-slate-50 pb-16">
+      {/* 🧭 NAVIGATION */}
+      <nav className="sticky top-0 z-50 bg-white/80 backdrop-blur-md border-b border-slate-100 px-4 md:px-12 py-4 flex items-center justify-between">
+        <button
+          onClick={() => navigate(-1)}
+          className="flex items-center gap-2 text-slate-600 hover:text-slate-900 font-medium transition group"
+        >
+          <span className="w-9 h-9 rounded-full bg-slate-100 flex items-center justify-center group-hover:bg-slate-200 transition">
+            ←
+          </span>
+          <span className="hidden sm:inline">Retour</span>
+        </button>
+
+        <h1 className="text-lg font-bold text-slate-800 truncate max-w-xs md:max-w-md">
+          {rental.title}
+        </h1>
+
+        <button
+          onClick={() => dispatch(toggleFavorite(rental))}
+          className="w-10 h-10 rounded-full bg-slate-100 hover:bg-blue-50 flex items-center justify-center text-xl transition active:scale-90"
+        >
+          {isFavorite ? '❤️' : '🤍'}
+        </button>
+      </nav>
+
+      <main className="max-w-7xl mx-auto px-4 md:px-8 pt-6">
+        {/* 🖼️ GALERIE PHOTO */}
+        <section className="mb-8">
+          <div className="relative h-[350px] md:h-[500px] w-full rounded-3xl overflow-hidden shadow-lg bg-slate-200">
+            <img
+              src={images[activeImageIndex]}
+              alt={rental.title}
+              className="w-full h-full object-cover transition-all duration-500"
+            />
+
+            {images.length > 1 && (
+              <>
+                <button
+                  onClick={() =>
+                    setActiveImageIndex((prev) => (prev === 0 ? images.length - 1 : prev - 1))
+                  }
+                  className="absolute left-4 top-1/2 -translate-y-1/2 w-11 h-11 rounded-full bg-white/80 hover:bg-white backdrop-blur shadow-md flex items-center justify-center text-xl"
+                >
+                  ❮
+                </button>
+                <button
+                  onClick={() =>
+                    setActiveImageIndex((prev) => (prev === images.length - 1 ? 0 : prev + 1))
+                  }
+                  className="absolute right-4 top-1/2 -translate-y-1/2 w-11 h-11 rounded-full bg-white/80 hover:bg-white backdrop-blur shadow-md flex items-center justify-center text-xl"
+                >
+                  ❯
+                </button>
+              </>
+            )}
+          </div>
+
+          {images.length > 1 && (
+            <div className="flex gap-3 mt-4 overflow-x-auto pb-2 scrollbar-none">
+              {images.map((imgUrl, idx) => (
+                <button
+                  key={idx}
+                  onClick={() => setActiveImageIndex(idx)}
+                  className={`relative w-24 h-20 rounded-2xl overflow-hidden flex-shrink-0 border-2 transition ${
+                    activeImageIndex === idx
+                      ? 'border-blue-600 scale-105'
+                      : 'border-transparent opacity-70 hover:opacity-100'
+                  }`}
+                >
+                  <img src={imgUrl} alt="" className="w-full h-full object-cover" />
+                </button>
+              ))}
+            </div>
+          )}
+        </section>
+
+        {/* 📑 DISPOSITION DES DÉTAILS */}
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-10">
+          
+          {/* COLONNE GAUCHE : DÉTAILS DU LOGEMENT */}
+          <div className="lg:col-span-2 space-y-8">
+            <div>
+              <div className="flex items-center gap-2 text-sm font-semibold text-blue-600 uppercase tracking-wide">
+                <span>📍 {rental.city || 'Abidjan'}</span>
+                {rental.locality && <span>• {rental.locality}</span>}
+                {rental.quarter && <span>• {rental.quarter}</span>}
+              </div>
+              <h1 className="text-3xl font-extrabold text-slate-800 mt-1">
+                {rental.title}
+              </h1>
+            </div>
+
+            {/* SPÉCIFICATIONS DU BAIL */}
+            <div className="flex flex-wrap gap-4 py-4 border-y border-slate-200 text-slate-600 text-sm font-medium">
+              <div className="flex items-center gap-2 bg-white px-4 py-2.5 rounded-2xl shadow-sm border border-slate-100">
+                <span>🛏</span>
+                <span>{rental.num_rooms || 1} Pièce(s)</span>
+              </div>
+              {rental.num_bedrooms && (
+                <div className="flex items-center gap-2 bg-white px-4 py-2.5 rounded-2xl shadow-sm border border-slate-100">
+                  <span>🛌</span>
+                  <span>{rental.num_bedrooms} Chambre(s)</span>
+                </div>
+              )}
+              {rental.num_bathrooms && (
+                <div className="flex items-center gap-2 bg-white px-4 py-2.5 rounded-2xl shadow-sm border border-slate-100">
+                  <span>🚿</span>
+                  <span>{rental.num_bathrooms} Salle(s) de bain</span>
+                </div>
+              )}
+              {rental.surface && (
+                <div className="flex items-center gap-2 bg-white px-4 py-2.5 rounded-2xl shadow-sm border border-slate-100">
+                  <span>📐</span>
+                  <span>{rental.surface} m²</span>
+                </div>
+              )}
+              <div className="flex items-center gap-2 bg-white px-4 py-2.5 rounded-2xl shadow-sm border border-slate-100">
+                <span>🛋</span>
+                <span>{rental.furnished ? 'Meublé' : 'Non meublé'}</span>
+              </div>
+            </div>
+
+            {/* DESCRIPTION */}
+            <div className="space-y-3">
+              <h3 className="text-xl font-bold text-slate-800">Description du bien</h3>
+              <p className="text-slate-600 leading-relaxed whitespace-pre-line">
+                {rental.description || "Aucune description renseignée pour cette location."}
+              </p>
+            </div>
+
+            {/* AMÉNAGEMENTS ET ÉQUIPEMENTS */}
+            <div className="space-y-4">
+              <h3 className="text-xl font-bold text-slate-800">Caractéristiques & Équipements</h3>
+              {parsedAmenities.length > 0 ? (
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 text-sm text-slate-700">
+                  {parsedAmenities.map((amenity, idx) => (
+                    <div
+                      key={idx}
+                      className="flex items-center gap-3 bg-white px-4 py-3 rounded-2xl shadow-sm border border-slate-100"
+                    >
+                      <span className="text-xl">{amenity.icon}</span>
+                      <span className="font-medium text-slate-800">{amenity.label}</span>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <p className="text-slate-500 italic">Aucun équipement spécifique listé.</p>
+              )}
+            </div>
+          </div>
+
+          {/* COLONNE DROITE : WIDGET TARIF ET PLANIFICATION DE VISITE */}
+          <div className="lg:col-span-1">
+            <div className="sticky top-24 bg-white rounded-3xl p-6 shadow-xl border border-slate-100 space-y-6">
+              
+              {/* TARIFICATION MENSUELLE & DEPOSIT */}
+              <div className="border-b border-slate-100 pb-4">
+                <span className="text-xs font-bold text-blue-600 uppercase tracking-wider block mb-1">
+                  Loyer Mensuel
+                </span>
+                <div className="flex items-baseline justify-between">
+                  <span className="text-3xl font-extrabold text-slate-800">
+                    {formattedPrice} FCFA
+                  </span>
+                  <span className="text-slate-400 text-sm ml-1">/ mois</span>
+                </div>
+
+                {rental.deposit && (
+                  <div className="mt-3 text-xs bg-slate-50 p-2.5 rounded-xl border border-slate-100 text-slate-600 flex justify-between">
+                    <span>Caution / Dépôt :</span>
+                    <span className="font-bold text-slate-800">{Number(rental.deposit).toLocaleString('fr-FR')} FCFA</span>
+                  </div>
+                )}
+              </div>
+
+              {/* FORMULAIRE PRANIFIER UNE VISITE */}
+              <form onSubmit={handleVisitSubmit} className="space-y-4">
+                <h4 className="text-sm font-bold text-slate-800">Planifier une visite</h4>
+
+                <div>
+                  <label className="block text-[11px] font-bold text-slate-400 uppercase mb-1">
+                    Date souhaitée
+                  </label>
+                  <input
+                    type="date"
+                    required
+                    value={visitDate}
+                    onChange={(e) => setVisitDate(e.target.value)}
+                    className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-xs font-semibold text-slate-700 focus:outline-none focus:border-blue-500"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-[11px] font-bold text-slate-400 uppercase mb-1">
+                    Numéro de téléphone
+                  </label>
+                  <input
+                    type="tel"
+                    required
+                    placeholder="ex: 07 00 00 00 00"
+                    value={userPhone}
+                    onChange={(e) => setUserPhone(e.target.value)}
+                    className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-xs font-semibold text-slate-700 focus:outline-none focus:border-blue-500"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-[11px] font-bold text-slate-400 uppercase mb-1">
+                    Message (optionnel)
+                  </label>
+                  <textarea
+                    rows={2}
+                    placeholder="Avez-vous des questions pour le propriétaire ?"
+                    value={userMessage}
+                    onChange={(e) => setUserMessage(e.target.value)}
+                    className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-medium text-slate-700 focus:outline-none focus:border-blue-500"
+                  />
+                </div>
+
+                <button
+                  type="submit"
+                  className="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3.5 rounded-2xl shadow-lg hover:shadow-blue-500/25 transition active:scale-95"
+                >
+                  Demander une visite
+                </button>
+              </form>
+
+              {/* ACTION SECONDAIRE */}
+              <button
+                type="button"
+                onClick={() => alert("Numéro du propriétaire : +225 07 00 00 00 00")}
+                className="w-full bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold py-3 rounded-2xl text-xs transition"
+              >
+                📞 Appeler directement
+              </button>
+
+            </div>
+          </div>
+
+        </div>
+      </main>
+    </div>
+  );
+}
