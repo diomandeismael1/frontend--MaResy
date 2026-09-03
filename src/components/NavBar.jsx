@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { useDispatch, useSelector } from "react-redux";
 
 import { logout } from "../features/auth/authSlice";
+import logo from "../assets/logo.png";
 
 function Navbar() {
 
@@ -22,9 +23,9 @@ function Navbar() {
 
       <Link
         to="/"
-        className="text-2xl font-bold text-rose-500"
+        className="text-2xl font-bold text-rose-500 font-['Pacifico',_cursive]"
       >
-        MaResy
+        <img src={logo} alt="Logo" className="h-10 w-25" />
       </Link>
 
       {/* NAVIGATION */}

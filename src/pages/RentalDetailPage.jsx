@@ -121,7 +121,7 @@ export default function RentalDetailPage() {
     }
   }
 
-  const monthlyPrice = rental.price_per_month || rental.price;
+  const monthlyPrice = rental.financials.monthly_rent || rental.price;
   const formattedPrice = monthlyPrice ? Number(monthlyPrice).toLocaleString('fr-FR') : 'N/C';
 
   const handleVisitSubmit = (e) => {
@@ -226,30 +226,37 @@ export default function RentalDetailPage() {
             <div className="flex flex-wrap gap-4 py-4 border-y border-slate-200 text-slate-600 text-sm font-medium">
               <div className="flex items-center gap-2 bg-white px-4 py-2.5 rounded-2xl shadow-sm border border-slate-100">
                 <span>🛏</span>
-                <span>{rental.num_rooms || 1} Pièce(s)</span>
+                <span>{rental.living_rooms+rental.bedrooms || 1} Pièce(s)</span>
               </div>
-              {rental.num_bedrooms && (
+              {rental.bedrooms && (
                 <div className="flex items-center gap-2 bg-white px-4 py-2.5 rounded-2xl shadow-sm border border-slate-100">
                   <span>🛌</span>
-                  <span>{rental.num_bedrooms} Chambre(s)</span>
+                  <span>{rental.bedrooms} Chambre(s)</span>
                 </div>
               )}
-              {rental.num_bathrooms && (
+              {rental.bathrooms && (
                 <div className="flex items-center gap-2 bg-white px-4 py-2.5 rounded-2xl shadow-sm border border-slate-100">
                   <span>🚿</span>
-                  <span>{rental.num_bathrooms} Salle(s) de bain</span>
+                  <span>{rental.bathrooms} Salle(s) de bain</span>
                 </div>
               )}
-              {rental.surface && (
+              {rental.total_area && (
                 <div className="flex items-center gap-2 bg-white px-4 py-2.5 rounded-2xl shadow-sm border border-slate-100">
                   <span>📐</span>
-                  <span>{rental.surface} m²</span>
+                  <span>{rental.total_area} m²</span>
                 </div>
               )}
               <div className="flex items-center gap-2 bg-white px-4 py-2.5 rounded-2xl shadow-sm border border-slate-100">
                 <span>🛋</span>
                 <span>{rental.furnished ? 'Meublé' : 'Non meublé'}</span>
               </div>
+
+              {rental.living_rooms && (
+                <div className="flex items-center gap-2 bg-white px-4 py-2.5 rounded-2xl shadow-sm border border-slate-100">
+                  <span>🚿</span>
+                  <span>{rental.living_rooms} Salle de séjour</span>
+                </div>
+              )}
             </div>
 
             {/* DESCRIPTION */}

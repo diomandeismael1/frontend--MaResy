@@ -26,7 +26,7 @@ export default function PropertyCard({ property, onBook, isRental = false }) {
 
   // Prix et Période
   const price = rentalMode
-    ? property?.monthly_rent || property?.price
+    ? property.financials.monthly_rent 
     : property?.price_per_night || property?.price;
 
   const unit = rentalMode ? '/ mois' : '/ nuit';
@@ -77,7 +77,7 @@ export default function PropertyCard({ property, onBook, isRental = false }) {
           <span
             className={`
               absolute top-4 left-4 text-xs font-semibold px-3 py-1.5 rounded-xl shadow-md backdrop-blur-md text-white
-              ${rentalMode ? 'bg-blue-600/90' : 'bg-rose-500/90'}
+              ${rentalMode ? 'bg-blue-400/90' : 'bg-rose-500/90'}
             `}
           >
             {rentalMode ? 'Location mensuelle' : 'Résidence meublée'}

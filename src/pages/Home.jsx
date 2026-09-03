@@ -1,41 +1,46 @@
 import { useState, useEffect } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
+
+// Cartes dédiées selon la catégorie
 import PropertiesMap from '../components/property/PropertiesMap';
+import RentalPropertiesMap from '../components/property/RentalPropertiesMap';
+
 import PropertyCard from '../components/property/PropertyCard';
 import PropertyTypeTabs from '../components/property/PropertyTypeTabs';
+
 import { fetchProperties } from '../features/properties/propertiesSlice';
 import { fetchRentalProperties } from '../features/properties/myRentalPropertiesSlice';
 
 export default function Home() {
   const dispatch = useDispatch();
 
-  // Switch de type (residences vs rentals) et de vue (list vs map)
-  const [propertyType, setPropertyType] = useState('residences'); // 'residences' | 'rentals'
-  const [view, setView] = useState('list'); // 'list' | 'map'
+  // Switch de type ('residences' | 'rentals') et de vue ('list' | 'map')
+  const [propertyType, setPropertyType] = useState('residences');
+  const [view, setView] = useState('list');
   const [search, setSearch] = useState('');
 
   // Slices Redux
   const residencesState = useSelector((s) => s.properties);
-  const rentalsState = useSelector((s) => s.myRentalProperties);
+  // Remplacez 'myRentalProperties' par votre slice public si différent (ex: s.rentalProperties)
+  const rentalsState = useSelector((s) => s.myRentalProperties || s.rentals);
 
-  // Détermination de la source de données active
   const isResidences = propertyType === 'residences';
-  const currentData = isResidences ? residencesState.properties : rentalsState.properties;
-  const loading = isResidences ? residencesState.loading : rentalsState.loading;
-  const error = isResidences ? residencesState.error : rentalsState.error;
+  const currentData = isResidences ? residencesState?.properties : rentalsState?.properties;
+  const loading = isResidences ? residencesState?.loading : rentalsState?.loading;
+  const error = isResidences ? residencesState?.error : rentalsState?.error;
 
-  // Chargement des données lors du changement d'onglet
+  // Chargement des données lors du changement de type
   useEffect(() => {
     if (isResidences) {
       dispatch(fetchProperties());
     } else {
       dispatch(fetchRentalProperties());
     }
-    console.log('Données chargées actuellement :', currentData)
   }, [dispatch, isResidences]);
 
-  // Filtrage unifié
+  // Filtrage sécurisé (gestion des valeurs nulles/undefined)
   const filteredProperties = (currentData || []).filter((p) => {
+    if (!p) return false;
     const term = search.toLowerCase();
     return (
       p.city?.toLowerCase().includes(term) ||
@@ -48,12 +53,12 @@ export default function Home() {
 
   return (
     <div className="max-w-6xl mx-auto px-4 py-8">
-      {/* Switcher de Type de Logement (UX Principale) */}
+      {/* Switcher de Type de Logement */}
       <PropertyTypeTabs
         activeType={propertyType}
         onChange={(type) => {
           setPropertyType(type);
-          setSearch(''); // Réinitialise la recherche au changement de catégorie
+          setSearch('');
         }}
       />
 
@@ -69,7 +74,7 @@ export default function Home() {
         </p>
       </div>
 
-      {/* Barre de recherche et Toggle Vue (Liste / Carte) */}
+      {/* Barre de recherche et Toggle Vue */}
       <div className="flex flex-col sm:flex-row gap-3 mb-6">
         <div className="relative flex-1">
           <input
@@ -128,7 +133,11 @@ export default function Home() {
       {!loading && !error && (
         <>
           {view === 'map' ? (
-            <PropertiesMap properties={filteredProperties} height="600px" />
+            isResidences ? (
+              <PropertiesMap properties={filteredProperties} height="600px" />
+            ) : (
+              <RentalPropertiesMap properties={filteredProperties} height="600px" />
+            )
           ) : filteredProperties.length === 0 ? (
             <div className="text-center py-20 text-slate-400">
               <div className="text-5xl mb-3">🏚️</div>
@@ -140,7 +149,7 @@ export default function Home() {
                 <PropertyCard
                   key={p.id}
                   property={p}
-                  isRental={!isResidences} // Permet à PropertyCard d'adapter l'affichage du prix (/nuit ou /mois)
+                  isRental={!isResidences}
                 />
               ))}
             </div>

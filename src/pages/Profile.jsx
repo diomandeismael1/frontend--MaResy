@@ -1,10 +1,18 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react'; // 💡 Ajout de useState pour gérer l'erreur de chargement d'image
 import { useDispatch, useSelector } from 'react-redux';
 import { Link, useNavigate } from 'react-router-dom';
 
 import { logout } from '../features/auth/authSlice';
 import { fetchMyProperties } from '../features/properties/myPropertiesSlice';
+import { fetchMyRentalProperties } from '../features/properties/myRentalPropertiesSlice';
 import PropertyCard from '../components/property/PropertyCard';
+
+// 💡 Fonction pour générer les initiales (ex: "John Doe" -> "JD")
+const getInitials = (firstName, lastName) => {
+  const first = firstName ? firstName.trim().charAt(0) : '';
+  const last = lastName ? lastName.trim().charAt(0) : '';
+  return `${first}${last}`.toUpperCase() || '?';
+};
 
 export default function Profile() {
   const dispatch = useDispatch();
@@ -12,7 +20,11 @@ export default function Profile() {
 
   const { user } = useSelector((state) => state.auth);
   const { properties = [] } = useSelector((state) => state.myProperties);
+  const { rentalProperties = [] } = useSelector((state) => state.myRentalProperties);
   const { favorites = [] } = useSelector((state) => state.favorites);
+
+  // 💡 État pour basculer sur les initiales si l'image de l'avatar plante au chargement
+  const [imageError, setImageError] = useState(false);
 
   // Charger la liste des logements de l'utilisateur au montage
   useEffect(() => {
@@ -59,13 +71,22 @@ export default function Profile() {
 
           {/* USER INFO */}
           <div className="px-8 pb-8 relative">
-            {/* AVATAR */}
-            <div className="w-32 h-32 rounded-full border-4 border-white overflow-hidden absolute -top-16 bg-white shadow-xl">
-              <img
-                src={user.avatar || 'https://i.pravatar.cc/300'}
-                alt={`${user.first_name || ''} ${user.last_name || ''}`}
-                className="w-full h-full object-cover"
-              />
+            
+            {/* AVATAR MODIFIÉ 🚀 */}
+            <div className="w-32 h-32 rounded-full border-4 border-white overflow-hidden absolute -top-16 bg-white shadow-xl flex items-center justify-center select-none">
+              {user.avatar && !imageError ? (
+                <img
+                  src={user.avatar}
+                  alt={`${user.first_name || ''} ${user.last_name || ''}`}
+                  className="w-full h-full object-cover"
+                  onError={() => setImageError(true)} // Si l'image source renvoie une erreur 404, on bascule sur l'avatar texte
+                />
+              ) : (
+                // Design de l'avatar par défaut avec les initiales en Tailwind
+                <div className="w-full h-full bg-gradient-to-br from-indigo-500 to-purple-600 text-white flex items-center justify-center text-3xl font-bold tracking-wider">
+                  {getInitials(user.first_name, user.last_name)}
+                </div>
+              )}
             </div>
 
             {/* CONTENT */}
