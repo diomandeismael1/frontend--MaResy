@@ -1,3 +1,5 @@
+//src/components/rental_property/steps/StepMonthlyDetail
+
 import { useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import {
@@ -119,7 +121,7 @@ export default function StepMonthlyDetails() {
             ? 'border-indigo-500 bg-indigo-50/60'
             : 'border-slate-200 hover:border-slate-300'
         }`}
-      >
+      >https://www.gstatic.com/antigravity/nuxes/queued-messages.png
         <div className="text-3xl mb-2">{icon}</div>
         <p className="font-semibold text-slate-700 text-sm">{label}</p>
       </button>

@@ -2,22 +2,18 @@ import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
 import { toggleFavorite } from '../features/favorites/favoriteSlice';
+import VisitRequestModal from '../components/rental_property/VisitRequestModal';
 
 // Mappage des icônes pour les aménagement/équipements de location
 const RENTAL_AMENITY_ICONS = {
   wifi: '📶',
   climatisation: '❄️',
-  parking: '🅿️',
-  garage: '🚘',
-  cuisine: '🍳',
-  balcon: '🌅',
-  terrasse: '🌿',
-  jardin: '🏡',
-  securite: '🛡️',
-  gardien: '👮‍♂️',
   piscine: '🏊‍♂️',
-  groupe: '⚡', // Groupe électrogène
-  surpresseur: '🚰', // Surpresseur d'eau
+  parking: '🅿️',
+  securite: '🛡️',
+  balcon: '🌅',
+  cuisine: '🍳',
+  machine: '🧺',
 };
 
 function getAmenityIcon(name = '') {
@@ -37,10 +33,8 @@ export default function RentalDetailPage() {
   const [loading, setLoading] = useState(true);
   const [activeImageIndex, setActiveImageIndex] = useState(0);
 
-  // Formulaire de contact / visite
-  const [visitDate, setVisitDate] = useState('');
-  const [userPhone, setUserPhone] = useState('');
-  const [userMessage, setUserMessage] = useState('');
+  // État d'ouverture de la modal de demande de visite
+  const [isVisitModalOpen, setIsVisitModalOpen] = useState(false);
 
   // Redux Favorites
   const favorites = useSelector((state) => state.favorites?.favorites || []);
@@ -121,18 +115,13 @@ export default function RentalDetailPage() {
     }
   }
 
-  const monthlyPrice = rental.financials.monthly_rent || rental.price;
+  const monthlyPrice = rental.financials?.monthly_rent || rental.price;
   const formattedPrice = monthlyPrice ? Number(monthlyPrice).toLocaleString('fr-FR') : 'N/C';
-
-  const handleVisitSubmit = (e) => {
-    e.preventDefault();
-    alert(`Demande de visite enregistrée pour le ${visitDate || 'plus tôt possible'}. Le bailleur vous recontactera au ${userPhone}.`);
-  };
 
   return (
     <div className="min-h-screen bg-slate-50 pb-16">
       {/* 🧭 NAVIGATION */}
-      <nav className="sticky top-0 z-50 bg-white/80 backdrop-blur-md border-b border-slate-100 px-4 md:px-12 py-4 flex items-center justify-between">
+      <nav className="sticky top-0 z-40 bg-white/80 backdrop-blur-md border-b border-slate-100 px-4 md:px-12 py-4 flex items-center justify-between">
         <button
           onClick={() => navigate(-1)}
           className="flex items-center gap-2 text-slate-600 hover:text-slate-900 font-medium transition group"
@@ -226,7 +215,7 @@ export default function RentalDetailPage() {
             <div className="flex flex-wrap gap-4 py-4 border-y border-slate-200 text-slate-600 text-sm font-medium">
               <div className="flex items-center gap-2 bg-white px-4 py-2.5 rounded-2xl shadow-sm border border-slate-100">
                 <span>🛏</span>
-                <span>{rental.living_rooms+rental.bedrooms || 1} Pièce(s)</span>
+                <span>{(rental.living_rooms || 0) + (rental.bedrooms || 0) || 1} Pièce(s)</span>
               </div>
               {rental.bedrooms && (
                 <div className="flex items-center gap-2 bg-white px-4 py-2.5 rounded-2xl shadow-sm border border-slate-100">
@@ -253,8 +242,15 @@ export default function RentalDetailPage() {
 
               {rental.living_rooms && (
                 <div className="flex items-center gap-2 bg-white px-4 py-2.5 rounded-2xl shadow-sm border border-slate-100">
-                  <span>🚿</span>
+                  <span>🛋️</span>
                   <span>{rental.living_rooms} Salle de séjour</span>
+                </div>
+              )}
+
+              {rental.minimum_lease_months && (
+                <div className="flex items-center gap-2 bg-white px-4 py-2.5 rounded-2xl shadow-sm border border-slate-100">
+                  <span>📜</span>
+                  <span>{rental.minimum_lease_months} mois de bail minimum</span>
                 </div>
               )}
             </div>
@@ -288,7 +284,7 @@ export default function RentalDetailPage() {
             </div>
           </div>
 
-          {/* COLONNE DROITE : WIDGET TARIF ET PLANIFICATION DE VISITE */}
+          {/* COLONNE DROITE : WIDGET TARIF ET ACTION DE VISITE */}
           <div className="lg:col-span-1">
             <div className="sticky top-24 bg-white rounded-3xl p-6 shadow-xl border border-slate-100 space-y-6">
               
@@ -312,72 +308,39 @@ export default function RentalDetailPage() {
                 )}
               </div>
 
-              {/* FORMULAIRE PRANIFIER UNE VISITE */}
-              <form onSubmit={handleVisitSubmit} className="space-y-4">
-                <h4 className="text-sm font-bold text-slate-800">Planifier une visite</h4>
-
-                <div>
-                  <label className="block text-[11px] font-bold text-slate-400 uppercase mb-1">
-                    Date souhaitée
-                  </label>
-                  <input
-                    type="date"
-                    required
-                    value={visitDate}
-                    onChange={(e) => setVisitDate(e.target.value)}
-                    className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-xs font-semibold text-slate-700 focus:outline-none focus:border-blue-500"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-[11px] font-bold text-slate-400 uppercase mb-1">
-                    Numéro de téléphone
-                  </label>
-                  <input
-                    type="tel"
-                    required
-                    placeholder="ex: 07 00 00 00 00"
-                    value={userPhone}
-                    onChange={(e) => setUserPhone(e.target.value)}
-                    className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-xs font-semibold text-slate-700 focus:outline-none focus:border-blue-500"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-[11px] font-bold text-slate-400 uppercase mb-1">
-                    Message (optionnel)
-                  </label>
-                  <textarea
-                    rows={2}
-                    placeholder="Avez-vous des questions pour le propriétaire ?"
-                    value={userMessage}
-                    onChange={(e) => setUserMessage(e.target.value)}
-                    className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-medium text-slate-700 focus:outline-none focus:border-blue-500"
-                  />
-                </div>
-
+              {/* ACTION PRINCIPALE : PLANIFIER UNE VISITE */}
+              <div className="space-y-3">
                 <button
-                  type="submit"
-                  className="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3.5 rounded-2xl shadow-lg hover:shadow-blue-500/25 transition active:scale-95"
+                  type="button"
+                  onClick={() => setIsVisitModalOpen(true)}
+                  className="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3.5 rounded-2xl shadow-lg hover:shadow-blue-500/25 transition active:scale-95 flex items-center justify-center gap-2"
                 >
-                  Demander une visite
+                  <span>📅</span> Planifier une visite
                 </button>
-              </form>
 
-              {/* ACTION SECONDAIRE */}
-              <button
-                type="button"
-                onClick={() => alert("Numéro du propriétaire : +225 07 00 00 00 00")}
-                className="w-full bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold py-3 rounded-2xl text-xs transition"
-              >
-                📞 Appeler directement
-              </button>
+                {/* ACTION SECONDAIRE */}
+                <button
+                  type="button"
+                  onClick={() => alert(`Numéro du propriétaire : ${rental.owner_phone || '+225 07 00 00 00 00'}`)}
+                  className="w-full bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold py-3 rounded-2xl text-xs transition"
+                >
+                  📞 Appeler directement
+                </button>
+              </div>
 
             </div>
           </div>
 
         </div>
       </main>
+
+      {/* MODAL DE DEMANDE DE VISITE */}
+      <VisitRequestModal
+        isOpen={isVisitModalOpen}
+        onClose={() => setIsVisitModalOpen(false)}
+        property={rental}
+        isRental={true}
+      />
     </div>
   );
 }

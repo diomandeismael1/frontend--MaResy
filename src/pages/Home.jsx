@@ -15,7 +15,7 @@ export default function Home() {
   const dispatch = useDispatch();
 
   // Switch de type ('residences' | 'rentals') et de vue ('list' | 'map')
-  const [propertyType, setPropertyType] = useState('residences');
+  const [propertyType, setPropertyType] = useState('rentals');
   const [view, setView] = useState('list');
   const [search, setSearch] = useState('');
 

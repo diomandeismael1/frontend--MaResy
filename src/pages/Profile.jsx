@@ -39,6 +39,7 @@ export default function Profile() {
     navigate('/login');
   };
 
+  
   if (!user) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-slate-50">
@@ -122,18 +123,52 @@ export default function Profile() {
         {/* CARTES DE STATISTIQUES */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
           {/* FAVORIS */}
+          {user.role === 'client' && (
           <div className="bg-white rounded-3xl p-6 shadow-lg border border-slate-100">
             <p className="text-slate-400 text-sm font-medium">Favoris</p>
             <h2 className="text-4xl font-bold mt-2 text-slate-800">
               {favorites.length}
             </h2>
           </div>
+          )
+
+          }
+          
 
           {/* RÉSERVATIONS */}
           <div className="bg-white rounded-3xl p-6 shadow-lg border border-slate-100">
             <p className="text-slate-400 text-sm font-medium">Réservations</p>
             <h2 className="text-4xl font-bold mt-2 text-slate-800">0</h2>
           </div>
+
+          {/* DEMANDE DE VISITE */}
+          <Link
+          to="/my-visits">
+            <div className="bg-white rounded-3xl p-6 shadow-lg border border-slate-100">
+              <p className="text-slate-400 text-sm font-medium">DEMANDE DE VISITE</p>
+              <h2 className="text-4xl font-bold mt-2 text-slate-800">0</h2>
+            </div>
+          </Link>
+
+          {user.role ==="host" ?
+          (
+          <Link
+          to="/visits">
+            <div className="bg-white rounded-3xl p-6 shadow-lg border border-slate-100">
+              <p className="text-slate-400 text-sm font-medium">DEMANDE DE VISITE</p>
+              <h2 className="text-4xl font-bold mt-2 text-slate-800">0</h2>
+            </div>
+          </Link>):
+          (
+          <Link
+          to="/visits">
+            <div className="bg-white rounded-3xl p-6 shadow-lg border border-slate-100">
+              <p className="text-slate-400 text-sm font-medium">DEMANDE DE VISITE</p>
+              <h2 className="text-4xl font-bold mt-2 text-slate-800">0</h2>
+            </div>
+          </Link>)
+        }
+          
 
           {/* MES LOGEMENTS (Lien) */}
           <Link
@@ -183,5 +218,7 @@ export default function Profile() {
 
       </div>
     </div>
+
+    
   );
 }

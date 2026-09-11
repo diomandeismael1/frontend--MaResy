@@ -16,6 +16,8 @@ import AddMonthlyProperty from './components/rental_property/AddMonthlyProperty'
 import { Route, BrowserRouter, Routes } from 'react-router-dom'
 import PropertyDetailPage from './pages/PropertyDetailPage'
 import RentalDetailPage from './pages/RentalDetailPage'
+import HostVisitsView from './components/rental_property/HostVisitsView'
+import ClientVisitsView from './components/rental_property/ClientVisitsView'
 import './App.css'
 
 function App() {
@@ -58,6 +60,12 @@ function App() {
                 </ProtectedRoute>
                 } />
 
+                <Route path="/my-visits" element={
+                <ProtectedRoute>
+                  <ClientVisitsView />
+                </ProtectedRoute>
+                } />
+
           {/* Routes protéger hote */}
           
               <Route path='/addproperty' element={
@@ -68,6 +76,12 @@ function App() {
                 <Route path="/add-monthly-property" element={
                   <ProtectedRoute role='host'>
                     <AddMonthlyProperty />
+                  </ProtectedRoute>
+                  
+                  } />
+                <Route path="/visits" element={
+                  <ProtectedRoute role='host'>
+                    <HostVisitsView />
                   </ProtectedRoute>
                   
                   } />
