@@ -25,7 +25,7 @@ export default function Home() {
   const rentalsState = useSelector((s) => s.myRentalProperties || s.rentals);
 
   const isResidences = propertyType === 'residences';
-  const currentData = isResidences ? residencesState?.properties : rentalsState?.properties;
+  const currentData = isResidences ? residencesState?.properties : (rentalsState?.rentalProperties || rentalsState?.properties);
   const loading = isResidences ? residencesState?.loading : rentalsState?.loading;
   const error = isResidences ? residencesState?.error : rentalsState?.error;
 

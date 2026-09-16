@@ -13,11 +13,14 @@ import NavBar from './components/NavBar'
 import MyProperties from './components/property/MyProperties'
 import AddProperty from './components/property/AddProperty'
 import AddMonthlyProperty from './components/rental_property/AddMonthlyProperty'
+import { fetchMe } from './features/auth/authSlice'
+import { FetchFavorites } from './features/favorites/favoriteSlice'
 import { Route, BrowserRouter, Routes } from 'react-router-dom'
 import PropertyDetailPage from './pages/PropertyDetailPage'
 import RentalDetailPage from './pages/RentalDetailPage'
 import HostVisitsView from './components/rental_property/HostVisitsView'
 import ClientVisitsView from './components/rental_property/ClientVisitsView'
+import MyRentalProperties from './components/rental_property/MyRentalProperties'
 import './App.css'
 
 function App() {
@@ -26,8 +29,13 @@ function App() {
   const {token , user, loading} = useSelector((s)=> s.auth);
 
   useEffect(() => {
-    if (token && !user) dispatch(fetchMe());
-  }, []);
+    if (token) {
+      if (!user) {
+        dispatch(fetchMe());
+      }
+      dispatch(FetchFavorites());
+    }
+  }, [dispatch, token]);
   return (
     <>
       <BrowserRouter>
@@ -57,6 +65,12 @@ function App() {
               <Route path="/myprops" element={
                 <ProtectedRoute>
                   <MyProperties />
+                </ProtectedRoute>
+                } />
+
+                <Route path="/meslogements" element={
+                <ProtectedRoute>
+                  <MyRentalProperties />
                 </ProtectedRoute>
                 } />
 

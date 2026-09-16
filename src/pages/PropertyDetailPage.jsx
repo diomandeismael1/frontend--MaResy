@@ -157,7 +157,7 @@ export default function PropertyDetailPage() {
         </h1>
 
         <button
-          onClick={() => dispatch(toggleFavorite(property))}
+          onClick={() => dispatch(toggleFavorite({ ...property, is_rental: false }))}
           className="w-10 h-10 rounded-full bg-slate-100 hover:bg-rose-50 flex items-center justify-center text-xl transition active:scale-90"
         >
           {isFavorite ? '❤️' : '🤍'}

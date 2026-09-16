@@ -168,7 +168,7 @@ const initialFormData = {
 
 const initialState = {
   step: 1,
-  properties: [],
+  rentalProperties: [],
   loading: false,
   error: null,
   success: false,
@@ -219,7 +219,7 @@ const myRentalPropertiesSlice = createSlice({
       })
       .addCase(fetchRentalProperties.fulfilled, (state, action) => {
         state.loading = false;
-        state.properties = action.payload;
+        state.rentalProperties = action.payload;
       })
       .addCase(fetchRentalProperties.rejected, (state, action) => {
         state.loading = false;
@@ -233,7 +233,7 @@ const myRentalPropertiesSlice = createSlice({
       })
       .addCase(fetchMyRentalProperties.fulfilled, (state, action) => {
         state.loading = false;
-        state.properties = action.payload;
+        state.rentalProperties = action.payload;
       })
       .addCase(fetchMyRentalProperties.rejected, (state, action) => {
         state.loading = false;
@@ -250,7 +250,7 @@ const myRentalPropertiesSlice = createSlice({
         state.loading = false;
         state.success = true;
         state.createdProperty = action.payload;
-        state.properties.unshift(action.payload);
+        state.rentalProperties.unshift(action.payload);
       })
       .addCase(createRentalProperty.rejected, (state, action) => {
         state.loading = false;
@@ -267,11 +267,11 @@ const myRentalPropertiesSlice = createSlice({
       .addCase(updateRentalProperty.fulfilled, (state, action) => {
         state.loading = false;
         state.success = true;
-        const index = state.properties.findIndex(
+        const index = state.rentalProperties.findIndex(
           (item) => item.id === action.payload.id
         );
         if (index !== -1) {
-          state.properties[index] = action.payload;
+          state.rentalProperties[index] = action.payload;
         }
       })
       .addCase(updateRentalProperty.rejected, (state, action) => {
@@ -287,7 +287,7 @@ const myRentalPropertiesSlice = createSlice({
       })
       .addCase(deleteRentalProperty.fulfilled, (state, action) => {
         state.loading = false;
-        state.properties = state.properties.filter(
+        state.rentalProperties = state.rentalProperties.filter(
           (item) => item.id !== action.payload
         );
       })
@@ -322,11 +322,11 @@ const myRentalPropertiesSlice = createSlice({
         
         // Mettre à jour l'annonce dans la liste
         if (action.payload?.id) {
-          const index = state.properties.findIndex(
+          const index = state.rentalProperties.findIndex(
             (item) => item.id === action.payload.id
           );
           if (index !== -1) {
-            state.properties[index] = action.payload;
+            state.rentalProperties[index] = action.payload;
           }
         }
         if (state.createdProperty?.id === action.payload?.id) {

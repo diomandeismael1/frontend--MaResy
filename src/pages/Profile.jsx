@@ -6,8 +6,9 @@ import { logout } from '../features/auth/authSlice';
 import { fetchMyProperties } from '../features/properties/myPropertiesSlice';
 import { fetchMyRentalProperties } from '../features/properties/myRentalPropertiesSlice';
 import PropertyCard from '../components/property/PropertyCard';
+import RentalPropertyCard from '../components/rental_property/RentalPropertyCard';
 
-// 💡 Fonction pour générer les initiales (ex: "John Doe" -> "JD")
+// 💡 Fonction pour générer les initiales
 const getInitials = (firstName, lastName) => {
   const first = firstName ? firstName.trim().charAt(0) : '';
   const last = lastName ? lastName.trim().charAt(0) : '';
@@ -23,6 +24,8 @@ export default function Profile() {
   const { rentalProperties = [] } = useSelector((state) => state.myRentalProperties);
   const { favorites = [] } = useSelector((state) => state.favorites);
 
+  console.log(rentalProperties)
+
   // 💡 État pour basculer sur les initiales si l'image de l'avatar plante au chargement
   const [imageError, setImageError] = useState(false);
 
@@ -30,6 +33,7 @@ export default function Profile() {
   useEffect(() => {
     if (user) {
       dispatch(fetchMyProperties());
+      dispatch(fetchMyRentalProperties());
     }
   }, [dispatch, user]);
 
@@ -38,7 +42,6 @@ export default function Profile() {
     localStorage.removeItem('token');
     navigate('/login');
   };
-
   
   if (!user) {
     return (
@@ -80,7 +83,7 @@ export default function Profile() {
                   src={user.avatar}
                   alt={`${user.first_name || ''} ${user.last_name || ''}`}
                   className="w-full h-full object-cover"
-                  onError={() => setImageError(true)} // Si l'image source renvoie une erreur 404, on bascule sur l'avatar texte
+                  onError={() => setImageError(true)}
                 />
               ) : (
                 // Design de l'avatar par défaut avec les initiales en Tailwind
@@ -177,7 +180,7 @@ export default function Profile() {
           >
             <div className="flex justify-between items-center">
               <p className="text-slate-400 text-sm font-medium group-hover:text-rose-500 transition-colors">
-                Mes Logements
+                Mes résidences
               </p>
               <span className="text-xs text-rose-500 font-semibold opacity-0 group-hover:opacity-100 transition-opacity">
                 Voir tout →
@@ -185,6 +188,22 @@ export default function Profile() {
             </div>
             <h2 className="text-4xl font-bold mt-2 text-slate-800">
               {properties.length}
+            </h2>
+          </Link>
+          <Link
+            to="/meslogements"
+            className="bg-white rounded-3xl p-6 shadow-lg border border-slate-100 hover:border-rose-200 hover:shadow-xl transition-all duration-200 group"
+          >
+            <div className="flex justify-between items-center">
+              <p className="text-slate-400 text-sm font-medium group-hover:text-rose-500 transition-colors">
+                Mes Logements
+              </p>
+              <span className="text-xs text-rose-500 font-semibold opacity-0 group-hover:opacity-100 transition-opacity">
+                Voir tout →
+              </span>
+            </div>
+            <h2 className="text-4xl font-bold mt-2 text-slate-800">
+              {rentalProperties.length}
             </h2>
           </Link>
         </div>
@@ -209,9 +228,21 @@ export default function Profile() {
             </div>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {favorites.map((property) => (
-                <PropertyCard key={property.id} property={property} />
-              ))}
+              {favorites.map((property) => {
+                const isRental = Boolean(
+                  property.is_rental ||
+                  property.rental_property_id ||
+                  property.property_type !== undefined ||
+                  property.bedrooms !== undefined ||
+                  property.monthly_rent !== undefined ||
+                  property.financials !== undefined
+                );
+                return isRental ? (
+                  <RentalPropertyCard key={property.id} property={property} />
+                ) : (
+                  <PropertyCard key={property.id} property={property} isRental={false} />
+                );
+              })}
             </div>
           )}
         </div>

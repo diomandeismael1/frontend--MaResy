@@ -7,11 +7,11 @@ export default function PropertyCard({ property, onBook, isRental = false }) {
   const navigate = useNavigate();
 
   // Détection si c'est une location mensuelle
-  const rentalMode = isRental || property?.type === 'rental' || property?.price_per_month !== undefined;
+  const rentalMode = isRental || Boolean(property?.is_rental) || property?.type === 'rental' || property?.monthly_rent !== undefined || property?.financials?.monthly_rent !== undefined || property?.price_per_month !== undefined;
 
   // Sécurisation de la lecture des favoris
   const favorites = useSelector((state) => state.favorites?.favorites || []);
-  const isFavorite = favorites.some((item) => item.id === property?.id);
+  const isFavorite = favorites.some((item) => String(item.id) === String(property?.id));
 
   // Gestion des images
   const primaryImg =
@@ -26,8 +26,8 @@ export default function PropertyCard({ property, onBook, isRental = false }) {
 
   // Prix et Période
   const price = rentalMode
-    ? property.financials.monthly_rent 
-    : property?.price_per_night || property?.price;
+    ? (property?.financials?.monthly_rent ?? property?.monthly_rent ?? property?.price_per_month)
+    : (property?.price_per_night ?? property?.price);
 
   const unit = rentalMode ? '/ mois' : '/ nuit';
   const formattedPrice = price ? Number(price).toLocaleString('fr-FR') : 'N/C';
@@ -88,7 +88,7 @@ export default function PropertyCard({ property, onBook, isRental = false }) {
             type="button"
             onClick={(e) => {
               e.stopPropagation();
-              dispatch(toggleFavorite(property));
+              dispatch(toggleFavorite({ ...property, is_rental: rentalMode }));
             }}
             className="
               absolute
@@ -134,11 +134,7 @@ export default function PropertyCard({ property, onBook, isRental = false }) {
       <div className="px-5 pb-5 pt-0">
         <div className="flex items-center justify-between pt-3 border-t border-slate-100">
           <div>
-            <span
-              className={`text-xl font-extrabold ${
-                rentalMode ? 'text-blue-600' : 'text-slate-800'
-              }`}
-            >
+            <span className="text-xl font-extrabold text-slate-800" >
               {formattedPrice} FCFA
             </span>
             <span className="text-slate-400 text-xs ml-1 font-medium">{unit}</span>
@@ -166,7 +162,7 @@ export default function PropertyCard({ property, onBook, isRental = false }) {
               active:scale-95
               ${
                 rentalMode
-                  ? 'bg-blue-600 hover:bg-blue-700 shadow-blue-200'
+                  ? 'bg-blue-600 hover:bg-blue-500 shadow-blue-200'
                   : 'bg-rose-500 hover:bg-rose-600 shadow-rose-200'
               }
             `}

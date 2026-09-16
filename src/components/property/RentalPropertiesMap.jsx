@@ -242,20 +242,21 @@ function PropertyPopup({ property, onViewDetail }) {
         </p>
 
         <p style={{ fontSize: '12px', color: '#64748b', margin: '0 0 6px' }}>
-          📍 {property.city}
+          📍 {property.city +', ' +property.locality}
           {property.country ? `, ${property.country}` : ''}
         </p>
 
         {/* Badges */}
         <div style={{ display: 'flex', gap: '6px', marginBottom: '10px', flexWrap: 'wrap' }}>
           <span style={badgeStyle('#fef2f2', '#dc2626')}>
-            💰 {property.price_per_night}€/nuit
+            💰 {property.financials.monthly_rent}FR/mois
+
           </span>
           <span style={badgeStyle('#f0fdf4', '#16a34a')}>
-            👥 {property.max_guests} pers.
+            {property.total_area>0? `${property.total_area}M²`:''} 
           </span>
           <span style={badgeStyle('#eff6ff', '#2563eb')}>
-            🛏 {property.num_rooms} ch.
+            {property.bedrooms+property.living_rooms>1 ? `${property.bedrooms+property.living_rooms} Pièces`: "1 Pièce"} 
           </span>
         </div>
 
@@ -274,13 +275,13 @@ function PropertyPopup({ property, onViewDetail }) {
           onClick={onViewDetail}
           style={{
             width: '100%', padding: '8px',
-            background: '#ef4444', color: 'white',
+            background: '#2499bf', color: 'white',
             border: 'none', borderRadius: '8px',
             fontSize: '13px', fontWeight: 600,
             cursor: 'pointer', transition: 'background 0.15s',
           }}
-          onMouseEnter={(e) => (e.target.style.background = '#dc2626')}
-          onMouseLeave={(e) => (e.target.style.background = '#ef4444')}
+          onMouseEnter={(e) => (e.target.style.background = '#6ab9d4')}
+          onMouseLeave={(e) => (e.target.style.background = '#2499bf')}
         >
           Voir le logement →
         </button>
