@@ -9,9 +9,7 @@ export const submitHostRegistration = createAsyncThunk(
   async (allData, { rejectWithValue }) => {
     try {
       const res = await api.post('/auth/register/host', allData);
-      localStorage.setItem('token', res.data.token);
       return res.data; // { user, token, property }
-      console.log('Soumission réussie :', res.data);
     } catch (err) {
       return rejectWithValue(err.response?.data?.error || 'Erreur lors de l\'inscription');
     }

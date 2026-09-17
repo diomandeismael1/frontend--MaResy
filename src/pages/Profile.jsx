@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'; // 💡 Ajout de useState pour gér
 import { useDispatch, useSelector } from 'react-redux';
 import { Link, useNavigate } from 'react-router-dom';
 
-import { logout } from '../features/auth/authSlice';
+import { logoutUser } from '../features/auth/authSlice';
 import { fetchMyProperties } from '../features/properties/myPropertiesSlice';
 import { fetchMyRentalProperties } from '../features/properties/myRentalPropertiesSlice';
 import PropertyCard from '../components/property/PropertyCard';
@@ -37,9 +37,8 @@ export default function Profile() {
     }
   }, [dispatch, user]);
 
-  const handleLogout = () => {
-    dispatch(logout());
-    localStorage.removeItem('token');
+  const handleLogout = async () => {
+    await dispatch(logoutUser());
     navigate('/login');
   };
   
@@ -145,6 +144,7 @@ export default function Profile() {
           </div>
 
           {/* DEMANDE DE VISITE */}
+        
           <Link
           to="/my-visits">
             <div className="bg-white rounded-3xl p-6 shadow-lg border border-slate-100">
@@ -171,10 +171,10 @@ export default function Profile() {
             </div>
           </Link>)
         }
-          
-
           {/* MES LOGEMENTS (Lien) */}
-          <Link
+          {user.role==="host" &&(
+            <>
+            <Link
             to="/myprops"
             className="bg-white rounded-3xl p-6 shadow-lg border border-slate-100 hover:border-rose-200 hover:shadow-xl transition-all duration-200 group"
           >
@@ -206,8 +206,12 @@ export default function Profile() {
               {rentalProperties.length}
             </h2>
           </Link>
+          </>
+          )}
+          
         </div>
 
+          
         {/* SECTION FAVORIS */}
         <div className="bg-white rounded-3xl p-8 shadow-xl border border-slate-100">
           <div className="flex items-center justify-between mb-8">
@@ -215,7 +219,6 @@ export default function Profile() {
               Logements favoris
             </h2>
           </div>
-
           {favorites.length === 0 ? (
             <div className="text-center py-16">
               <div className="text-6xl mb-4">❤️</div>

@@ -13,7 +13,7 @@ import NavBar from './components/NavBar'
 import MyProperties from './components/property/MyProperties'
 import AddProperty from './components/property/AddProperty'
 import AddMonthlyProperty from './components/rental_property/AddMonthlyProperty'
-import { fetchMe } from './features/auth/authSlice'
+import { fetchMe, logout } from './features/auth/authSlice'
 import { FetchFavorites } from './features/favorites/favoriteSlice'
 import { Route, BrowserRouter, Routes } from 'react-router-dom'
 import PropertyDetailPage from './pages/PropertyDetailPage'
@@ -26,16 +26,24 @@ import './App.css'
 function App() {
 
   const dispatch = useDispatch();
-  const {token , user, loading} = useSelector((s)=> s.auth);
 
   useEffect(() => {
-    if (token) {
-      if (!user) {
-        dispatch(fetchMe());
+    // Vérification de la session active (via cookie ou token) au démarrage
+    dispatch(fetchMe()).then((action) => {
+      if (fetchMe.fulfilled.match(action)) {
+        dispatch(FetchFavorites());
       }
-      dispatch(FetchFavorites());
-    }
-  }, [dispatch, token]);
+    });
+
+    // Écoute de l'événement global de session expirée (déclenché par Axios)
+    const handleSessionExpired = () => {
+      dispatch(logout());
+    };
+    window.addEventListener('auth:session_expired', handleSessionExpired);
+    return () => {
+      window.removeEventListener('auth:session_expired', handleSessionExpired);
+    };
+  }, [dispatch]);
   return (
     <>
       <BrowserRouter>
