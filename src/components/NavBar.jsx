@@ -19,18 +19,37 @@ export default function Navbar() {
     navigate('/login');
   };
 
+  const getRoleLabel = (r) => {
+    switch (r) {
+      case 'client':
+        return 'Locataire';
+      case 'residence_owner':
+      case 'host':
+        return 'Hôte Résidence';
+      case 'rental_owner':
+        return 'Bailleur';
+      case 'admin':
+        return 'Admin';
+      default:
+        return 'Membre';
+    }
+  };
+
+  const isOwner = role === 'residence_owner' || role === 'rental_owner' || role === 'host' || role === 'admin';
+  const isResidenceOwner = role === 'residence_owner' || role === 'host';
+  const isRentalOwner = role === 'rental_owner';
+
   return (
     <nav className="bg-white/90 backdrop-blur-md border-b border-slate-100 sticky top-0 z-40">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex justify-between items-center h-20">
-          
           {/* LOGO */}
           <Link to="/" className="flex items-center gap-2">
             <img src={logo} alt="MaResy Logo" className="h-10 w-auto object-contain" />
           </Link>
 
           {/* NAVIGATION DESKTOP */}
-          <div className="hidden md:flex items-center gap-8">
+          <div className="hidden md:flex items-center gap-6 lg:gap-8">
             <Link to="/" className="text-slate-600 hover:text-rose-500 font-medium transition-colors">
               Accueil
             </Link>
@@ -39,10 +58,31 @@ export default function Navbar() {
               Locations
             </Link>
 
-            {/* Si l'utilisateur est un Hôte ou Admin */}
-            {isAuthenticated && (role === 'host' || role === 'admin') && (
+            {/* Espace Propriétaire / Dashboard */}
+            {isAuthenticated && isOwner && (
               <Link to="/dashboard" className="text-slate-600 hover:text-rose-500 font-medium transition-colors">
                 Tableau de bord
+              </Link>
+            )}
+
+            {/* BOUTON D'AJOUT CONDITIONNEL SELON LE RÔLE */}
+            {isAuthenticated && isResidenceOwner && (
+              <Link
+                to="/addproperty"
+                className="inline-flex items-center gap-1.5 bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 font-semibold text-xs px-3.5 py-2 rounded-xl transition"
+              >
+                <span>🏢</span>
+                <span>Ajouter une résidence</span>
+              </Link>
+            )}
+
+            {isAuthenticated && isRentalOwner && (
+              <Link
+                to="/add-monthly-property"
+                className="inline-flex items-center gap-1.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-600 border border-indigo-200 font-semibold text-xs px-3.5 py-2 rounded-xl transition"
+              >
+                <span>🏠</span>
+                <span>Ajouter un logement</span>
               </Link>
             )}
 
@@ -67,51 +107,104 @@ export default function Navbar() {
               <div className="relative pl-4 border-l border-slate-200">
                 <button
                   onClick={() => setIsDropdownOpen(!isDropdownOpen)}
-                  className="flex items-center gap-3 p-1.5 rounded-2xl hover:bg-slate-50 transition-all focus:outline-none"
+                  className="flex items-center gap-3 p-1.5 rounded-2xl hover:bg-slate-50 transition-all focus:outline-none cursor-pointer"
                 >
                   <div className="w-10 h-10 rounded-full bg-rose-100 text-rose-600 font-bold flex items-center justify-center border border-rose-200">
-                    {user?.first_name ? user.first_name[0].toUpperCase()+user.last_name[0].toUpperCase() : '👤'}
+                    {user?.first_name ? user.first_name[0].toUpperCase() + (user.last_name ? user.last_name[0].toUpperCase() : '') : '👤'}
                   </div>
                   <div className="text-left hidden lg:block">
                     <p className="text-sm font-bold text-slate-800 leading-tight">
                       {user?.first_name} {user?.last_name}
                     </p>
-                    <p className="text-xs text-slate-400 capitalize">{role || 'Membre'}</p>
+                    <p className="text-xs text-slate-400 capitalize">{getRoleLabel(role)}</p>
                   </div>
                 </button>
 
                 {/* Dropdown Menu */}
                 {isDropdownOpen && (
-                  <div 
-                    className="absolute right-0 mt-3 w-56 bg-white rounded-2xl shadow-xl border border-slate-100 py-2 animate-fade-in"
+                  <div
+                    className="absolute right-0 mt-3 w-60 bg-white rounded-2xl shadow-xl border border-slate-100 py-2 animate-fade-in z-50"
                     onMouseLeave={() => setIsDropdownOpen(false)}
                   >
-                    <div className="px-4 py-2 border-b border-slate-100 lg:hidden">
-                      <p className="text-sm font-bold text-slate-800">{user?.first_name}</p>
-                      <p className="text-xs text-slate-400">{user?.email}</p>
+                    <div className="px-4 py-2.5 border-b border-slate-100">
+                      <p className="text-sm font-bold text-slate-800">{user?.first_name} {user?.last_name}</p>
+                      <p className="text-xs text-slate-400 truncate">{user?.email}</p>
+                      <span className="mt-1 inline-block text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-slate-100 text-slate-600">
+                        {getRoleLabel(role)}
+                      </span>
                     </div>
 
                     <Link
                       to="/profile"
                       onClick={() => setIsDropdownOpen(false)}
-                      className="block px-4 py-2.5 text-sm text-slate-700 hover:bg-slate-50 font-medium transition-colors"
+                      className="block px-4 py-2 text-sm text-slate-700 hover:bg-slate-50 font-medium transition-colors"
                     >
                       👤 Mon Profil
                     </Link>
 
-                    <Link
-                      to="/my-visits"
-                      onClick={() => setIsDropdownOpen(false)}
-                      className="block px-4 py-2.5 text-sm text-slate-700 hover:bg-slate-50 font-medium transition-colors"
-                    >
-                      🗓️ Mes Visites
-                    </Link>
+                    {/* Liens spécifiques propriétaire de résidence */}
+                    {isResidenceOwner && (
+                      <>
+                        <Link
+                          to="/myprops"
+                          onClick={() => setIsDropdownOpen(false)}
+                          className="block px-4 py-2 text-sm text-slate-700 hover:bg-slate-50 font-medium transition-colors"
+                        >
+                          🏢 Mes Résidences
+                        </Link>
+                        <Link
+                          to="/addproperty"
+                          onClick={() => setIsDropdownOpen(false)}
+                          className="block px-4 py-2 text-sm text-rose-600 hover:bg-rose-50 font-semibold transition-colors"
+                        >
+                          ＋ Ajouter une résidence
+                        </Link>
+                      </>
+                    )}
+
+                    {/* Liens spécifiques bailleur / location longue durée */}
+                    {isRentalOwner && (
+                      <>
+                        <Link
+                          to="/meslogements"
+                          onClick={() => setIsDropdownOpen(false)}
+                          className="block px-4 py-2 text-sm text-slate-700 hover:bg-slate-50 font-medium transition-colors"
+                        >
+                          🏠 Mes Logements
+                        </Link>
+                        <Link
+                          to="/add-monthly-property"
+                          onClick={() => setIsDropdownOpen(false)}
+                          className="block px-4 py-2 text-sm text-indigo-600 hover:bg-indigo-50 font-semibold transition-colors"
+                        >
+                          ＋ Ajouter un logement
+                        </Link>
+                        <Link
+                          to="/visits"
+                          onClick={() => setIsDropdownOpen(false)}
+                          className="block px-4 py-2 text-sm text-slate-700 hover:bg-slate-50 font-medium transition-colors"
+                        >
+                          📅 Demandes de visites reçues
+                        </Link>
+                      </>
+                    )}
+
+                    {/* Liens client */}
+                    {role === 'client' && (
+                      <Link
+                        to="/my-visits"
+                        onClick={() => setIsDropdownOpen(false)}
+                        className="block px-4 py-2 text-sm text-slate-700 hover:bg-slate-50 font-medium transition-colors"
+                      >
+                        🗓️ Mes Visites demandées
+                      </Link>
+                    )}
 
                     <div className="my-1 border-t border-slate-100"></div>
 
                     <button
                       onClick={handleLogout}
-                      className="w-full text-left px-4 py-2.5 text-sm text-rose-600 font-semibold hover:bg-rose-50 transition-colors"
+                      className="w-full text-left px-4 py-2 text-sm text-rose-600 font-semibold hover:bg-rose-50 transition-colors cursor-pointer"
                     >
                       🚪 Déconnexion
                     </button>
@@ -125,7 +218,7 @@ export default function Navbar() {
           <div className="md:hidden flex items-center">
             <button
               onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-              className="p-2 rounded-xl text-slate-600 hover:bg-slate-100 transition-all"
+              className="p-2 rounded-xl text-slate-600 hover:bg-slate-100 transition-all cursor-pointer"
             >
               {isMobileMenuOpen ? '✕' : '☰'}
             </button>
@@ -135,7 +228,7 @@ export default function Navbar() {
 
       {/* MENU MOBILE */}
       {isMobileMenuOpen && (
-        <div className="md:hidden bg-white border-b border-slate-200 px-4 pt-2 pb-6 space-y-3">
+        <div className="md:hidden bg-white border-b border-slate-200 px-4 pt-2 pb-6 space-y-2">
           <Link
             to="/"
             onClick={() => setIsMobileMenuOpen(false)}
@@ -153,28 +246,88 @@ export default function Navbar() {
 
           {isAuthenticated ? (
             <>
+              {isOwner && (
+                <Link
+                  to="/dashboard"
+                  onClick={() => setIsMobileMenuOpen(false)}
+                  className="block px-3 py-2 rounded-xl text-base font-medium text-slate-700 hover:bg-slate-50"
+                >
+                  📊 Tableau de bord
+                </Link>
+              )}
+
+              {/* Actions mobiles conditionnelles */}
+              {isResidenceOwner && (
+                <>
+                  <Link
+                    to="/myprops"
+                    onClick={() => setIsMobileMenuOpen(false)}
+                    className="block px-3 py-2 rounded-xl text-base font-medium text-slate-700 hover:bg-slate-50"
+                  >
+                    🏢 Mes Résidences
+                  </Link>
+                  <Link
+                    to="/addproperty"
+                    onClick={() => setIsMobileMenuOpen(false)}
+                    className="block px-3 py-2 rounded-xl text-base font-semibold text-rose-600 bg-rose-50"
+                  >
+                    ＋ Ajouter une résidence
+                  </Link>
+                </>
+              )}
+
+              {isRentalOwner && (
+                <>
+                  <Link
+                    to="/meslogements"
+                    onClick={() => setIsMobileMenuOpen(false)}
+                    className="block px-3 py-2 rounded-xl text-base font-medium text-slate-700 hover:bg-slate-50"
+                  >
+                    🏠 Mes Logements
+                  </Link>
+                  <Link
+                    to="/add-monthly-property"
+                    onClick={() => setIsMobileMenuOpen(false)}
+                    className="block px-3 py-2 rounded-xl text-base font-semibold text-indigo-600 bg-indigo-50"
+                  >
+                    ＋ Ajouter un logement
+                  </Link>
+                  <Link
+                    to="/visits"
+                    onClick={() => setIsMobileMenuOpen(false)}
+                    className="block px-3 py-2 rounded-xl text-base font-medium text-slate-700 hover:bg-slate-50"
+                  >
+                    📅 Demandes de visite
+                  </Link>
+                </>
+              )}
+
+              {role === 'client' && (
+                <Link
+                  to="/my-visits"
+                  onClick={() => setIsMobileMenuOpen(false)}
+                  className="block px-3 py-2 rounded-xl text-base font-medium text-slate-700 hover:bg-slate-50"
+                >
+                  🗓️ Mes Visites
+                </Link>
+              )}
+
               <Link
                 to="/profile"
                 onClick={() => setIsMobileMenuOpen(false)}
                 className="block px-3 py-2 rounded-xl text-base font-medium text-slate-700 hover:bg-slate-50"
               >
-                Mon Profil
+                👤 Mon Profil
               </Link>
-              <Link
-                to="/my-visits"
-                onClick={() => setIsMobileMenuOpen(false)}
-                className="block px-3 py-2 rounded-xl text-base font-medium text-slate-700 hover:bg-slate-50"
-              >
-                Mes Visites
-              </Link>
+
               <button
                 onClick={() => {
                   setIsMobileMenuOpen(false);
                   handleLogout();
                 }}
-                className="w-full text-left px-3 py-2 rounded-xl text-base font-semibold text-rose-600 hover:bg-rose-50"
+                className="w-full text-left px-3 py-2 rounded-xl text-base font-semibold text-rose-600 hover:bg-rose-50 cursor-pointer"
               >
-                Déconnexion
+                🚪 Déconnexion
               </button>
             </>
           ) : (

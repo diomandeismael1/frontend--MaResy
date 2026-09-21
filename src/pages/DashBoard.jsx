@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, Navigate } from "react-router-dom";
+import { useSelector } from "react-redux";
 import api from "../services/api";
 
 // ============================================================
@@ -110,6 +111,9 @@ function QuickAction({ to, icon, title, description, color }) {
 // ============================================================
 
 export default function Dashboard() {
+  const { user } = useSelector((s) => s.auth);
+  const role = user?.role;
+
   const [properties, setProperties] = useState([]);
   const [visits, setVisits] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -249,6 +253,18 @@ export default function Dashboard() {
     );
   }
 
+  // Rediriger le client vers la recherche s'il essaie d'accéder au dashboard propriétaire
+  if (role === 'client') {
+    return <Navigate to="/" replace />;
+  }
+
+  const isResidenceOwner = role === 'residence_owner' || role === 'host';
+  const addLink = isResidenceOwner ? '/addproperty' : '/add-monthly-property';
+  const addLabel = isResidenceOwner ? 'Ajouter une résidence' : 'Ajouter un logement';
+  const myPropsLink = isResidenceOwner ? '/myprops' : '/meslogements';
+  const myPropsLabel = isResidenceOwner ? 'Mes résidences' : 'Mes logements';
+  const spaceSubtitle = isResidenceOwner ? 'Espace Hôte Résidence' : 'Espace Propriétaire Bailleur';
+
   // ------------------ RENDER ------------------
   return (
     <div className="min-h-screen bg-slate-50">
@@ -259,11 +275,11 @@ export default function Dashboard() {
           <div>
             <div className="flex items-center gap-3">
               <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-rose-100 text-xl">
-                🏠
+                {isResidenceOwner ? '🏢' : '🏠'}
               </div>
               <div>
                 <p className="text-sm font-medium text-slate-400">
-                  Espace propriétaire
+                  {spaceSubtitle}
                 </p>
                 <h1 className="text-3xl font-black tracking-tight text-slate-900">
                   Tableau de bord
@@ -271,26 +287,26 @@ export default function Dashboard() {
               </div>
             </div>
             <p className="mt-3 max-w-xl text-slate-500">
-              Suivez vos logements, vos visites et votre activité immobilière
+              Suivez vos {isResidenceOwner ? 'résidences' : 'logements'}, vos visites et votre activité immobilière
               depuis un seul espace.
             </p>
           </div>
 
           <div className="flex flex-wrap gap-3">
             <Link
-              to="/meslogements"
+              to={myPropsLink}
               className="inline-flex items-center gap-2 rounded-2xl border border-slate-200 bg-white px-5 py-3 text-sm font-semibold text-slate-700 transition hover:border-slate-300 hover:shadow-md"
             >
-              <span>🏘️</span>
-              Mes logements
+              <span>{isResidenceOwner ? '🏢' : '🏘️'}</span>
+              {myPropsLabel}
             </Link>
 
             <Link
-              to="/add-monthly-property"
+              to={addLink}
               className="inline-flex items-center gap-2 rounded-2xl bg-rose-500 px-5 py-3 text-sm font-semibold text-white shadow-lg shadow-rose-200 transition hover:bg-rose-600 active:scale-95"
             >
               <span>＋</span>
-              Ajouter un logement
+              {addLabel}
             </Link>
           </div>
         </div>
@@ -314,9 +330,9 @@ export default function Dashboard() {
         {/* ========== KPI ========== */}
         <div className="mb-8 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
           <StatCard
-            title="Logements"
+            title={isResidenceOwner ? "Résidences" : "Logements"}
             value={stats.totalProperties}
-            icon="🏠"
+            icon={isResidenceOwner ? "🏢" : "🏠"}
             footer={
               <div className="flex gap-3">
                 <span className="font-semibold text-emerald-600">
@@ -361,17 +377,17 @@ export default function Dashboard() {
 
           <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
             <QuickAction
-              to="/add-monthly-property"
+              to={addLink}
               icon="＋"
               title="Ajouter"
-              description="Publier un logement"
+              description={isResidenceOwner ? "Publier une résidence" : "Publier un logement"}
               color="rose"
             />
             <QuickAction
-              to="/meslogements"
-              icon="🏠"
-              title="Logements"
-              description="Gérer mes biens"
+              to={myPropsLink}
+              icon={isResidenceOwner ? "🏢" : "🏠"}
+              title={isResidenceOwner ? "Résidences" : "Logements"}
+              description={isResidenceOwner ? "Gérer mes résidences" : "Gérer mes biens"}
               color="blue"
             />
             <QuickAction
@@ -593,18 +609,18 @@ export default function Dashboard() {
 
           {recentProperties.length === 0 ? (
             <div className="py-14 text-center">
-              <div className="mb-4 text-5xl">🏠</div>
+              <div className="mb-4 text-5xl">{isResidenceOwner ? '🏢' : '🏠'}</div>
               <h3 className="font-semibold text-slate-700">
-                Vous n'avez pas encore de logement
+                Vous n'avez pas encore de {isResidenceOwner ? 'résidence' : 'logement'}
               </h3>
               <p className="mb-5 mt-2 text-sm text-slate-400">
-                Commencez par ajouter votre premier logement.
+                Commencez par ajouter votre première publication.
               </p>
               <Link
-                to="/add-monthly-property"
+                to={addLink}
                 className="inline-flex items-center rounded-2xl bg-rose-500 px-5 py-3 text-sm font-semibold text-white transition hover:bg-rose-600"
               >
-                ＋ Ajouter un logement
+                ＋ {addLabel}
               </Link>
             </div>
           ) : (

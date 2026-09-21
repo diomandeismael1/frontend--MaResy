@@ -2,7 +2,7 @@ import {useDispatch, useSelector} from 'react-redux'
 
 
 
-import ProtectedRoute from './components/ProtectedRoute'
+import ProtectedRoute, { RoleBasedRoute } from './components/ProtectedRoute'
 import {useEffect} from 'react'
 import Login from './pages/Login'
 import Register from './pages/Register'
@@ -57,56 +57,65 @@ function App() {
           <Route path='/properties/:id' element={<PropertyDetailPage />} />
           <Route path='/rentals/:id' element={<RentalDetailPage />} />
 
+          {/* Routes protégées générales */} 
+          <Route path="/dashboard" element={
+            <ProtectedRoute>
+              <DashBoard/>
+            </ProtectedRoute>
+          } />
+          <Route path="/profile" element={
+            <ProtectedRoute>
+              <Profile />
+            </ProtectedRoute>
+          } />
 
-          {/* Routes publiques */} 
-              <Route path="/dashboard" element={
-                <ProtectedRoute>
-                  <DashBoard/>
-                </ProtectedRoute>
-                }
-                />
-              <Route path="/profile" element={
-                <ProtectedRoute>
-                  <Profile />
-                </ProtectedRoute>
-                } />
-              <Route path="/myprops" element={
-                <ProtectedRoute>
-                  <MyProperties />
-                </ProtectedRoute>
-                } />
+          {/* Espace Visites Client */}
+          <Route path="/my-visits" element={
+            <ProtectedRoute>
+              <ClientVisitsView />
+            </ProtectedRoute>
+          } />
 
-                <Route path="/meslogements" element={
-                <ProtectedRoute>
-                  <MyRentalProperties />
-                </ProtectedRoute>
-                } />
+          {/* Routes protégées Propriétaire de Résidence (residence_owner) */}
+          <Route path="/myprops" element={
+            <RoleBasedRoute allowedRoles={['residence_owner', 'host']}>
+              <MyProperties />
+            </RoleBasedRoute>
+          } />
+          <Route path='/addproperty' element={
+            <RoleBasedRoute allowedRoles={['residence_owner', 'host']}>
+              <AddProperty/>
+            </RoleBasedRoute>
+          } />
+          <Route path='/properties/new' element={
+            <RoleBasedRoute allowedRoles={['residence_owner', 'host']}>
+              <AddProperty/>
+            </RoleBasedRoute>
+          } />
 
-                <Route path="/my-visits" element={
-                <ProtectedRoute>
-                  <ClientVisitsView />
-                </ProtectedRoute>
-                } />
+          {/* Routes protégées Bailleur / Propriétaire de Location (rental_owner) */}
+          <Route path="/meslogements" element={
+            <RoleBasedRoute allowedRoles={['rental_owner', 'host']}>
+              <MyRentalProperties />
+            </RoleBasedRoute>
+          } />
+          <Route path="/add-monthly-property" element={
+            <RoleBasedRoute allowedRoles={['rental_owner', 'host']}>
+              <AddMonthlyProperty />
+            </RoleBasedRoute>
+          } />
+          <Route path="/rentals/new" element={
+            <RoleBasedRoute allowedRoles={['rental_owner', 'host']}>
+              <AddMonthlyProperty />
+            </RoleBasedRoute>
+          } />
 
-          {/* Routes protéger hote */}
-          
-              <Route path='/addproperty' element={
-                <ProtectedRoute role='host'>
-                  <AddProperty/>
-                </ProtectedRoute>
-                }/>
-                <Route path="/add-monthly-property" element={
-                  <ProtectedRoute role='host'>
-                    <AddMonthlyProperty />
-                  </ProtectedRoute>
-                  
-                  } />
-                <Route path="/visits" element={
-                  <ProtectedRoute role='host'>
-                    <HostVisitsView />
-                  </ProtectedRoute>
-                  
-                  } />
+          {/* Gestion des visites pour propriétaires */}
+          <Route path="/visits" element={
+            <RoleBasedRoute allowedRoles={['rental_owner', 'residence_owner', 'host']}>
+              <HostVisitsView />
+            </RoleBasedRoute>
+          } />
 
         </Routes>
     </BrowserRouter>

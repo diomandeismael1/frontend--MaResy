@@ -1,7 +1,10 @@
 import { useSelector } from 'react-redux';
 import { Navigate, useLocation } from 'react-router-dom';
 
-export default function ProtectedRoute({ children, role }) {
+/**
+ * Route protégée générique avec vérification d'authentification et de rôle optionnel.
+ */
+export default function ProtectedRoute({ children, role, allowedRoles, redirectTo }) {
   const { user, loading, isCheckingAuth } = useSelector((s) => s.auth);
   const location = useLocation();
 
@@ -16,13 +19,51 @@ export default function ProtectedRoute({ children, role }) {
     );
   }
 
+  // Utilisateur non connecté -> Redirection vers la page de connexion
   if (!user) {
     return <Navigate to="/login" state={{ from: location }} replace />;
   }
 
-  if (role && user.role !== role) {
-    return <Navigate to="/" state={{ from: location }} replace />;
+  // Normalisation des rôles autorisés
+  const rolesList = [];
+  if (allowedRoles && Array.isArray(allowedRoles)) {
+    rolesList.push(...allowedRoles);
+  } else if (allowedRoles) {
+    rolesList.push(allowedRoles);
+  }
+  if (role) {
+    rolesList.push(role);
+  }
+
+  // Si des rôles spécifiques sont requis
+  if (rolesList.length > 0) {
+    const userRole = user.role;
+    // Rétrocompatibilité : si 'residence_owner' est autorisé, 'host' l'est également
+    const isAuthorized =
+      rolesList.includes(userRole) ||
+      (rolesList.includes('residence_owner') && userRole === 'host') ||
+      (rolesList.includes('host') && userRole === 'residence_owner');
+
+    if (!isAuthorized) {
+      // Détermination de la cible de redirection de secours
+      const target =
+        redirectTo ||
+        (userRole === 'client' ? '/' : '/dashboard');
+
+      return <Navigate to={target} state={{ from: location }} replace />;
+    }
   }
 
   return children;
+}
+
+/**
+ * Wrapper RoleBasedRoute explicite pour sécuriser les pages selon le rôle
+ */
+export function RoleBasedRoute({ children, allowedRoles, redirectTo }) {
+  return (
+    <ProtectedRoute allowedRoles={allowedRoles} redirectTo={redirectTo}>
+      {children}
+    </ProtectedRoute>
+  );
 }
