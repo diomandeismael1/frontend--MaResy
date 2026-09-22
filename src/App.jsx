@@ -21,6 +21,7 @@ import RentalDetailPage from './pages/RentalDetailPage'
 import HostVisitsView from './components/rental_property/HostVisitsView'
 import ClientVisitsView from './components/rental_property/ClientVisitsView'
 import MyRentalProperties from './components/rental_property/MyRentalProperties'
+import RegisterOwner from './pages/RegisterOwner'
 import './App.css'
 
 function App() {
@@ -53,6 +54,7 @@ function App() {
           {/* Routes publiques */}
           <Route path="/login" element={<Login />} />
           <Route path="/register" element={<Register />} />
+          <Route path="/register/owner" element={<RegisterOwner />} />
           <Route path='/' element={<Home />} />
           <Route path='/properties/:id' element={<PropertyDetailPage />} />
           <Route path='/rentals/:id' element={<RentalDetailPage />} />

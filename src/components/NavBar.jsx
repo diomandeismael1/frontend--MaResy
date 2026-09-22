@@ -22,7 +22,7 @@ export default function Navbar() {
   const getRoleLabel = (r) => {
     switch (r) {
       case 'client':
-        return 'Locataire';
+        return 'Client';
       case 'residence_owner':
       case 'host':
         return 'Hôte Résidence';

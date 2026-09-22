@@ -130,12 +130,13 @@ export default function Dashboard() {
 
     try {
       const [visitsRes, propsRes] = await Promise.all([
-        api.get("/host/visits"),
-        api.get("/host/properties"),
+        api.get("/visit-requests/host"),
+        api.get("/properties"),
       ]);
 
       const visitsData = visitsRes.data?.visits || visitsRes.data || [];
       const propsData = propsRes.data?.properties || propsRes.data || [];
+      console.log("Données visites :", visitsData.visit_requests );
 
       setVisits(Array.isArray(visitsData) ? visitsData : []);
       setProperties(Array.isArray(propsData) ? propsData : []);
