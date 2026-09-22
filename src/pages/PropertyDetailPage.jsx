@@ -2,6 +2,8 @@ import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
 import { toggleFavorite } from '../features/favorites/favoriteSlice';
+//import BookingModal from '../components/property/BookingModal';
+import BookingModal from '../components/bookings/BookingModal';
 
 // Dictionnaire de secours pour associer des icônes aux amenities si le backend ne renvoie que du texte
 const AMENITY_ICONS = {
@@ -33,6 +35,7 @@ export default function PropertyDetailPage() {
   const [property, setProperty] = useState(null);
   const [loading, setLoading] = useState(true);
   const [activeImageIndex, setActiveImageIndex] = useState(0);
+  const [bookingOpen, setBookingOpen] = useState(false);
 
   // Widget de réservation / demande
   const [checkIn, setCheckIn] = useState('');
@@ -361,7 +364,7 @@ export default function PropertyDetailPage() {
                   )}
 
                   <button
-                    onClick={() => alert(`Réservation demandée pour ${nights || 1} nuit(s) !`)}
+                    onClick={() => setBookingOpen(true)}
                     className="w-full bg-rose-500 hover:bg-rose-600 text-white font-bold py-3.5 rounded-2xl shadow-lg hover:shadow-rose-500/25 transition active:scale-95"
                   >
                     {nights > 0 ? 'Réserver maintenant' : 'Vérifier la disponibilité'}
@@ -385,6 +388,7 @@ export default function PropertyDetailPage() {
 
         </div>
       </main>
+      {bookingOpen && <BookingModal property={property} onClose={() => setBookingOpen(false)} />}
     </div>
   );
 }

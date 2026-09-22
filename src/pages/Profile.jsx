@@ -6,6 +6,7 @@ import { logoutUser } from '../features/auth/authSlice';
 import { fetchMyProperties } from '../features/properties/myPropertiesSlice';
 import { fetchMyRentalProperties } from '../features/properties/myRentalPropertiesSlice';
 import PropertyCard from '../components/property/PropertyCard';
+import api from '../services/api';
 import RentalPropertyCard from '../components/rental_property/RentalPropertyCard';
 
 // 💡 Fonction pour générer les initiales
@@ -27,6 +28,14 @@ export default function Profile() {
 
   // 💡 État pour basculer sur les initiales si l'image de l'avatar plante au chargement
   const [imageError, setImageError] = useState(false);
+  const [bookings, setBookings] = useState([]);
+  const [bookingError, setBookingError] = useState("");
+  useEffect(() => {
+    if (!user) return;
+    api.get(user.role === "client" ? "/bookings/my" : "/bookings/host")
+      .then(({ data }) => setBookings(data))
+      .catch(() => setBookingError("Impossible de charger les reservations."));
+  }, [user]);
 
   // Charger la liste des logements de l'utilisateur au montage
   useEffect(() => {
@@ -139,7 +148,7 @@ export default function Profile() {
           {/* RÉSERVATIONS */}
           <div className="bg-white rounded-3xl p-6 shadow-lg border border-slate-100">
             <p className="text-slate-400 text-sm font-medium">Réservations</p>
-            <h2 className="text-4xl font-bold mt-2 text-slate-800">0</h2>
+            <h2 className="text-4xl font-bold mt-2 text-slate-800">{bookings.length}</h2>
           </div>
 
           {/* DEMANDE DE VISITE */}
@@ -211,6 +220,20 @@ export default function Profile() {
         </div>
 
           
+        <section className="mb-8 rounded-3xl bg-white p-8 shadow-xl">
+          <h2 className="mb-5 text-2xl font-bold">Reservations et paiements simules</h2>
+          {bookingError && <p className="text-red-600">{bookingError}</p>}
+          {bookings.length === 0 && !bookingError && <p className="text-slate-500">Aucune reservation.</p>}
+          <div className="space-y-3">
+            {bookings.map((booking) => <div key={booking.id} className="rounded-xl border p-4">
+              <p className="font-bold">{booking.property?.title || "Residence"}</p>
+              {booking.client && <p>Client : {booking.client.first_name} {booking.client.last_name} ({booking.client.email})</p>}
+              <p>{booking.check_in} au {booking.check_out} - {booking.nights} nuit(s)</p>
+              <p>{Number(booking.total_price).toLocaleString("fr-FR")} FCFA - {booking.status}</p>
+              <p>Paiement : {booking.payment_status} - Reference : {booking.payment_reference || "Aucune"}</p>
+            </div>)}
+          </div>
+        </section>
         {/* SECTION FAVORIS */}
         <div className="bg-white rounded-3xl p-8 shadow-xl border border-slate-100">
           <div className="flex items-center justify-between mb-8">
