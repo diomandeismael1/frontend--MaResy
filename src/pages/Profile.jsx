@@ -24,7 +24,6 @@ export default function Profile() {
   const { rentalProperties = [] } = useSelector((state) => state.myRentalProperties);
   const { favorites = [] } = useSelector((state) => state.favorites);
 
-  console.log(rentalProperties)
 
   // 💡 État pour basculer sur les initiales si l'image de l'avatar plante au chargement
   const [imageError, setImageError] = useState(false);

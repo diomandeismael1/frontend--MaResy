@@ -1,7 +1,11 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, Navigate } from "react-router-dom";
-import { useSelector } from "react-redux";
+import { useSelector, useDispatch } from "react-redux";
+import {  } from "react-redux";
+
 import api from "../services/api";
+import { fetchMyProperties } from '../features/properties/myPropertiesSlice';
+import { fetchMyRentalProperties } from '../features/properties/myRentalPropertiesSlice';
 
 // ============================================================
 // HELPERS
@@ -40,7 +44,7 @@ const getStatusConfig = (status) => {
         label: "Confirmée",
         className: "bg-emerald-50 text-emerald-700 ring-emerald-600/20",
       };
-    case "cancelled":
+    case "rejected":
       return {
         label: "Refusée",
         className: "bg-rose-50 text-rose-700 ring-rose-600/20",
@@ -111,10 +115,14 @@ function QuickAction({ to, icon, title, description, color }) {
 // ============================================================
 
 export default function Dashboard() {
+
+  const dispatch = useDispatch();
+
   const { user } = useSelector((s) => s.auth);
+  const { properties = [] } = useSelector((state) => state.myProperties);
+  const { rentalProperties = [] } = useSelector((state) => state.myRentalProperties);
   const role = user?.role;
 
-  const [properties, setProperties] = useState([]);
   const [visits, setVisits] = useState([]);
   const [loading, setLoading] = useState(true);
   const [actionLoading, setActionLoading] = useState(null);
@@ -122,7 +130,11 @@ export default function Dashboard() {
 
   useEffect(() => {
     fetchDashboardData();
-  }, []);
+    if(user){
+      dispatch(fetchMyProperties());
+      dispatch(fetchMyRentalProperties());
+    }
+  }, [dispatch, user]);
 
   const fetchDashboardData = async () => {
     setLoading(true);
@@ -133,13 +145,20 @@ export default function Dashboard() {
         api.get("/visit-requests/host"),
         api.get("/properties"),
       ]);
+      const rawVisits = visitsRes.data;
+      const visitsList =
+        rawVisits?.visit_requests ||
+        rawVisits?.visits?.visit_requests ||
+        rawVisits?.visits ||
+        (Array.isArray(rawVisits) ? rawVisits : []);
 
-      const visitsData = visitsRes.data?.visits || visitsRes.data || [];
-      const propsData = propsRes.data?.properties || propsRes.data || [];
-      console.log("Données visites :", visitsData.visit_requests );
+      const rawProps = propsRes.data;
+      const propsList =
+        rawProps?.properties ||
+        (Array.isArray(rawProps) ? rawProps : []);
 
-      setVisits(Array.isArray(visitsData) ? visitsData : []);
-      setProperties(Array.isArray(propsData) ? propsData : []);
+      setVisits(visitsList);
+    
     } catch (err) {
       console.error("Erreur chargement dashboard :", err);
       setError(
@@ -153,16 +172,21 @@ export default function Dashboard() {
 
   // ------------------ STATS ------------------
   const stats = useMemo(() => {
-    const totalProperties = properties.length;
+    const totalProperties = properties.length ;
+    const totalRentalProperties = rentalProperties.length;
     const activeProperties = properties.filter(
-      (p) => p.is_available === true || p.status === "active"
+      (p) => p.is_available === true
+    ).length
+    const activeRentalProperties = rentalProperties.filter(
+      (p) => p.is_available === true
     ).length;
     const inactiveProperties = totalProperties - activeProperties;
+    const inactiveRentalProperties = totalRentalProperties - activeRentalProperties;
 
     const totalVisits = visits.length;
     const pendingVisits = visits.filter((v) => v.status === "pending").length;
     const confirmedVisits = visits.filter((v) => v.status === "confirmed").length;
-    const cancelledVisits = visits.filter((v) => v.status === "cancelled").length;
+    const cancelledVisits = visits.filter((v) => v.status === "rejected").length;
 
     const estimatedRevenue = properties.reduce((total, property) => {
       const price =
@@ -176,15 +200,18 @@ export default function Dashboard() {
 
     return {
       totalProperties,
+      totalRentalProperties,
       activeProperties,
       inactiveProperties,
+      activeRentalProperties,
+      inactiveRentalProperties,
       totalVisits,
       pendingVisits,
       confirmedVisits,
       cancelledVisits,
       estimatedRevenue,
     };
-  }, [properties, visits]);
+  }, [properties, rentalProperties, visits]);
 
   const recentVisits = useMemo(() => {
     return [...visits]
@@ -204,13 +231,19 @@ export default function Dashboard() {
       .slice(0, 3);
   }, [properties]);
 
+  const recentRentalProperties = useMemo(() => {
+    return [...rentalProperties]
+      .sort(
+        (a, b) => new Date(b.created_at || 0) - new Date(a.created_at || 0)
+      )
+      .slice(0, 3);
+  }, [rentalProperties]);
+
   // ------------------ ACTIONS ------------------
   const handleStatusChange = async (visitId, newStatus) => {
     setActionLoading(visitId);
-
     try {
       await api.patch(`/host/visits/${visitId}/status`, { status: newStatus });
-
       setVisits((prev) =>
         prev.map((v) => (v.id === visitId ? { ...v, status: newStatus } : v))
       );
@@ -265,6 +298,9 @@ export default function Dashboard() {
   const myPropsLink = isResidenceOwner ? '/myprops' : '/meslogements';
   const myPropsLabel = isResidenceOwner ? 'Mes résidences' : 'Mes logements';
   const spaceSubtitle = isResidenceOwner ? 'Espace Hôte Résidence' : 'Espace Propriétaire Bailleur';
+  const data_property = isResidenceOwner ? properties : rentalProperties;
+  console.log('data_property', data_property)
+  
 
   // ------------------ RENDER ------------------
   return (
@@ -332,24 +368,29 @@ export default function Dashboard() {
         <div className="mb-8 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
           <StatCard
             title={isResidenceOwner ? "Résidences" : "Logements"}
-            value={stats.totalProperties}
+            value={data_property.length}
             icon={isResidenceOwner ? "🏢" : "🏠"}
             footer={
               <div className="flex gap-3">
                 <span className="font-semibold text-emerald-600">
-                  {stats.activeProperties} actifs
+                  {isResidenceOwner ? stats.activeProperties : stats.activeRentalProperties} actifs
                 </span>
-                <span>{stats.inactiveProperties} inactifs</span>
+                <span>{isResidenceOwner ? stats.inactiveProperties : stats.inactiveRentalProperties} inactifs</span>
               </div>
             }
           />
-
-          <StatCard
+          {isResidenceOwner ? (<StatCard
+            title="Réservations"
+            value={stats.totalVisits}
+            icon="📅"
+            footer={`${stats.confirmedVisits} reservations confirmées`}
+          />):(<StatCard
             title="Visites"
             value={stats.totalVisits}
             icon="📅"
             footer={`${stats.confirmedVisits} visites confirmées`}
-          />
+          />)}
+          
 
           <StatCard
             title="À traiter"
@@ -444,6 +485,7 @@ export default function Dashboard() {
               <div className="divide-y divide-slate-100">
                 {recentVisits.map((visit) => {
                   const status = getStatusConfig(visit.status);
+                  const visitDate = visit.visit_date || visit.created_at;
 
                   return (
                     <div
@@ -458,21 +500,24 @@ export default function Dashboard() {
                             </div>
                             <div className="min-w-0">
                               <h3 className="truncate font-semibold text-slate-800">
-                                {visit.visitor_name || "Visiteur"}
+                                {visit.client_name|| "Visiteur"}
                               </h3>
                               <p className="truncate text-xs text-slate-400">
-                                {visit.visitor_email || "Email non renseigné"}
+                                {visit.client_email || "Email non renseigné"}
+                              </p>
+                              <p className="truncate text-xs text-slate-400">
+                                {visit.client_phone || "Téléphone non renseigné"}
                               </p>
                             </div>
                           </div>
 
                           <div className="mt-3">
                             <p className="text-sm font-semibold text-slate-700">
-                              {visit.property_title || "Logement"}
+                              {visit.rental_property.title || "Logement"}
                             </p>
                             <p className="mt-1 text-xs text-slate-400">
-                              {formatDate(visit.visit_date)} ·{" "}
-                              {formatTime(visit.visit_date)}
+                              {formatDate(visitDate)}
+                              {formatTime(visitDate) ? ` · ${formatTime(visitDate)} - ${visit.visit_time}` : ""}
                             </p>
                           </div>
                         </div>
@@ -532,7 +577,7 @@ export default function Dashboard() {
                 <div className="mb-2 flex justify-between">
                   <span className="text-sm text-slate-300">Logements actifs</span>
                   <span className="text-sm font-bold">
-                    {stats.activeProperties} / {stats.totalProperties}
+                    {isResidenceOwner ? stats.activeProperties : stats.activeRentalProperties} / {data_property.length}
                   </span>
                 </div>
                 <div className="h-2 overflow-hidden rounded-full bg-white/10">
@@ -543,7 +588,7 @@ export default function Dashboard() {
                         stats.totalProperties > 0
                           ? `${Math.min(
                               100,
-                              (stats.activeProperties / stats.totalProperties) * 100
+                              (isResidenceOwner ? stats.activeProperties : stats.activeRentalProperties / stats.totalProperties) * 100
                             )}%`
                           : "0%",
                     }}
@@ -551,27 +596,64 @@ export default function Dashboard() {
                 </div>
               </div>
 
-              {/* Visites confirmées */}
-              <div className="mt-7">
-                <div className="mb-2 flex justify-between">
-                  <span className="text-sm text-slate-300">Visites confirmées</span>
-                  <span className="text-sm font-bold">{stats.confirmedVisits}</span>
+              {/* VISITES CONFIRMÉES */}
+                <div className="mt-7">
+
+                  <div className="flex items-center justify-between mb-2">
+                    <div>
+                      <p className="text-sm font-medium text-slate-300">
+                        Visites confirmées
+                      </p>
+
+                      <p className="text-xs text-slate-500 mt-0.5">
+                        {stats.confirmedVisits} sur {stats.totalVisits} visites
+                      </p>
+                    </div>
+
+                    <span className="text-sm font-bold text-white">
+                      {stats.totalVisits > 0
+                        ? `${Math.round(
+                            (stats.confirmedVisits / stats.totalVisits) * 100
+                          )}%`
+                        : "0%"}
+                    </span>
+                  </div>
+
+                  {/* Barre de progression */}
+                  <div className="h-2.5 rounded-full bg-white/10 overflow-hidden">
+                    <div
+                      className="h-full rounded-full bg-blue-400 transition-all duration-700 ease-out"
+                      style={{
+                        width: `${
+                          stats.totalVisits > 0
+                            ? Math.min(
+                                100,
+                                Math.max(
+                                  0,
+                                  (stats.confirmedVisits / stats.totalVisits) * 100
+                                )
+                              )
+                            : 0
+                        }%`,
+                      }}
+                    />
+                  </div>
+
+                  {/* Informations supplémentaires */}
+                  <div className="flex items-center justify-between mt-3 text-xs">
+                    <span className="text-emerald-400">
+                      ✓ {stats.confirmedVisits} confirmée
+                      {stats.confirmedVisits > 1 ? "s" : ""}
+                    </span>
+
+                    {stats.pendingVisits > 0 && (
+                      <span className="text-amber-400">
+                        ⏳ {stats.pendingVisits} en attente
+                      </span>
+                    )}
+                  </div>
+
                 </div>
-                <div className="h-2 overflow-hidden rounded-full bg-white/10">
-                  <div
-                    className="h-full rounded-full bg-blue-400 transition-all"
-                    style={{
-                      width:
-                        stats.totalVisits > 0
-                          ? `${Math.min(
-                              100,
-                              (stats.confirmedVisits / stats.totalVisits) * 100
-                            )}%`
-                          : "0%",
-                    }}
-                  />
-                </div>
-              </div>
 
               {stats.pendingVisits > 0 && (
                 <div className="mt-8 rounded-2xl border border-amber-400/20 bg-amber-400/10 p-4">
@@ -601,7 +683,7 @@ export default function Dashboard() {
               </p>
             </div>
             <Link
-              to="/meslogements"
+              to={myPropsLink}
               className="text-sm font-semibold text-rose-500 transition hover:text-rose-600"
             >
               Gérer mes logements →
@@ -631,11 +713,10 @@ export default function Dashboard() {
                   property.images?.find((img) => img.is_primary) ||
                   property.images?.[0];
                 const imageUrl = image?.url || image?.image_url || null;
-                const price =
+                const price = isResidenceOwner
+                  ?property.price_per_month :
                   property.financials?.monthly_rent ??
-                  property.monthly_rent ??
-                  property.price_per_month ??
-                  0;
+                  property.monthly_rent 
 
                 return (
                   <Link
