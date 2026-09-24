@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
 import { logoutUser } from '../features/auth/authSlice';
+import { House, Building, CircleUser, ClipboardList, Plus, DoorOpen, CalendarCheck, Bookmark  } from 'lucide-react';
 import logo from '../assets/logo.png';
 
 export default function Navbar() {
@@ -40,12 +41,12 @@ export default function Navbar() {
   const isRentalOwner = role === 'rental_owner';
 
   return (
-    <nav className="bg-white/90 backdrop-blur-md border-b border-slate-100 sticky top-0 z-40">
+    <nav className="bg-white/90 backdrop-blur-md border-b border-slate-100 sticky top-0 z-1000">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex justify-between items-center h-20">
           {/* LOGO */}
           <Link to="/" className="flex items-center gap-2">
-            <img src={logo} alt="MaResy Logo" className="h-10 w-auto object-contain" />
+            <img src={logo} alt="Immobilia" className="h-10 w-auto object-contain" />
           </Link>
 
           {/* NAVIGATION DESKTOP */}
@@ -71,7 +72,7 @@ export default function Navbar() {
                 to="/addproperty"
                 className="inline-flex items-center gap-1.5 bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 font-semibold text-xs px-3.5 py-2 rounded-xl transition"
               >
-                <span>🏢</span>
+                <span><Building /></span>
                 <span>Ajouter une résidence</span>
               </Link>
             )}
@@ -81,7 +82,7 @@ export default function Navbar() {
                 to="/add-monthly-property"
                 className="inline-flex items-center gap-1.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-600 border border-indigo-200 font-semibold text-xs px-3.5 py-2 rounded-xl transition"
               >
-                <span>🏠</span>
+                <span><House /></span>
                 <span>Ajouter un logement</span>
               </Link>
             )}
@@ -137,9 +138,10 @@ export default function Navbar() {
                     <Link
                       to="/profile"
                       onClick={() => setIsDropdownOpen(false)}
-                      className="block px-4 py-2 text-sm text-slate-700 hover:bg-slate-50 font-medium transition-colors"
+                      className="flex items-center gap-2 px-4 py-2 text-sm text-slate-700 hover:bg-slate-50 font-medium transition-colors"
                     >
-                      👤 Mon Profil
+                      <CircleUser />
+                      <span>Mon Profil</span>
                     </Link>
 
                     {/* Liens spécifiques propriétaire de résidence */}
@@ -148,23 +150,23 @@ export default function Navbar() {
                         <Link
                           to="/myprops"
                           onClick={() => setIsDropdownOpen(false)}
-                          className="block px-4 py-2 text-sm text-slate-700 hover:bg-slate-50 font-medium transition-colors"
+                          className="flex items-center gap-2 px-4 py-2 text-sm text-slate-700 hover:bg-slate-50 font-medium transition-colors"
                         >
-                          🏢 Mes Résidences
+                          <span className="mr-1"><Building /></span> Mes Résidences
                         </Link>
                         <Link
                           to="/host-bookings"
                           onClick={() => setIsDropdownOpen(false)}
-                          className="block px-4 py-2 text-sm text-slate-700 hover:bg-slate-50 font-medium transition-colors"
+                          className="flex items-center gap-2 px-4 py-2 text-sm text-slate-700 hover:bg-slate-50 font-medium transition-colors"
                         >
-                          📋 Réservations reçues
+                          <ClipboardList /> Réservations reçues
                         </Link>
                         <Link
                           to="/addproperty"
                           onClick={() => setIsDropdownOpen(false)}
-                          className="block px-4 py-2 text-sm text-rose-600 hover:bg-rose-50 font-semibold transition-colors"
+                          className="flex items-center gap-2 px-4 py-2 text-sm text-rose-600 hover:bg-rose-50 font-semibold transition-colors"
                         >
-                          ＋ Ajouter une résidence
+                          <Plus /> Ajouter une résidence
                         </Link>
                       </>
                     )}
@@ -175,23 +177,23 @@ export default function Navbar() {
                         <Link
                           to="/meslogements"
                           onClick={() => setIsDropdownOpen(false)}
-                          className="block px-4 py-2 text-sm text-slate-700 hover:bg-slate-50 font-medium transition-colors"
+                          className="flex items-center gap-2 px-4 py-2 text-sm text-slate-700 hover:bg-slate-50 font-medium transition-colors"
                         >
-                          🏠 Mes Logements
+                          <House /> Mes Logements
                         </Link>
                         <Link
                           to="/add-monthly-property"
                           onClick={() => setIsDropdownOpen(false)}
-                          className="block px-4 py-2 text-sm text-indigo-600 hover:bg-indigo-50 font-semibold transition-colors"
+                          className="flex items-center gap-2 px-4 py-2 text-sm text-indigo-600 hover:bg-indigo-50 font-semibold transition-colors"
                         >
-                          ＋ Ajouter un logement
+                          <Plus /> Ajouter un logement
                         </Link>
                         <Link
                           to="/visits"
                           onClick={() => setIsDropdownOpen(false)}
-                          className="block px-4 py-2 text-sm text-slate-700 hover:bg-slate-50 font-medium transition-colors"
+                          className="flex items-center gap-2 px-4 py-2 text-sm text-slate-700 hover:bg-slate-50 font-medium transition-colors"
                         >
-                          📅 Demandes de visites reçues
+                          <CalendarCheck />Demandes de visites reçues
                         </Link>
                       </>
                     )}
@@ -202,16 +204,16 @@ export default function Navbar() {
                         <Link
                           to="/my-bookings"
                           onClick={() => setIsDropdownOpen(false)}
-                          className="block px-4 py-2 text-sm text-slate-700 hover:bg-slate-50 font-medium transition-colors"
+                          className="flex items-center gap-2 px-4 py-2 text-sm text-slate-700 hover:bg-slate-50 font-medium transition-colors"
                         >
-                          🧳 Mes Réservations
+                         <Bookmark /> Mes Réservations
                         </Link>
                         <Link
                           to="/my-visits"
                           onClick={() => setIsDropdownOpen(false)}
-                          className="block px-4 py-2 text-sm text-slate-700 hover:bg-slate-50 font-medium transition-colors"
+                          className="flex items-center gap-2 px-4 py-2 text-sm text-slate-700 hover:bg-slate-50 font-medium transition-colors"
                         >
-                          🗓️ Mes Visites demandées
+                          <CalendarCheck /> Mes Visites demandées
                         </Link>
                       </>
                     )}
@@ -223,7 +225,7 @@ export default function Navbar() {
                       onClick={handleLogout}
                       className="w-full text-left px-4 py-2 text-sm text-rose-600 font-semibold hover:bg-rose-50 transition-colors cursor-pointer"
                     >
-                      🚪 Déconnexion
+                      <DoorOpen /> Déconnexion
                     </button>
                   </div>
                 )}

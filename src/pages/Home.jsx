@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
+import {Map, Building} from 'lucide-react';
 
 // Cartes dédiées selon la catégorie
 import PropertiesMap from '../components/property/PropertiesMap';
@@ -110,7 +111,7 @@ export default function Home() {
                 : 'text-slate-500 hover:text-slate-700'
             }`}
           >
-            🗺 Carte
+            <Map />Carte
           </button>
         </div>
       </div>
@@ -134,13 +135,13 @@ export default function Home() {
         <>
           {view === 'map' ? (
             isResidences ? (
-              <PropertiesMap properties={filteredProperties} height="600px" />
+              <PropertiesMap properties={filteredProperties} height="600px " />
             ) : (
               <RentalPropertiesMap properties={filteredProperties} height="600px" />
             )
           ) : filteredProperties.length === 0 ? (
             <div className="text-center py-20 text-slate-400">
-              <div className="text-5xl mb-3">🏚️</div>
+              <div className="text-5xl mb-3"><Building /></div>
               <p>Aucun résultat correspondant à votre recherche.</p>
             </div>
           ) : (

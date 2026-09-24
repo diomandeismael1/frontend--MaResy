@@ -3,6 +3,8 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
 import { toggleFavorite } from '../features/favorites/favoriteSlice';
 import VisitRequestModal from '../components/rental_property/VisitRequestModal';
+import EditRentalModal from '../components/rental_property/EditRentalModal';
+import VersionHistoryModal from '../components/common/VersionHistoryModal';
 
 // Mappage des icônes pour les aménagement/équipements de location
 const RENTAL_AMENITY_ICONS = {
@@ -33,8 +35,21 @@ export default function RentalDetailPage() {
   const [loading, setLoading] = useState(true);
   const [activeImageIndex, setActiveImageIndex] = useState(0);
 
-  // État d'ouverture de la modal de demande de visite
+  // État d'ouverture des modals
   const [isVisitModalOpen, setIsVisitModalOpen] = useState(false);
+  const [isEditModalOpen, setIsEditModalOpen] = useState(false);
+  const [isHistoryModalOpen, setIsHistoryModalOpen] = useState(false);
+
+  // Auth & Permissions
+  const { user } = useSelector((state) => state.auth);
+  const isOwner = Boolean(
+    user &&
+    (user.id === rental?.host_id ||
+      user.id === rental?.host?.id ||
+      user.entity_id === rental?.host?.entity_id ||
+      user.role === 'rental_owner' ||
+      user.role === 'host')
+  );
 
   // Redux Favorites
   const favorites = useSelector((state) => state.favorites?.favorites || []);
@@ -136,12 +151,22 @@ export default function RentalDetailPage() {
           {rental.title}
         </h1>
 
-        <button
-          onClick={() => dispatch(toggleFavorite({ ...rental, is_rental: true }))}
-          className="w-10 h-10 rounded-full bg-slate-100 hover:bg-blue-50 flex items-center justify-center text-xl transition active:scale-90"
-        >
-          {isFavorite ? '❤️' : '🤍'}
-        </button>
+        <div className="flex items-center gap-2">
+          {isOwner && (
+            <button
+              onClick={() => setIsEditModalOpen(true)}
+              className="bg-blue-50 hover:bg-blue-100 text-blue-600 border border-blue-200 px-3.5 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5"
+            >
+              <span>✏️</span> Modifier
+            </button>
+          )}
+          <button
+            onClick={() => dispatch(toggleFavorite({ ...rental, is_rental: true }))}
+            className="w-10 h-10 rounded-full bg-slate-100 hover:bg-blue-50 flex items-center justify-center text-xl transition active:scale-90"
+          >
+            {isFavorite ? '❤️' : '🤍'}
+          </button>
+        </div>
       </nav>
 
       <main className="max-w-7xl mx-auto px-4 md:px-8 pt-6">
@@ -201,14 +226,39 @@ export default function RentalDetailPage() {
           {/* COLONNE GAUCHE : DÉTAILS DU LOGEMENT */}
           <div className="lg:col-span-2 space-y-8">
             <div>
-              <div className="flex items-center gap-2 text-sm font-semibold text-blue-600 uppercase tracking-wide">
-                <span>📍 {rental.city || 'Abidjan'}</span>
-                {rental.locality && <span>• {rental.locality}</span>}
-                {rental.quarter && <span>• {rental.quarter}</span>}
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2 text-sm font-semibold text-blue-600 uppercase tracking-wide">
+                  <span>📍 {rental.city || 'Abidjan'}</span>
+                  {rental.locality && <span>• {rental.locality}</span>}
+                  {rental.quarter && <span>• {rental.quarter}</span>}
+                </div>
+
+                <div className="flex items-center gap-2">
+                  <span className="text-xs font-black px-2.5 py-1 rounded-xl bg-slate-900 text-white shadow-sm">
+                    Version {rental.version || 1}
+                  </span>
+                  <button
+                    onClick={() => setIsHistoryModalOpen(true)}
+                    className="text-xs text-slate-500 hover:text-slate-800 underline font-semibold"
+                  >
+                    Historique
+                  </button>
+                </div>
               </div>
-              <h1 className="text-3xl font-extrabold text-slate-800 mt-1">
-                {rental.title}
-              </h1>
+
+              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mt-1">
+                <h1 className="text-3xl font-extrabold text-slate-800">
+                  {rental.title}
+                </h1>
+                {isOwner && (
+                  <button
+                    onClick={() => setIsEditModalOpen(true)}
+                    className="self-start sm:self-auto bg-blue-50 hover:bg-blue-100 text-blue-600 border border-blue-200 px-4 py-2 rounded-xl text-xs font-bold transition flex items-center gap-1.5 shadow-sm"
+                  >
+                    <span>✏️</span> Modifier ce logement
+                  </button>
+                )}
+              </div>
             </div>
 
             {/* SPÉCIFICATIONS DU BAIL */}
@@ -340,6 +390,20 @@ export default function RentalDetailPage() {
         onClose={() => setIsVisitModalOpen(false)}
         property={rental}
         isRental={true}
+      />
+
+      <EditRentalModal
+        isOpen={isEditModalOpen}
+        onClose={() => setIsEditModalOpen(false)}
+        property={rental}
+        onUpdated={(updatedRental) => setRental(updatedRental)}
+      />
+
+      <VersionHistoryModal
+        isOpen={isHistoryModalOpen}
+        onClose={() => setIsHistoryModalOpen(false)}
+        title={`Historique de : ${rental.title}`}
+        historyEndpoint={`/rentals/${rental.entity_id || rental.id}/history`}
       />
     </div>
   );

@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
 import { registerUser, clearAuthError } from '../features/auth/authSlice';
 import logo from '../assets/logo.png';
+import {Building, House} from 'lucide-react'
 
 const OWNER_TYPES = [
   {
@@ -10,7 +11,7 @@ const OWNER_TYPES = [
     title: 'Propriétaire de Résidence',
     badge: 'Courte durée / Hôte',
     description: 'Je propose des résidences meublées pour des séjours temporaires.',
-    icon: '🏢',
+    icon: <Building/>,
     borderSelected: 'border-rose-500 ring-2 ring-rose-500/20 bg-rose-50/40',
     badgeClass: 'bg-rose-100 text-rose-700',
   },
@@ -19,7 +20,7 @@ const OWNER_TYPES = [
     title: 'Propriétaire de Logement',
     badge: 'Longue durée / Bail',
     description: 'Je mets en location une maison, villa ou appartement avec bail.',
-    icon: '🏠',
+    icon: <House/>,
     borderSelected: 'border-indigo-500 ring-2 ring-indigo-500/20 bg-indigo-50/40',
     badgeClass: 'bg-indigo-100 text-indigo-700',
   },

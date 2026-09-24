@@ -1,4 +1,5 @@
 import { useState, useCallback } from 'react';
+import {Camera} from 'lucide-react';
 
 import { useDispatch, useSelector } from 'react-redux';
 
@@ -181,8 +182,8 @@ export default function StepPhotos() {
             className="cursor-pointer block"
           >
 
-            <div className="text-6xl mb-4">
-              📸
+            <div className=" flex text-6xl mb-4">
+              <Camera className=" text-slate-400 " />
             </div>
 
             <h3 className="text-lg font-semibold text-slate-700">

@@ -4,6 +4,8 @@ import { useDispatch, useSelector } from 'react-redux';
 import { toggleFavorite } from '../features/favorites/favoriteSlice';
 //import BookingModal from '../components/property/BookingModal';
 import BookingModal from '../components/bookings/BookingModal';
+import EditPropertyModal from '../components/property/EditPropertyModal';
+import VersionHistoryModal from '../components/common/VersionHistoryModal';
 
 // Dictionnaire de secours pour associer des icônes aux amenities si le backend ne renvoie que du texte
 const AMENITY_ICONS = {
@@ -41,6 +43,20 @@ export default function PropertyDetailPage() {
   const [checkIn, setCheckIn] = useState('');
   const [checkOut, setCheckOut] = useState('');
   const [guests, setGuests] = useState(1);
+
+  // Auth & Permissions
+  const { user } = useSelector((state) => state.auth);
+  const isOwner = Boolean(
+    user &&
+    (user.id === property?.host_id ||
+      user.id === property?.host?.id ||
+      user.entity_id === property?.host?.entity_id ||
+      user.role === 'residence_owner' ||
+      user.role === 'host')
+  );
+
+  const [isEditModalOpen, setIsEditModalOpen] = useState(false);
+  const [isHistoryModalOpen, setIsHistoryModalOpen] = useState(false);
 
   // Favoris Redux
   const favorites = useSelector((state) => state.favorites?.favorites || []);
@@ -159,12 +175,22 @@ export default function PropertyDetailPage() {
           {property.title}
         </h1>
 
-        <button
-          onClick={() => dispatch(toggleFavorite({ ...property, is_rental: false }))}
-          className="w-10 h-10 rounded-full bg-slate-100 hover:bg-rose-50 flex items-center justify-center text-xl transition active:scale-90"
-        >
-          {isFavorite ? '❤️' : '🤍'}
-        </button>
+        <div className="flex items-center gap-2">
+          {isOwner && (
+            <button
+              onClick={() => setIsEditModalOpen(true)}
+              className="bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 px-3.5 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5"
+            >
+              <span>✏️</span> Modifier
+            </button>
+          )}
+          <button
+            onClick={() => dispatch(toggleFavorite({ ...property, is_rental: false }))}
+            className="w-10 h-10 rounded-full bg-slate-100 hover:bg-rose-50 flex items-center justify-center text-xl transition active:scale-90"
+          >
+            {isFavorite ? '❤️' : '🤍'}
+          </button>
+        </div>
       </nav>
 
       <main className="max-w-7xl mx-auto px-4 md:px-8 pt-6">
@@ -224,15 +250,40 @@ export default function PropertyDetailPage() {
           {/* COLONNE GAUCHE : DESCRIPTION & AMENITIES */}
           <div className="lg:col-span-2 space-y-8">
             <div>
-              <div className="flex items-center gap-2 text-sm font-semibold uppercase tracking-wide">
-                <span className={isRental ? 'text-blue-600' : 'text-rose-500'}>
-                  📍 {property.city || 'Abidjan'}
-                </span>
-                {property.quarter && <span className="text-slate-400">• {property.quarter}</span>}
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2 text-sm font-semibold uppercase tracking-wide">
+                  <span className={isRental ? 'text-blue-600' : 'text-rose-500'}>
+                    📍 {property.city || 'Abidjan'}
+                  </span>
+                  {property.quarter && <span className="text-slate-400">• {property.quarter}</span>}
+                </div>
+
+                <div className="flex items-center gap-2">
+                  <span className="text-xs font-black px-2.5 py-1 rounded-xl bg-slate-900 text-white shadow-sm">
+                    Version {property.version || 1}
+                  </span>
+                  <button
+                    onClick={() => setIsHistoryModalOpen(true)}
+                    className="text-xs text-slate-500 hover:text-slate-800 underline font-semibold"
+                  >
+                    Historique
+                  </button>
+                </div>
               </div>
-              <h1 className="text-3xl font-extrabold text-slate-800 mt-1">
-                {property.title}
-              </h1>
+
+              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mt-1">
+                <h1 className="text-3xl font-extrabold text-slate-800">
+                  {property.title}
+                </h1>
+                {isOwner && (
+                  <button
+                    onClick={() => setIsEditModalOpen(true)}
+                    className="self-start sm:self-auto bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 px-4 py-2 rounded-xl text-xs font-bold transition flex items-center gap-1.5 shadow-sm"
+                  >
+                    <span>✏️</span> Modifier ce logement
+                  </button>
+                )}
+              </div>
             </div>
 
             {/* SPÉCIFICATIONS EN BREF */}
@@ -389,6 +440,20 @@ export default function PropertyDetailPage() {
         </div>
       </main>
       {bookingOpen && <BookingModal property={property} onClose={() => setBookingOpen(false)} />}
+      
+      <EditPropertyModal
+        isOpen={isEditModalOpen}
+        onClose={() => setIsEditModalOpen(false)}
+        property={property}
+        onUpdated={(updatedProp) => setProperty(updatedProp)}
+      />
+
+      <VersionHistoryModal
+        isOpen={isHistoryModalOpen}
+        onClose={() => setIsHistoryModalOpen(false)}
+        title={`Historique de : ${property.title}`}
+        historyEndpoint={`/properties/${property.entity_id || property.id}/history`}
+      />
     </div>
   );
 }

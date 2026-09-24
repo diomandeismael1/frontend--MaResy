@@ -1,6 +1,7 @@
 // src/components/property/RentalPropertiesMap.jsx
 import { useEffect, useState } from 'react';
 import { MapContainer, TileLayer, Marker, Popup, useMap } from 'react-leaflet';
+import {House} from 'lucide-react';
 import { useDispatch, useSelector } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
 import L from 'leaflet';
@@ -226,7 +227,7 @@ function PropertyPopup({ property, onViewDetail }) {
             display: 'flex', alignItems: 'center', justifyContent: 'center',
             fontSize: '40px', color: '#cbd5e1',
           }}>
-            🏠
+            <House />
           </div>
         )}
       </div>

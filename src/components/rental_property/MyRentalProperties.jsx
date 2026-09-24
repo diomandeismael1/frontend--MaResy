@@ -1,50 +1,121 @@
 // components/rental_property/MyRentalProperties.jsx
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
-import { fetchMyRentalProperties, } from "../../features/properties/myRentalPropertiesSlice";
-import RentalPropertyCard from "./../rental_property/RentalPropertyCard";
+import { fetchMyRentalProperties } from "../../features/properties/myRentalPropertiesSlice";
+import RentalPropertyCard from "./RentalPropertyCard";
 import { Link } from "react-router-dom";
+import EditRentalModal from "./EditRentalModal";
+import VersionHistoryModal from "../common/VersionHistoryModal";
 
-export default function MyProperties() {
-const dispatch = useDispatch();
-    const {
-        rentalProperties: properties = [],
-        loading,
-        error
-    } = useSelector((state)=> state.myRentalProperties);    
-    useEffect(()=>{
-        dispatch(fetchMyRentalProperties());
-    },[dispatch])
-    return (
-        <div className="min-h-screen bg-slate-50 py-8">
-            <h1 className="text-3xl font-bold text-slate-800 mb-6 text-center">
-                Mes Logements
-            </h1>
-            {loading && (
-                <p className="text-center text-slate-500">Chargement de vos logements...</p>
-            )}
-            {error && (
-                <p className="text-center text-red-500">{error}</p>
-            )}
-            {!loading && !error && properties.length === 0 && (
-                <p className="text-center text-slate-500">Vous n'avez pas encore de logements.</p>
-            )}
-            
-            <div className="max-w-6xl mx-auto px-4 grid gap-6 grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-3">
-                {properties.map((property) => (
-                    <RentalPropertyCard key={property.id} property={property} />
-                ))}
+export default function MyRentalProperties() {
+  const dispatch = useDispatch();
+  const {
+    rentalProperties: properties = [],
+    loading,
+    error
+  } = useSelector((state) => state.myRentalProperties);
 
-                    <button className="col-span-full bg-blue-500 text-white py-3 rounded-lg hover:bg-rose-600 transition">
-                        <Link to="/add-monthly-property" className="block">
-                        Ajouter un nouveau logement
-                        </Link>
-                    
-                </button>
-                
-                
-            </div>
+  const [editingProperty, setEditingProperty] = useState(null);
+  const [historyProperty, setHistoryProperty] = useState(null);
+
+  useEffect(() => {
+    dispatch(fetchMyRentalProperties());
+  }, [dispatch]);
+
+  return (
+    <div className="min-h-screen bg-slate-50 py-8">
+      <div className="max-w-6xl mx-auto px-4 mb-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div>
+          <h1 className="text-3xl font-extrabold text-slate-800">
+            Mes Logements en Location
+          </h1>
+          <p className="text-slate-500 text-sm mt-1">
+            Gérez vos baux, modifiez vos annonces et consultez les versions archivées.
+          </p>
         </div>
-    )
+        <Link
+          to="/add-monthly-property"
+          className="inline-flex items-center justify-center gap-2 bg-blue-600 hover:bg-blue-700 text-white font-semibold px-5 py-3 rounded-2xl shadow-md shadow-blue-200 transition active:scale-95 text-sm"
+        >
+          <span>＋</span> Ajouter un logement
+        </Link>
+      </div>
+
+      {loading && (
+        <p className="text-center text-slate-500 py-12">Chargement de vos logements...</p>
+      )}
+      {error && (
+        <p className="text-center text-red-500 py-12">{error}</p>
+      )}
+      {!loading && !error && properties.length === 0 && (
+        <div className="text-center py-16 bg-white max-w-md mx-auto rounded-3xl shadow-sm border border-slate-100 p-8">
+          <p className="text-5xl mb-3">🏡</p>
+          <h3 className="font-bold text-slate-700 text-lg">Aucun logement en location</h3>
+          <p className="text-slate-400 text-sm mt-1 mb-6">Vous n'avez pas encore publié de logement mensuel.</p>
+          <Link
+            to="/add-monthly-property"
+            className="inline-block bg-blue-600 text-white font-semibold px-5 py-2.5 rounded-xl text-sm hover:bg-blue-700 transition"
+          >
+            Publier un logement
+          </Link>
+        </div>
+      )}
+
+      {!loading && properties.length > 0 && (
+        <div className="max-w-6xl mx-auto px-4 grid gap-6 grid-cols-1 sm:grid-cols-2 md:grid-cols-3">
+          {properties.map((property) => (
+            <div key={property.id} className="relative group/card flex flex-col">
+              <RentalPropertyCard property={property} />
+              <div className="mt-2.5 flex items-center justify-between gap-2 bg-white p-2.5 rounded-2xl border border-slate-100 shadow-sm">
+                <span className="text-xs font-bold px-2.5 py-1 rounded-xl bg-slate-900 text-white">
+                  v{property.version || 1}
+                </span>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setHistoryProperty(property);
+                    }}
+                    className="text-xs font-semibold px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 transition"
+                  >
+                    📜 Versions
+                  </button>
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setEditingProperty(property);
+                    }}
+                    className="text-xs font-bold px-3 py-1.5 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-600 border border-blue-200 transition"
+                  >
+                    ✏️ Modifier
+                  </button>
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {editingProperty && (
+        <EditRentalModal
+          isOpen={Boolean(editingProperty)}
+          onClose={() => setEditingProperty(null)}
+          property={editingProperty}
+          onUpdated={() => dispatch(fetchMyRentalProperties())}
+        />
+      )}
+
+      {historyProperty && (
+        <VersionHistoryModal
+          isOpen={Boolean(historyProperty)}
+          onClose={() => setHistoryProperty(null)}
+          title={`Historique de : ${historyProperty.title}`}
+          historyEndpoint={`/rentals/${historyProperty.entity_id || historyProperty.id}/history`}
+        />
+      )}
+    </div>
+  );
 }

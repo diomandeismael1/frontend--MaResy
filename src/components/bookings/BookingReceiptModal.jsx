@@ -56,7 +56,7 @@ const BookingReceiptModal = ({ booking, receipt, onClose }) => {
             <div className="flex items-center gap-2">
               <span className="text-2xl">🏢</span>
               <div>
-                <h3 className="text-lg font-black tracking-tight">MaResy</h3>
+                <h3 className="text-lg font-black tracking-tight">Immobilia</h3>
                 <p className="text-[10px] text-slate-400 uppercase tracking-widest">
                   Reçu Officiel de Réservation
                 </p>

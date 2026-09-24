@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'; // 💡 Ajout de useState pour gérer l'erreur de chargement d'image
 import { useDispatch, useSelector } from 'react-redux';
 import { Link, useNavigate } from 'react-router-dom';
+import { Pencil } from 'lucide-react';
 
 import { logoutUser } from '../features/auth/authSlice';
 import { fetchMyProperties } from '../features/properties/myPropertiesSlice';
@@ -8,6 +9,10 @@ import { fetchMyRentalProperties } from '../features/properties/myRentalProperti
 import PropertyCard from '../components/property/PropertyCard';
 import api from '../services/api';
 import RentalPropertyCard from '../components/rental_property/RentalPropertyCard';
+import EditProfileModal from '../components/profile/EditProfileModal';
+import VersionHistoryModal from '../components/common/VersionHistoryModal'; 
+
+
 
 // 💡 Fonction pour générer les initiales
 const getInitials = (firstName, lastName) => {
@@ -30,6 +35,8 @@ export default function Profile() {
   const [imageError, setImageError] = useState(false);
   const [bookings, setBookings] = useState([]);
   const [bookingError, setBookingError] = useState("");
+  const [isEditModalOpen, setIsEditModalOpen] = useState(false);
+  const [isHistoryModalOpen, setIsHistoryModalOpen] = useState(false);
   useEffect(() => {
     if (!user) return;
     api.get(user.role === "client" ? "/bookings/my" : "/bookings/host")
@@ -104,9 +111,14 @@ export default function Profile() {
             <div className="pt-20">
               <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-6">
                 <div>
-                  <h1 className="text-3xl md:text-4xl font-bold text-slate-800">
-                    {user.first_name} {user.last_name}
-                  </h1>
+                  <div className="flex items-center gap-2">
+                    <h1 className="text-3xl md:text-4xl font-bold text-slate-800">
+                      {user.first_name} {user.last_name}
+                    </h1>
+                    <span className="text-xs font-bold px-2.5 py-1 rounded-xl bg-slate-900 text-white shadow-sm">
+                      v{user.version || 1}
+                    </span>
+                  </div>
                   <p className="text-slate-500 mt-1">{user.email}</p>
                   <p className="text-slate-400 text-sm mt-1">
                     {user.phone || 'Téléphone non renseigné'}
@@ -114,9 +126,12 @@ export default function Profile() {
                 </div>
 
                 {/* BOUTONS D'ACTION */}
-                <div className="flex gap-3">
-                  <button className="bg-slate-100 hover:bg-slate-200 text-slate-700 px-5 py-3 rounded-2xl font-medium transition">
-                    Modifier profil
+                <div className="flex flex-wrap gap-3">
+                  <button
+                    onClick={() => setIsEditModalOpen(true)}
+                    className="bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 px-5 py-3 rounded-2xl font-semibold transition flex items-center gap-2 shadow-sm"
+                  >
+                    <span><Pencil /></span> Modifier profil
                   </button>
                   <button
                     onClick={handleLogout}
@@ -273,6 +288,18 @@ export default function Profile() {
         </div>
 
       </div>
+
+      <EditProfileModal
+        isOpen={isEditModalOpen}
+        onClose={() => setIsEditModalOpen(false)}
+      />
+
+      <VersionHistoryModal
+        isOpen={isHistoryModalOpen}
+        onClose={() => setIsHistoryModalOpen(false)}
+        title="Historique des versions de mon compte"
+        historyEndpoint="/auth/me/history"
+      />
     </div>
 
     

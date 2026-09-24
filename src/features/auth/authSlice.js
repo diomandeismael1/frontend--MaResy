@@ -49,6 +49,21 @@ export const fetchMe = createAsyncThunk(
   }
 );
 
+// Mise à jour du profil utilisateur (avec versionnage automatique)
+export const updateUserProfile = createAsyncThunk(
+  'auth/updateProfile',
+  async (profileData, { rejectWithValue }) => {
+    try {
+      const res = await api.put('/auth/me', profileData);
+      return res.data;
+    } catch (err) {
+      return rejectWithValue(
+        err.response?.data?.error || 'Erreur lors de la mise à jour du profil'
+      );
+    }
+  }
+);
+
 // Déconnexion utilisateur (invalide les cookies côté serveur)
 export const logoutUser = createAsyncThunk(
   'auth/logout',
@@ -141,6 +156,21 @@ const authSlice = createSlice({
         state.isCheckingAuth = false;
         state.user = null;
         state.isAuthenticated = false;
+      })
+
+      // UPDATE USER PROFILE
+      .addCase(updateUserProfile.pending, (state) => {
+        state.loading = true;
+        state.error = null;
+      })
+      .addCase(updateUserProfile.fulfilled, (state, action) => {
+        state.loading = false;
+        state.user = action.payload;
+        state.error = null;
+      })
+      .addCase(updateUserProfile.rejected, (state, action) => {
+        state.loading = false;
+        state.error = action.payload;
       })
 
       // LOGOUT USER

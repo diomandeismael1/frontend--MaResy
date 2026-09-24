@@ -1,6 +1,6 @@
 //components/property/AddProperty.jsx
 import { Link } from "react-router-dom";
-
+import {MapPin, House, Camera,CircleCheckBig} from 'lucide-react'
 import { useSelector } from "react-redux";
 
 import StepLocation from "../property/addProperties/steps/StepLocation"
@@ -13,22 +13,22 @@ const STEPS = [
     {
         n: 1,
         label: 'Lieu',
-        icon: '📍',
+        icon: <MapPin />,
     },
     {
         n: 2,
         label: 'Logement',
-        icon: '🏠',
+        icon: <House/>,
     },
     {
         n: 3,
         label: 'Photos',
-        icon: '📸',
+        icon: <Camera />,
     },
     {
         n: 4,
         label: 'Terminé',
-        icon: '✅',
+        icon: <CircleCheckBig />,
     },
 ];
 

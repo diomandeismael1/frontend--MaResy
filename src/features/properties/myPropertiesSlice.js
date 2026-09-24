@@ -44,6 +44,36 @@ export const activateProperty = createAsyncThunk(
   }
 );
 
+// Mettre à jour une propriété (versionnée)
+export const updateProperty = createAsyncThunk(
+  'properties/updateProperty',
+  async ({ id, data }, { rejectWithValue }) => {
+    try {
+      const res = await api.put(`/properties/${id}`, data);
+      return res.data;
+    } catch (err) {
+      return rejectWithValue(
+        err.response?.data?.error || 'Erreur lors de la mise à jour du logement'
+      );
+    }
+  }
+);
+
+// Supprimer une propriété
+export const deleteProperty = createAsyncThunk(
+  'properties/deleteProperty',
+  async (id, { rejectWithValue }) => {
+    try {
+      await api.delete(`/properties/${id}`);
+      return id;
+    } catch (err) {
+      return rejectWithValue(
+        err.response?.data?.error || 'Erreur lors de la suppression du logement'
+      );
+    }
+  }
+);
+
 // Upload des photos après création
 export const uploadPropertyImages = createAsyncThunk(
   'registerProperties/uploadImages',
@@ -174,6 +204,41 @@ const myPropertiesSlice = createSlice({
       })
       .addCase(uploadPropertyImages.rejected, (state, action) => {
         state.uploading = false;
+        state.error = action.payload;
+      })
+
+      // Update Property
+      .addCase(updateProperty.pending, (state) => {
+        state.loading = true;
+        state.error = null;
+      })
+      .addCase(updateProperty.fulfilled, (state, action) => {
+        state.loading = false;
+        const index = state.properties.findIndex(
+          (item) => item.id === action.payload.id || item.entity_id === action.payload.entity_id
+        );
+        if (index !== -1) {
+          state.properties[index] = action.payload;
+        }
+      })
+      .addCase(updateProperty.rejected, (state, action) => {
+        state.loading = false;
+        state.error = action.payload;
+      })
+
+      // Delete Property
+      .addCase(deleteProperty.pending, (state) => {
+        state.loading = true;
+        state.error = null;
+      })
+      .addCase(deleteProperty.fulfilled, (state, action) => {
+        state.loading = false;
+        state.properties = state.properties.filter(
+          (item) => item.id !== action.payload && item.entity_id !== action.payload
+        );
+      })
+      .addCase(deleteProperty.rejected, (state, action) => {
+        state.loading = false;
         state.error = action.payload;
       })
 
