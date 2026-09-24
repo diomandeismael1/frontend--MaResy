@@ -6,6 +6,7 @@ import {  } from "react-redux";
 import api from "../services/api";
 import { fetchMyProperties } from '../features/properties/myPropertiesSlice';
 import { fetchMyRentalProperties } from '../features/properties/myRentalPropertiesSlice';
+import {fetchHostBookings } from '../features/bookings/bookingSlice'
 
 // ============================================================
 // HELPERS
@@ -92,6 +93,7 @@ function QuickAction({ to, icon, title, description, color }) {
     blue: "hover:border-blue-200 bg-blue-50 text-blue-500",
     amber: "hover:border-amber-200 bg-amber-50 text-amber-500",
     purple: "hover:border-purple-200 bg-purple-50 text-purple-500",
+    emerald: "hover:border-emerald-200 bg-emerald-50 text-emerald-600",
   };
 
   return (
@@ -121,6 +123,7 @@ export default function Dashboard() {
   const { user } = useSelector((s) => s.auth);
   const { properties = [] } = useSelector((state) => state.myProperties);
   const { rentalProperties = [] } = useSelector((state) => state.myRentalProperties);
+  const {hostBookings=[] } = useSelector((state) => state.bookings); 
   const role = user?.role;
 
   const [visits, setVisits] = useState([]);
@@ -133,9 +136,10 @@ export default function Dashboard() {
     if(user){
       dispatch(fetchMyProperties());
       dispatch(fetchMyRentalProperties());
+      dispatch(fetchHostBookings())
     }
   }, [dispatch, user]);
-
+console.log("hostBookings", hostBookings[0]?.status);
   const fetchDashboardData = async () => {
     setLoading(true);
     setError(null);
@@ -188,6 +192,9 @@ export default function Dashboard() {
     const confirmedVisits = visits.filter((v) => v.status === "confirmed").length;
     const cancelledVisits = visits.filter((v) => v.status === "rejected").length;
 
+    const confirmedBookings = hostBookings.filter((b) => b.status === 'confirmed').length;
+    console.log('confirmedBookings', confirmedBookings);
+
     const estimatedRevenue = properties.reduce((total, property) => {
       const price =
         property.financials?.monthly_rent ??
@@ -210,8 +217,9 @@ export default function Dashboard() {
       confirmedVisits,
       cancelledVisits,
       estimatedRevenue,
+      confirmedBookings,
     };
-  }, [properties, rentalProperties, visits]);
+  }, [properties, rentalProperties, visits, hostBookings]);
 
   const recentVisits = useMemo(() => {
     return [...visits]
@@ -381,17 +389,15 @@ export default function Dashboard() {
           />
           {isResidenceOwner ? (<StatCard
             title="Réservations"
-            value={stats.totalVisits}
+            value={hostBookings.length}
             icon="📅"
-            footer={`${stats.confirmedVisits} reservations confirmées`}
+            footer={`${stats.confirmedBookings} reservations confirmées`}
           />):(<StatCard
             title="Visites"
-            value={stats.totalVisits}
+            value={visits.length}
             icon="📅"
-            footer={`${stats.confirmedVisits} visites confirmées`}
+            footer="visites confirmées"
           />)}
-          
-
           <StatCard
             title="À traiter"
             value={stats.pendingVisits}
@@ -417,7 +423,7 @@ export default function Dashboard() {
             </p>
           </div>
 
-          <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
+          <div className="grid grid-cols-2 gap-4 md:grid-cols-4 lg:grid-cols-5">
             <QuickAction
               to={addLink}
               icon="＋"
@@ -432,6 +438,15 @@ export default function Dashboard() {
               description={isResidenceOwner ? "Gérer mes résidences" : "Gérer mes biens"}
               color="blue"
             />
+            {isResidenceOwner && (
+              <QuickAction
+                to="/host-bookings"
+                icon="📋"
+                title="Réservations"
+                description="Séjours reçus & paiements"
+                color="emerald"
+              />
+            )}
             <QuickAction
               to="/visits"
               icon="📅"
@@ -447,6 +462,7 @@ export default function Dashboard() {
               color="purple"
             />
           </div>
+
         </div>
 
         {/* ========== CONTENU PRINCIPAL ========== */}
@@ -606,12 +622,16 @@ export default function Dashboard() {
                       </p>
 
                       <p className="text-xs text-slate-500 mt-0.5">
-                        {stats.confirmedVisits} sur {stats.totalVisits} visites
+                        {isResidenceOwner ? `${hostBookings.length} sur ${stats.confirmedBookings} réservations` : `${stats.confirmedVisits} sur ${stats.totalVisits} visites`}
                       </p>
                     </div>
-
                     <span className="text-sm font-bold text-white">
-                      {stats.totalVisits > 0
+                      {isResidenceOwner
+                        ? `${Math.round(
+                            (stats.confirmedBookings / hostBookings.length) * 100
+                          )}%`
+                        :
+                      stats.totalVisits > 0
                         ? `${Math.round(
                             (stats.confirmedVisits / stats.totalVisits) * 100
                           )}%`
@@ -624,8 +644,12 @@ export default function Dashboard() {
                     <div
                       className="h-full rounded-full bg-blue-400 transition-all duration-700 ease-out"
                       style={{
-                        width: `${
-                          stats.totalVisits > 0
+                        width: `${isResidenceOwner
+                          ? Math.min(
+                              100,
+                              (stats.confirmedBookings / hostBookings.length) * 100
+                            )
+                          : stats.totalVisits > 0
                             ? Math.min(
                                 100,
                                 Math.max(

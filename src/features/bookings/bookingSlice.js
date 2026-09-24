@@ -4,15 +4,19 @@ import api from '../../services/api';
 
 
 // ── POST /api/bookings ─────────────────────────────────────────
-// Crée une réservation (rôle : client)
+// Crée une réservation (rôle : client) avec métadonnées de paiement
 export const createBooking = createAsyncThunk(
   'bookings/create',
-  async ({ propertyId, checkIn, checkOut }, { rejectWithValue }) => {
+  async ({ propertyId, checkIn, checkOut, paymentMethod, amount, paymentOption, paymentDetails }, { rejectWithValue }) => {
     try {
       const res = await api.post('/bookings', {
         property_id: propertyId,
-        check_in:    checkIn,    // format "YYYY-MM-DD"
-        check_out:   checkOut,
+        payment_method: paymentMethod,
+        payment_option: paymentOption || (amount ? undefined : 'full'),
+        amount,
+        check_in: checkIn, // format "YYYY-MM-DD"
+        check_out: checkOut,
+        payment_details: paymentDetails,
       });
       return res.data;
     } catch (err) {
@@ -139,6 +143,7 @@ const bookingsSlice = createSlice({
 
     // Détail d'une réservation affichée
     current:          null,
+    receipt:          null,
 
     // Dates indisponibles par logement : { [propertyId]: [{check_in, check_out}] }
     availability:     {},
@@ -167,6 +172,7 @@ const bookingsSlice = createSlice({
     clearStatus(state) {
       state.error   = null;
       state.success = false;
+      state.receipt = null;
     },
 
     // Vide le détail courant
@@ -192,9 +198,24 @@ const bookingsSlice = createSlice({
       .addCase(createBooking.fulfilled, (state, action) => {
         state.loading.create = false;
         state.success        = true;
-        // Ajoute en tête de liste pour affichage immédiat
-        state.myBookings.unshift(action.payload);
+        const { booking, payment } = action.payload || {};
+        if (booking) {
+          state.myBookings.unshift(booking);
+          state.current = booking;
+          state.hostBookings.unshift({
+            ...booking,
+            payment,
+            net_earnings: payment?.amount || booking.amount_paid || booking.total_price,
+            client: booking.client || null,
+          });
+          const dates = state.availability[booking.property_id] || [];
+          state.availability[booking.property_id] = [...dates, {
+            check_in: booking.check_in, check_out: booking.check_out,
+          }];
+        }
+        state.receipt = payment || null;
       })
+
       .addCase(createBooking.rejected, (state, action) => {
         state.loading.create = false;
         state.error          = action.payload;

@@ -22,6 +22,8 @@ import HostVisitsView from './components/rental_property/HostVisitsView'
 import ClientVisitsView from './components/rental_property/ClientVisitsView'
 import MyRentalProperties from './components/rental_property/MyRentalProperties'
 import RegisterOwner from './pages/RegisterOwner'
+import MyBookings from './components/bookings/MyBookings'
+import HostBookings from './components/bookings/BookingHost'
 import './App.css'
 
 function App() {
@@ -76,6 +78,20 @@ function App() {
             <ProtectedRoute>
               <ClientVisitsView />
             </ProtectedRoute>
+          } />
+
+          {/* Espace Réservations Client */}
+          <Route path="/my-bookings" element={
+            <ProtectedRoute>
+              <MyBookings />
+            </ProtectedRoute>
+          } />
+
+          {/* Espace Réservations Hôte */}
+          <Route path="/host-bookings" element={
+            <RoleBasedRoute allowedRoles={['residence_owner', 'host']}>
+              <HostBookings />
+            </RoleBasedRoute>
           } />
 
           {/* Routes protégées Propriétaire de Résidence (residence_owner) */}

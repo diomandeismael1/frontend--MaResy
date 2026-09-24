@@ -153,6 +153,13 @@ export default function Navbar() {
                           🏢 Mes Résidences
                         </Link>
                         <Link
+                          to="/host-bookings"
+                          onClick={() => setIsDropdownOpen(false)}
+                          className="block px-4 py-2 text-sm text-slate-700 hover:bg-slate-50 font-medium transition-colors"
+                        >
+                          📋 Réservations reçues
+                        </Link>
+                        <Link
                           to="/addproperty"
                           onClick={() => setIsDropdownOpen(false)}
                           className="block px-4 py-2 text-sm text-rose-600 hover:bg-rose-50 font-semibold transition-colors"
@@ -191,14 +198,24 @@ export default function Navbar() {
 
                     {/* Liens client */}
                     {role === 'client' && (
-                      <Link
-                        to="/my-visits"
-                        onClick={() => setIsDropdownOpen(false)}
-                        className="block px-4 py-2 text-sm text-slate-700 hover:bg-slate-50 font-medium transition-colors"
-                      >
-                        🗓️ Mes Visites demandées
-                      </Link>
+                      <>
+                        <Link
+                          to="/my-bookings"
+                          onClick={() => setIsDropdownOpen(false)}
+                          className="block px-4 py-2 text-sm text-slate-700 hover:bg-slate-50 font-medium transition-colors"
+                        >
+                          🧳 Mes Réservations
+                        </Link>
+                        <Link
+                          to="/my-visits"
+                          onClick={() => setIsDropdownOpen(false)}
+                          className="block px-4 py-2 text-sm text-slate-700 hover:bg-slate-50 font-medium transition-colors"
+                        >
+                          🗓️ Mes Visites demandées
+                        </Link>
+                      </>
                     )}
+
 
                     <div className="my-1 border-t border-slate-100"></div>
 
@@ -267,6 +284,13 @@ export default function Navbar() {
                     🏢 Mes Résidences
                   </Link>
                   <Link
+                    to="/host-bookings"
+                    onClick={() => setIsMobileMenuOpen(false)}
+                    className="block px-3 py-2 rounded-xl text-base font-medium text-slate-700 hover:bg-slate-50"
+                  >
+                    📋 Réservations reçues
+                  </Link>
+                  <Link
                     to="/addproperty"
                     onClick={() => setIsMobileMenuOpen(false)}
                     className="block px-3 py-2 rounded-xl text-base font-semibold text-rose-600 bg-rose-50"
@@ -303,14 +327,24 @@ export default function Navbar() {
               )}
 
               {role === 'client' && (
-                <Link
-                  to="/my-visits"
-                  onClick={() => setIsMobileMenuOpen(false)}
-                  className="block px-3 py-2 rounded-xl text-base font-medium text-slate-700 hover:bg-slate-50"
-                >
-                  🗓️ Mes Visites
-                </Link>
+                <>
+                  <Link
+                    to="/my-bookings"
+                    onClick={() => setIsMobileMenuOpen(false)}
+                    className="block px-3 py-2 rounded-xl text-base font-medium text-slate-700 hover:bg-slate-50"
+                  >
+                    🧳 Mes Réservations
+                  </Link>
+                  <Link
+                    to="/my-visits"
+                    onClick={() => setIsMobileMenuOpen(false)}
+                    className="block px-3 py-2 rounded-xl text-base font-medium text-slate-700 hover:bg-slate-50"
+                  >
+                    🗓️ Mes Visites
+                  </Link>
+                </>
               )}
+
 
               <Link
                 to="/profile"
