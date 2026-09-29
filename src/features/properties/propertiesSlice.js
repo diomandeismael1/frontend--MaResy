@@ -8,12 +8,12 @@ import api from '../../services/api';
 export const fetchProperties = createAsyncThunk(
   'properties/fetchProperties',
 
-  async (_, { rejectWithValue }) => {
+  async (params = {}, { rejectWithValue }) => {
 
     try {
 
       const res =
-        await api.get('/properties');
+        await api.get('/properties', { params });
 
       return res.data;
 

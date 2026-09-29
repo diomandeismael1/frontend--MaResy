@@ -6,6 +6,8 @@ import ProtectedRoute, { RoleBasedRoute } from './components/ProtectedRoute'
 import {useEffect} from 'react'
 import Login from './pages/Login'
 import Register from './pages/Register'
+import ForgotPassword from './pages/ForgotPassword'
+import ResetPassword from './pages/ResetPassword'
 import DashBoard from './pages/DashBoard'
 import Home from './pages/Home'
 import Profile from './pages/Profile'
@@ -57,6 +59,8 @@ function App() {
           <Route path="/login" element={<Login />} />
           <Route path="/register" element={<Register />} />
           <Route path="/register/owner" element={<RegisterOwner />} />
+          <Route path="/forgot-password" element={<ForgotPassword />} />
+          <Route path="/reset-password" element={<ResetPassword />} />
           <Route path='/' element={<Home />} />
           <Route path='/properties/:id' element={<PropertyDetailPage />} />
           <Route path='/rentals/:id' element={<RentalDetailPage />} />

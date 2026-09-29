@@ -116,8 +116,12 @@ export default function PropertyCard({ property, onBook, isRental = false }) {
         {/* CONTENT */}
         <div className="p-5">
           <div className="flex items-center justify-between text-xs font-semibold text-slate-400 mb-1">
-            <span>📍 {property?.city || property?.locality || 'Abidjan'}</span>
-            {property?.num_rooms && <span>🛏 {property.num_rooms} ch.</span>}
+            <span className="truncate max-w-[170px]" title={property?.locality || property?.city || 'Abidjan'}>
+              📍 {property?.locality ? `${property.locality}` : (property?.city || 'Abidjan')}
+            </span>
+            {(property?.num_rooms || property?.bedrooms) && (
+              <span>🛏 {property?.num_rooms || property?.bedrooms} {rentalMode && property?.bedrooms ? 'ch.' : 'pièces'}</span>
+            )}
           </div>
 
           <h2 className="text-lg font-bold text-slate-800 line-clamp-1 group-hover:text-slate-900">
@@ -160,10 +164,9 @@ export default function PropertyCard({ property, onBook, isRental = false }) {
               shadow-md
               transition
               active:scale-95
-              ${
-                rentalMode
-                  ? 'bg-blue-600 hover:bg-blue-500 shadow-blue-200'
-                  : 'bg-rose-500 hover:bg-rose-600 shadow-rose-200'
+              ${rentalMode
+                ? 'bg-blue-600 hover:bg-blue-500 shadow-blue-200'
+                : 'bg-rose-500 hover:bg-rose-600 shadow-rose-200'
               }
             `}
           >

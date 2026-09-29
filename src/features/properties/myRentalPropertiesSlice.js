@@ -7,14 +7,14 @@ import api from '../../services/api';
  */
 export const fetchRentalProperties = createAsyncThunk(
   'myRentalProperties/fetchRentalProperties',
-  async (_, { rejectWithValue }) => {
+  async (params = {}, { rejectWithValue }) => {
     try {
-      const res = await api.get('/rentals');
+      const res = await api.get('/rentals', { params });
       return res.data;
     } catch (error) {
       return rejectWithValue(
         error.response?.data?.error ||
-          'Erreur lors de la récupération des logements en location'
+        'Erreur lors de la récupération des logements en location'
       );
     }
   }
@@ -33,7 +33,7 @@ export const fetchMyRentalProperties = createAsyncThunk(
     } catch (error) {
       return rejectWithValue(
         error.response?.data?.error ||
-          'Erreur lors de la récupération de vos logements en location'
+        'Erreur lors de la récupération de vos logements en location'
       );
     }
   }
@@ -52,7 +52,7 @@ export const createRentalProperty = createAsyncThunk(
     } catch (error) {
       return rejectWithValue(
         error.response?.data?.error ||
-          'Erreur lors de la création du logement'
+        'Erreur lors de la création du logement'
       );
     }
   }
@@ -71,7 +71,7 @@ export const updateRentalProperty = createAsyncThunk(
     } catch (error) {
       return rejectWithValue(
         error.response?.data?.error ||
-          'Erreur lors de la modification du logement'
+        'Erreur lors de la modification du logement'
       );
     }
   }
@@ -90,7 +90,7 @@ export const deleteRentalProperty = createAsyncThunk(
     } catch (error) {
       return rejectWithValue(
         error.response?.data?.error ||
-          'Erreur lors de la suppression du logement'
+        'Erreur lors de la suppression du logement'
       );
     }
   }
@@ -149,7 +149,7 @@ const initialFormData = {
   quarter: '',
   address: '',
   lat: null,
-  lng:null ,
+  lng: null,
   title: '',
   description: '',
 
@@ -159,10 +159,10 @@ const initialFormData = {
   amenities: [],
   photoFiles: [],
 
-  num_rooms: '',   
-  num_bedrooms: '',   
-  num_bathrooms: '',  
-  surface: '',        
+  num_rooms: '',
+  num_bedrooms: '',
+  num_bathrooms: '',
+  surface: '',
   furnished: false,
 };
 
@@ -319,7 +319,7 @@ const myRentalPropertiesSlice = createSlice({
       .addCase(activateProperty.fulfilled, (state, action) => {
         state.loading = false;
         state.done = true;
-        
+
         // Mettre à jour l'annonce dans la liste
         if (action.payload?.id) {
           const index = state.rentalProperties.findIndex(

@@ -84,9 +84,17 @@ export default function Login() {
 
           {/* PASSWORD */}
           <div>
-            <label className="block text-sm font-medium text-slate-700 mb-2">
-              Mot de passe
-            </label>
+            <div className="flex items-center justify-between mb-2">
+              <label className="block text-sm font-medium text-slate-700">
+                Mot de passe
+              </label>
+              <Link
+                to="/forgot-password"
+                className="text-xs font-semibold text-rose-500 hover:text-rose-600 hover:underline transition"
+              >
+                Mot de passe oublié ?
+              </Link>
+            </div>
             <input
               type="password"
               name="password"

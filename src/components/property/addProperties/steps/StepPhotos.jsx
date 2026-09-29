@@ -198,9 +198,7 @@ export default function StepPhotos() {
             <p className="text-slate-400 text-sm mt-4">
               PNG, JPG, WEBP • max 5MB • 8 photos maximum
             </p>
-
           </label>
-
         </div>
 
         {/* PREVIEW GRID */}
