@@ -7,6 +7,7 @@ import RentalPropertyCard from "./RentalPropertyCard";
 import { Link } from "react-router-dom";
 import EditRentalModal from "./EditRentalModal";
 import VersionHistoryModal from "../common/VersionHistoryModal";
+import ImageManagerModal from "../common/ImageManagerModal";
 
 export default function MyRentalProperties() {
   const dispatch = useDispatch();
@@ -18,6 +19,7 @@ export default function MyRentalProperties() {
 
   const [editingProperty, setEditingProperty] = useState(null);
   const [historyProperty, setHistoryProperty] = useState(null);
+  const [managingPhotosProperty, setManagingPhotosProperty] = useState(null);
 
   useEffect(() => {
     dispatch(fetchMyRentalProperties());
@@ -76,6 +78,17 @@ export default function MyRentalProperties() {
                     type="button"
                     onClick={(e) => {
                       e.stopPropagation();
+                      setManagingPhotosProperty(property);
+                    }}
+                    className="text-xs font-bold px-3 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-600 border border-indigo-200 transition flex items-center gap-1"
+                    title="Gérer et modifier les photos"
+                  >
+                    📸 Photos {property.images?.length > 0 && `(${property.images.length})`}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
                       setHistoryProperty(property);
                     }}
                     className="text-xs font-semibold px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 transition"
@@ -97,6 +110,16 @@ export default function MyRentalProperties() {
             </div>
           ))}
         </div>
+      )}
+
+      {managingPhotosProperty && (
+        <ImageManagerModal
+          isOpen={Boolean(managingPhotosProperty)}
+          onClose={() => setManagingPhotosProperty(null)}
+          property={managingPhotosProperty}
+          isRental={true}
+          onImagesUpdated={() => dispatch(fetchMyRentalProperties())}
+        />
       )}
 
       {editingProperty && (

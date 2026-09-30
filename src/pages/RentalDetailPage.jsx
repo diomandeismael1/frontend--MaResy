@@ -5,6 +5,7 @@ import { toggleFavorite } from '../features/favorites/favoriteSlice';
 import VisitRequestModal from '../components/rental_property/VisitRequestModal';
 import EditRentalModal from '../components/rental_property/EditRentalModal';
 import VersionHistoryModal from '../components/common/VersionHistoryModal';
+import ImageManagerModal from '../components/common/ImageManagerModal';
 
 // Mappage des icônes pour les aménagement/équipements de location
 const RENTAL_AMENITY_ICONS = {
@@ -39,6 +40,7 @@ export default function RentalDetailPage() {
   const [isVisitModalOpen, setIsVisitModalOpen] = useState(false);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [isHistoryModalOpen, setIsHistoryModalOpen] = useState(false);
+  const [isPhotosModalOpen, setIsPhotosModalOpen] = useState(false);
 
   // Auth & Permissions
   const { user } = useSelector((state) => state.auth);
@@ -153,12 +155,21 @@ export default function RentalDetailPage() {
 
         <div className="flex items-center gap-2">
           {isOwner && (
-            <button
-              onClick={() => setIsEditModalOpen(true)}
-              className="bg-blue-50 hover:bg-blue-100 text-blue-600 border border-blue-200 px-3.5 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5"
-            >
-              <span>✏️</span> Modifier
-            </button>
+            <>
+              <button
+                onClick={() => setIsPhotosModalOpen(true)}
+                className="bg-indigo-50 hover:bg-indigo-100 text-indigo-600 border border-indigo-200 px-3.5 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5"
+                title="Gérer les photos du logement"
+              >
+                <span>📸</span> Photos
+              </button>
+              <button
+                onClick={() => setIsEditModalOpen(true)}
+                className="bg-blue-50 hover:bg-blue-100 text-blue-600 border border-blue-200 px-3.5 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5"
+              >
+                <span>✏️</span> Modifier
+              </button>
+            </>
           )}
           <button
             onClick={() => dispatch(toggleFavorite({ ...rental, is_rental: true }))}
@@ -371,7 +382,8 @@ export default function RentalDetailPage() {
                 {/* ACTION SECONDAIRE */}
                 <button
                   type="button"
-                  onClick={() => alert(`Numéro du propriétaire : ${rental.owner_phone || '+225 07 00 00 00 00'}`)}
+                  onClick={() => {
+                    alert(`Numéro du propriétaire : ${user.phone || 'Contact Non renseigné'}`);}}
                   className="w-full bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold py-3 rounded-2xl text-xs transition"
                 >
                   📞 Appeler directement

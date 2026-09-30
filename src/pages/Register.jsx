@@ -90,7 +90,7 @@ export default function RegisterClient() {
         <div className="bg-white rounded-3xl border border-slate-100 shadow-xl p-6 sm:p-8">
           {(clientError || error) && (
             <div className="mb-6 p-4 rounded-2xl bg-rose-50 border border-rose-200 text-rose-700 text-sm flex items-center gap-3">
-              <span>⚠️</span>
+              
               <div className="font-medium">{clientError || error}</div>
             </div>
           )}

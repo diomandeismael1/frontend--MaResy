@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
-import { Map, Building, RotateCcw } from 'lucide-react';
+import { Map, Building, RotateCcw, ChevronLeft, ChevronRight } from 'lucide-react';
 
 // Cartes dédiées selon la catégorie
 import PropertiesMap from '../components/property/PropertiesMap';
@@ -13,12 +13,17 @@ import PropertyFilterBar from '../components/property/PropertyFilterBar';
 import { fetchProperties } from '../features/properties/propertiesSlice';
 import { fetchRentalProperties } from '../features/properties/myRentalPropertiesSlice';
 
+const ITEMS_PER_PAGE = 8; // Nombre d'éléments par page
+
 export default function Home() {
   const dispatch = useDispatch();
 
   // Switch de type ('residences' | 'rentals') et de vue ('list' | 'map')
   const [propertyType, setPropertyType] = useState('rentals');
   const [view, setView] = useState('list');
+
+  // État de la pagination
+  const [currentPage, setCurrentPage] = useState(1);
 
   // État des filtres : Recherche, Localité, Prix Min/Max, Pièces, Tri
   const initialFilters = {
@@ -50,6 +55,11 @@ export default function Home() {
       dispatch(fetchRentalProperties());
     }
   }, [dispatch, isResidences]);
+
+  // Réinitialiser la page à 1 à chaque modification de filtres
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [filters, propertyType]);
 
   // Helpers pour extraire le prix et les pièces selon le type de bien
   const getPropertyPrice = (p, isRentalMode) => {
@@ -135,7 +145,6 @@ export default function Home() {
             if (totalPieces < 5 && bedrooms < 5) return false;
           } else {
             const req = Number(targetRooms);
-            // Correspondance intelligente : total pièces (salon+chambres) OU nombre de chambres
             const matchesPieces = totalPieces === req || bedrooms === req;
             if (!matchesPieces) return false;
           }
@@ -167,13 +176,29 @@ export default function Home() {
       });
   }, [currentData, filters, isResidences]);
 
+  // Découpage des éléments pour la pagination actuelle
+  const totalPages = Math.ceil(filteredProperties.length / ITEMS_PER_PAGE);
+
+  const paginatedProperties = useMemo(() => {
+    const startIndex = (currentPage - 1) * ITEMS_PER_PAGE;
+    return filteredProperties.slice(startIndex, startIndex + ITEMS_PER_PAGE);
+  }, [filteredProperties, currentPage]);
+
   const handleResetFilters = () => {
     setFilters(initialFilters);
+    setCurrentPage(1);
   };
 
   const handleTypeChange = (type) => {
     setPropertyType(type);
     setFilters(initialFilters);
+    setCurrentPage(1);
+  };
+
+  const handlePageChange = (pageNumber) => {
+    setCurrentPage(pageNumber);
+    // Défiler légèrement vers le haut de la liste lors du changement de page
+    window.scrollTo({ top: 300, behavior: 'smooth' });
   };
 
   return (
@@ -229,7 +254,7 @@ export default function Home() {
         </div>
       </div>
 
-      {/* ── BARRE DE FILTRE COMPLÈTE (PRIX, LOCALITÉ, PIÈCES, RECHERCHE) ── */}
+      {/* ── BARRE DE FILTRE COMPLÈTE ── */}
       <PropertyFilterBar
         isRental={!isResidences}
         filters={filters}
@@ -288,15 +313,78 @@ export default function Home() {
               </button>
             </div>
           ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-              {filteredProperties.map((p) => (
-                <PropertyCard
-                  key={p.id}
-                  property={p}
-                  isRental={!isResidences}
-                />
-              ))}
-            </div>
+            <>
+              {/* Grille de logements paginée */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+                {paginatedProperties.map((p) => (
+                  <PropertyCard
+                    key={p.id}
+                    property={p}
+                    isRental={!isResidences}
+                  />
+                ))}
+              </div>
+
+              {/* ── BARRE DE PAGINATION ── */}
+              {totalPages > 1 && (
+                <div className="mt-10 flex flex-col sm:flex-row items-center justify-between gap-4 border-t border-slate-200 pt-6">
+                  {/* Info compteur */}
+                  <p className="text-sm text-slate-500">
+                    Affichage de{' '}
+                    <span className="font-semibold text-slate-700">
+                      {(currentPage - 1) * ITEMS_PER_PAGE + 1}
+                    </span>{' '}
+                    à{' '}
+                    <span className="font-semibold text-slate-700">
+                      {Math.min(currentPage * ITEMS_PER_PAGE, filteredProperties.length)}
+                    </span>{' '}
+                    sur{' '}
+                    <span className="font-semibold text-slate-700">
+                      {filteredProperties.length}
+                    </span>{' '}
+                    logements
+                  </p>
+
+                  {/* Boutons numérotés */}
+                  <div className="flex items-center gap-1.5">
+                    {/* Bouton Précédent */}
+                    <button
+                      onClick={() => handlePageChange(currentPage - 1)}
+                      disabled={currentPage === 1}
+                      className="p-2 rounded-xl border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed transition-all"
+                      aria-label="Page précédente"
+                    >
+                      <ChevronLeft className="w-5 h-5" />
+                    </button>
+
+                    {/* Liste des numéros de pages */}
+                    {Array.from({ length: totalPages }, (_, i) => i + 1).map((page) => (
+                      <button
+                        key={page}
+                        onClick={() => handlePageChange(page)}
+                        className={`w-10 h-10 rounded-xl text-sm font-semibold transition-all ${
+                          currentPage === page
+                            ? 'bg-slate-900 text-white shadow-md shadow-slate-200'
+                            : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50'
+                        }`}
+                      >
+                        {page}
+                      </button>
+                    ))}
+
+                    {/* Bouton Suivant */}
+                    <button
+                      onClick={() => handlePageChange(currentPage + 1)}
+                      disabled={currentPage === totalPages}
+                      className="p-2 rounded-xl border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed transition-all"
+                      aria-label="Page suivante"
+                    >
+                      <ChevronRight className="w-5 h-5" />
+                    </button>
+                  </div>
+                </div>
+              )}
+            </>
           )}
         </>
       )}

@@ -154,6 +154,15 @@ const myPropertiesSlice = createSlice({
     clearError(state) {
       state.error = null;
     },
+    updatePropertyImagesInState(state, action) {
+      const { propertyId, images } = action.payload;
+      const prop = state.properties.find(
+        (p) => p.id === propertyId || p.entity_id === propertyId
+      );
+      if (prop) {
+        prop.images = images;
+      }
+    },
   },
   extraReducers: (builder) => {
     builder
@@ -257,6 +266,7 @@ export const {
   setPhotoFiles,
   resetRegistration,
   clearError,
+  updatePropertyImagesInState,
 } = myPropertiesSlice.actions;
 
 export default myPropertiesSlice.reducer;

@@ -209,6 +209,15 @@ const myRentalPropertiesSlice = createSlice({
       state.error = null;
       state.done = false;
     },
+    updateRentalImagesInState(state, action) {
+      const { propertyId, images } = action.payload;
+      const prop = state.rentalProperties.find(
+        (p) => p.id === propertyId || p.entity_id === propertyId
+      );
+      if (prop) {
+        prop.images = images;
+      }
+    },
   },
   extraReducers: (builder) => {
     builder
@@ -347,6 +356,7 @@ export const {
   updateFormData,
   setPhotoFiles,
   resetRegistration,
+  updateRentalImagesInState,
 } = myRentalPropertiesSlice.actions;
 
 export default myRentalPropertiesSlice.reducer;

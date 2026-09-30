@@ -39,7 +39,7 @@ export default function RegisterClient() {
     );
 
     if (registerUser.fulfilled.match(res)) {
-      navigate('/');
+      navigate('/verify-email-sent', { state: { email: form.email } });
     }
   };
 

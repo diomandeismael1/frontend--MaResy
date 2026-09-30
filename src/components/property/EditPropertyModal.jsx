@@ -1,28 +1,50 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useDispatch } from 'react-redux';
 import { updateProperty } from '../../features/properties/myPropertiesSlice';
 import VersionHistoryModal from '../common/VersionHistoryModal';
+import ImageManagerModal from '../common/ImageManagerModal';
 
 export default function EditPropertyModal({ isOpen, onClose, property, onUpdated }) {
   const dispatch = useDispatch();
 
   const [formData, setFormData] = useState({
-    title: property?.title || '',
-    description: property?.description || '',
-    price_per_night: property?.price_per_night || '',
-    max_guests: property?.max_guests || 1,
-    num_rooms: property?.num_rooms || 1,
-    city: property?.city || '',
-    locality: property?.locality || '',
-    quarter: property?.quarter || '',
-    address: property?.address || '',
-    is_available: property?.is_available !== undefined ? Boolean(property.is_available) : true,
+    title: '',
+    description: '',
+    price_per_night: '',
+    max_guests: 1,
+    num_rooms: 1,
+    city: '',
+    locality: '',
+    quarter: '',
+    address: '',
+    is_available: true,
   });
 
   const [loading, setLoading] = useState(false);
   const [localError, setLocalError] = useState('');
   const [successMsg, setSuccessMsg] = useState('');
   const [showHistory, setShowHistory] = useState(false);
+  const [showPhotosManager, setShowPhotosManager] = useState(false);
+
+  // Mettre à jour l'état du formulaire à l'ouverture de la modale ou lors du changement de propriété
+  useEffect(() => {
+    if (property && isOpen) {
+      setFormData({
+        title: property?.title || '',
+        description: property?.description || '',
+        price_per_night: property?.price_per_night || '',
+        max_guests: property?.max_guests || 1,
+        num_rooms: property?.num_rooms || 1,
+        city: property?.city || '',
+        locality: property?.locality || '',
+        quarter: property?.quarter || '',
+        address: property?.address || '',
+        is_available: property?.is_available !== undefined ? Boolean(property.is_available) : true,
+      });
+      setLocalError('');
+      setSuccessMsg('');
+    }
+  }, [property, isOpen]);
 
   if (!isOpen || !property) return null;
 
@@ -44,9 +66,9 @@ export default function EditPropertyModal({ isOpen, onClose, property, onUpdated
       const payload = {
         title: formData.title,
         description: formData.description,
-        price_per_night: parseFloat(formData.price_per_night),
-        max_guests: parseInt(formData.max_guests, 10),
-        num_rooms: parseInt(formData.num_rooms, 10),
+        price_per_night: formData.price_per_night !== '' ? parseFloat(formData.price_per_night) : 0,
+        max_guests: parseInt(formData.max_guests, 10) || 1,
+        num_rooms: parseInt(formData.num_rooms, 10) || 1,
         city: formData.city,
         locality: formData.locality,
         quarter: formData.quarter,
@@ -93,6 +115,7 @@ export default function EditPropertyModal({ isOpen, onClose, property, onUpdated
               </div>
             </div>
             <button
+              type="button"
               onClick={onClose}
               className="w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white text-lg transition"
             >
@@ -116,7 +139,7 @@ export default function EditPropertyModal({ isOpen, onClose, property, onUpdated
           </div>
 
           {/* FORM */}
-          <form onSubmit={handleSubmit} className="p-6 overflow-y-auto space-y-4 flex-1">
+          <form id="edit-property-form" onSubmit={handleSubmit} className="p-6 overflow-y-auto space-y-4 flex-1">
             {localError && (
               <div className="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-medium">
                 ⚠️ {localError}
@@ -127,6 +150,28 @@ export default function EditPropertyModal({ isOpen, onClose, property, onUpdated
                 ✅ {successMsg}
               </div>
             )}
+
+            {/* GESTION DES PHOTOS */}
+            <div className="p-4 rounded-2xl bg-gradient-to-r from-pink-50 to-rose-50 border border-rose-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-xl bg-rose-500 text-white flex items-center justify-center text-lg shadow-sm shrink-0">
+                  📸
+                </div>
+                <div>
+                  <h4 className="text-sm font-bold text-slate-800">Photos de la résidence</h4>
+                  <p className="text-xs text-slate-500">
+                    {property.images?.length || 0} photo(s) active(s) • Modifier couverture, remplacer, ajouter
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowPhotosManager(true)}
+                className="self-start sm:self-auto px-4 py-2 rounded-xl bg-white hover:bg-rose-50 text-rose-600 border border-rose-200 text-xs font-bold shadow-sm transition active:scale-95 flex items-center gap-1.5"
+              >
+                <span>🖼️</span> Gérer les photos
+              </button>
+            </div>
 
             <div>
               <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
@@ -278,12 +323,12 @@ export default function EditPropertyModal({ isOpen, onClose, property, onUpdated
                 Annuler
               </button>
               <button
-                type="button"
+                type="submit"
+                form="edit-property-form"
                 disabled={loading}
-                onClick={handleSubmit}
                 className="px-6 py-2.5 rounded-xl bg-rose-500 hover:bg-rose-600 text-white font-semibold text-sm shadow-md shadow-rose-200 transition disabled:opacity-50"
               >
-                {loading ? 'Enregistrement...' : 'Enregistrer (V' + ((property.version || 1) + 1) + ')'}
+                {loading ? 'Enregistrement...' : `Enregistrer (V${(property.version || 1) + 1})`}
               </button>
             </div>
           </div>
@@ -295,6 +340,16 @@ export default function EditPropertyModal({ isOpen, onClose, property, onUpdated
         onClose={() => setShowHistory(false)}
         title={`Historique de : ${property.title}`}
         historyEndpoint={`/properties/${property.entity_id || property.id}/history`}
+      />
+
+      <ImageManagerModal
+        isOpen={showPhotosManager}
+        onClose={() => setShowPhotosManager(false)}
+        property={property}
+        isRental={false}
+        onImagesUpdated={(newImages) => {
+          if (onUpdated) onUpdated({ ...property, images: newImages });
+        }}
       />
     </>
   );

@@ -1,35 +1,61 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useDispatch } from 'react-redux';
 import { updateRentalProperty } from '../../features/properties/myRentalPropertiesSlice';
 import VersionHistoryModal from '../common/VersionHistoryModal';
+import ImageManagerModal from '../common/ImageManagerModal';
 
 export default function EditRentalModal({ isOpen, onClose, property, onUpdated }) {
   const dispatch = useDispatch();
 
-  const price = property?.financials?.monthly_rent ?? property?.monthly_rent ?? property?.price_per_month ?? '';
-  const depositVal = property?.financials?.deposit ?? property?.deposit ?? '';
-
   const [formData, setFormData] = useState({
-    title: property?.title || '',
-    description: property?.description || '',
-    price_per_month: price,
-    deposit: depositVal,
-    city: property?.city || '',
-    locality: property?.locality || '',
-    quarter: property?.quarter || '',
-    address: property?.address || '',
-    surface: property?.surface || property?.total_area || '',
-    num_rooms: property?.num_rooms || 1,
-    num_bedrooms: property?.num_bedrooms || property?.bedrooms || 1,
-    num_bathrooms: property?.num_bathrooms || property?.bathrooms || 1,
-    furnished: Boolean(property?.furnished),
-    is_available: property?.is_available !== undefined ? Boolean(property.is_available) : true,
+    title: '',
+    description: '',
+    price_per_month: '',
+    deposit: '',
+    city: '',
+    locality: '',
+    quarter: '',
+    address: '',
+    surface: '',
+    num_rooms: 1,
+    num_bedrooms: 1,
+    num_bathrooms: 1,
+    furnished: false,
+    is_available: true,
   });
 
   const [loading, setLoading] = useState(false);
   const [localError, setLocalError] = useState('');
   const [successMsg, setSuccessMsg] = useState('');
   const [showHistory, setShowHistory] = useState(false);
+  const [showPhotosManager, setShowPhotosManager] = useState(false);
+
+  // Mettre à jour l'état du formulaire dès que la propriété (property) change ou que la modale s'ouvre
+  useEffect(() => {
+    if (property && isOpen) {
+      const price = property?.financials?.monthly_rent ?? property?.monthly_rent ?? property?.price_per_month ?? '';
+      const depositVal = property?.financials?.deposit ?? property?.deposit ?? '';
+
+      setFormData({
+        title: property?.title || '',
+        description: property?.description || '',
+        price_per_month: price,
+        deposit: depositVal,
+        city: property?.city || '',
+        locality: property?.locality || '',
+        quarter: property?.quarter || '',
+        address: property?.address || '',
+        surface: property?.surface || property?.total_area || '',
+        num_rooms: property?.num_rooms || 1,
+        num_bedrooms: property?.num_bedrooms || property?.bedrooms || 1,
+        num_bathrooms: property?.num_bathrooms || property?.bathrooms || 1,
+        furnished: Boolean(property?.furnished),
+        is_available: property?.is_available !== undefined ? Boolean(property.is_available) : true,
+      });
+      setLocalError('');
+      setSuccessMsg('');
+    }
+  }, [property, isOpen]);
 
   if (!isOpen || !property) return null;
 
@@ -51,21 +77,22 @@ export default function EditRentalModal({ isOpen, onClose, property, onUpdated }
       const payload = {
         title: formData.title,
         description: formData.description,
-        price_per_month: parseFloat(formData.price_per_month),
-        deposit: formData.deposit ? parseFloat(formData.deposit) : 0,
+        price_per_month: formData.price_per_month !== '' ? parseFloat(formData.price_per_month) : 0,
+        deposit: formData.deposit !== '' ? parseFloat(formData.deposit) : 0,
         city: formData.city,
         locality: formData.locality,
         quarter: formData.quarter,
         address: formData.address,
-        surface: formData.surface ? parseFloat(formData.surface) : null,
-        num_rooms: parseInt(formData.num_rooms, 10),
-        num_bedrooms: parseInt(formData.num_bedrooms, 10),
-        num_bathrooms: parseInt(formData.num_bathrooms, 10),
+        surface: formData.surface !== '' ? parseFloat(formData.surface) : null,
+        num_rooms: parseInt(formData.num_rooms, 10) || 1,
+        num_bedrooms: parseInt(formData.num_bedrooms, 10) || 1,
+        num_bathrooms: parseInt(formData.num_bathrooms, 10) || 1,
         furnished: Boolean(formData.furnished),
         is_available: Boolean(formData.is_available),
       };
 
       const resultAction = await dispatch(updateRentalProperty({ id: property.id, data: payload }));
+      
       if (updateRentalProperty.fulfilled.match(resultAction)) {
         setSuccessMsg('Logement mensuel mis à jour (nouvelle version active) !');
         if (onUpdated) onUpdated(resultAction.payload);
@@ -104,6 +131,7 @@ export default function EditRentalModal({ isOpen, onClose, property, onUpdated }
               </div>
             </div>
             <button
+              type="button"
               onClick={onClose}
               className="w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white text-lg transition"
             >
@@ -127,7 +155,7 @@ export default function EditRentalModal({ isOpen, onClose, property, onUpdated }
           </div>
 
           {/* FORM */}
-          <form onSubmit={handleSubmit} className="p-6 overflow-y-auto space-y-4 flex-1">
+          <form id="edit-rental-form" onSubmit={handleSubmit} className="p-6 overflow-y-auto space-y-4 flex-1">
             {localError && (
               <div className="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-medium">
                 ⚠️ {localError}
@@ -138,6 +166,28 @@ export default function EditRentalModal({ isOpen, onClose, property, onUpdated }
                 ✅ {successMsg}
               </div>
             )}
+
+            {/* GESTION DES PHOTOS */}
+            <div className="p-4 rounded-2xl bg-gradient-to-r from-blue-50 to-indigo-50 border border-blue-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-xl bg-blue-600 text-white flex items-center justify-center text-lg shadow-sm shrink-0">
+                  📸
+                </div>
+                <div>
+                  <h4 className="text-sm font-bold text-slate-800">Photos de la location</h4>
+                  <p className="text-xs text-slate-500">
+                    {property.images?.length || 0} photo(s) active(s) • Modifier couverture, remplacer, ajouter
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowPhotosManager(true)}
+                className="self-start sm:self-auto px-4 py-2 rounded-xl bg-white hover:bg-blue-50 text-blue-600 border border-blue-200 text-xs font-bold shadow-sm transition active:scale-95 flex items-center gap-1.5"
+              >
+                <span>🖼️</span> Gérer les photos
+              </button>
+            </div>
 
             <div>
               <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
@@ -315,12 +365,12 @@ export default function EditRentalModal({ isOpen, onClose, property, onUpdated }
                 Annuler
               </button>
               <button
-                type="button"
+                type="submit"
+                form="edit-rental-form"
                 disabled={loading}
-                onClick={handleSubmit}
                 className="px-6 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold text-sm shadow-md shadow-blue-200 transition disabled:opacity-50"
               >
-                {loading ? 'Enregistrement...' : 'Enregistrer (V' + ((property.version || 1) + 1) + ')'}
+                {loading ? 'Enregistrement...' : `Enregistrer (V${(property.version || 1) + 1})`}
               </button>
             </div>
           </div>
@@ -332,6 +382,16 @@ export default function EditRentalModal({ isOpen, onClose, property, onUpdated }
         onClose={() => setShowHistory(false)}
         title={`Historique de : ${property.title}`}
         historyEndpoint={`/rentals/${property.entity_id || property.id}/history`}
+      />
+
+      <ImageManagerModal
+        isOpen={showPhotosManager}
+        onClose={() => setShowPhotosManager(false)}
+        property={property}
+        isRental={true}
+        onImagesUpdated={(newImages) => {
+          if (onUpdated) onUpdated({ ...property, images: newImages });
+        }}
       />
     </>
   );

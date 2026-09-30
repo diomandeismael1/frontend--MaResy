@@ -5,6 +5,7 @@ import PropertyCard from "./PropertyCard";
 import { Link } from "react-router-dom";
 import EditPropertyModal from "./EditPropertyModal";
 import VersionHistoryModal from "../common/VersionHistoryModal";
+import ImageManagerModal from "../common/ImageManagerModal";
 
 export default function MyProperties() {
   const dispatch = useDispatch();
@@ -16,6 +17,7 @@ export default function MyProperties() {
 
   const [editingProperty, setEditingProperty] = useState(null);
   const [historyProperty, setHistoryProperty] = useState(null);
+  const [managingPhotosProperty, setManagingPhotosProperty] = useState(null);
 
   useEffect(() => {
     dispatch(fetchMyProperties());
@@ -74,6 +76,17 @@ export default function MyProperties() {
                     type="button"
                     onClick={(e) => {
                       e.stopPropagation();
+                      setManagingPhotosProperty(property);
+                    }}
+                    className="text-xs font-bold px-3 py-1.5 rounded-xl bg-pink-50 hover:bg-pink-100 text-pink-600 border border-pink-200 transition flex items-center gap-1"
+                    title="Gérer et modifier les photos"
+                  >
+                    📸 Photos {property.images?.length > 0 && `(${property.images.length})`}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
                       setHistoryProperty(property);
                     }}
                     className="text-xs font-semibold px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 transition"
@@ -95,6 +108,16 @@ export default function MyProperties() {
             </div>
           ))}
         </div>
+      )}
+
+      {managingPhotosProperty && (
+        <ImageManagerModal
+          isOpen={Boolean(managingPhotosProperty)}
+          onClose={() => setManagingPhotosProperty(null)}
+          property={managingPhotosProperty}
+          isRental={false}
+          onImagesUpdated={() => dispatch(fetchMyProperties())}
+        />
       )}
 
       {editingProperty && (

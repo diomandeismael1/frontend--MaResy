@@ -24,6 +24,8 @@ import HostVisitsView from './components/rental_property/HostVisitsView'
 import ClientVisitsView from './components/rental_property/ClientVisitsView'
 import MyRentalProperties from './components/rental_property/MyRentalProperties'
 import RegisterOwner from './pages/RegisterOwner'
+import VerifyEmail from './pages/VerifyEmail'
+import VerificationPending from './pages/VerificationPending'
 import MyBookings from './components/bookings/MyBookings'
 import HostBookings from './components/bookings/BookingHost'
 import './App.css'
@@ -61,6 +63,8 @@ function App() {
           <Route path="/register/owner" element={<RegisterOwner />} />
           <Route path="/forgot-password" element={<ForgotPassword />} />
           <Route path="/reset-password" element={<ResetPassword />} />
+          <Route path="/verify-email" element={<VerifyEmail />} />
+          <Route path="/verify-email-sent" element={<VerificationPending />} />
           <Route path='/' element={<Home />} />
           <Route path='/properties/:id' element={<PropertyDetailPage />} />
           <Route path='/rentals/:id' element={<RentalDetailPage />} />

@@ -86,7 +86,7 @@ export default function RegisterOwner() {
 
     const res = await dispatch(registerUser(payload));
     if (registerUser.fulfilled.match(res)) {
-      navigate('/dashboard');
+      navigate('/verify-email-sent', { state: { email: payload.email } });
     }
   };
 

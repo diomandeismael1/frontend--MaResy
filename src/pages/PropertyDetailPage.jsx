@@ -6,6 +6,7 @@ import { toggleFavorite } from '../features/favorites/favoriteSlice';
 import BookingModal from '../components/bookings/BookingModal';
 import EditPropertyModal from '../components/property/EditPropertyModal';
 import VersionHistoryModal from '../components/common/VersionHistoryModal';
+import ImageManagerModal from '../components/common/ImageManagerModal';
 
 // Dictionnaire de secours pour associer des icônes aux amenities si le backend ne renvoie que du texte
 const AMENITY_ICONS = {
@@ -57,6 +58,7 @@ export default function PropertyDetailPage() {
 
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [isHistoryModalOpen, setIsHistoryModalOpen] = useState(false);
+  const [isPhotosModalOpen, setIsPhotosModalOpen] = useState(false);
 
   // Favoris Redux
   const favorites = useSelector((state) => state.favorites?.favorites || []);
@@ -177,12 +179,21 @@ export default function PropertyDetailPage() {
 
         <div className="flex items-center gap-2">
           {isOwner && (
-            <button
-              onClick={() => setIsEditModalOpen(true)}
-              className="bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 px-3.5 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5"
-            >
-              <span>✏️</span> Modifier
-            </button>
+            <>
+              <button
+                onClick={() => setIsPhotosModalOpen(true)}
+                className="bg-pink-50 hover:bg-pink-100 text-pink-600 border border-pink-200 px-3 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5"
+                title="Gérer les photos du logement"
+              >
+                <span>📸</span> Photos
+              </button>
+              <button
+                onClick={() => setIsEditModalOpen(true)}
+                className="bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 px-3 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5"
+              >
+                <span>✏️</span> Modifier
+              </button>
+            </>
           )}
           <button
             onClick={() => dispatch(toggleFavorite({ ...property, is_rental: false }))}
@@ -276,12 +287,20 @@ export default function PropertyDetailPage() {
                   {property.title}
                 </h1>
                 {isOwner && (
-                  <button
-                    onClick={() => setIsEditModalOpen(true)}
-                    className="self-start sm:self-auto bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 px-4 py-2 rounded-xl text-xs font-bold transition flex items-center gap-1.5 shadow-sm"
-                  >
-                    <span>✏️</span> Modifier ce logement
-                  </button>
+                  <div className="flex items-center gap-2">
+                    <button
+                      onClick={() => setIsPhotosModalOpen(true)}
+                      className="self-start sm:self-auto bg-pink-50 hover:bg-pink-100 text-pink-600 border border-pink-200 px-4 py-2 rounded-xl text-xs font-bold transition flex items-center gap-1.5 shadow-sm"
+                    >
+                      <span>📸</span> Gérer les photos
+                    </button>
+                    <button
+                      onClick={() => setIsEditModalOpen(true)}
+                      className="self-start sm:self-auto bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 px-4 py-2 rounded-xl text-xs font-bold transition flex items-center gap-1.5 shadow-sm"
+                    >
+                      <span>✏️</span> Modifier ce logement
+                    </button>
+                  </div>
                 )}
               </div>
             </div>
@@ -359,47 +378,8 @@ export default function PropertyDetailPage() {
               {/* SECTION RÉSERVATION OU CONTACT */}
               {!isRental ? (
                 <div className="space-y-4">
-                  <div className="grid grid-cols-2 gap-2 bg-slate-50 p-2 rounded-2xl border border-slate-200">
-                    <div>
-                      <label className="block text-[10px] font-bold text-slate-400 uppercase px-2">
-                        Arrivée
-                      </label>
-                      <input
-                        type="date"
-                        value={checkIn}
-                        onChange={(e) => setCheckIn(e.target.value)}
-                        className="w-full bg-transparent text-xs font-semibold text-slate-700 p-2 focus:outline-none"
-                      />
-                    </div>
-                    <div className="border-l border-slate-200 pl-2">
-                      <label className="block text-[10px] font-bold text-slate-400 uppercase px-2">
-                        Départ
-                      </label>
-                      <input
-                        type="date"
-                        value={checkOut}
-                        onChange={(e) => setCheckOut(e.target.value)}
-                        className="w-full bg-transparent text-xs font-semibold text-slate-700 p-2 focus:outline-none"
-                      />
-                    </div>
-                  </div>
 
-                  <div className="bg-slate-50 p-3 rounded-2xl border border-slate-200">
-                    <label className="block text-[10px] font-bold text-slate-400 uppercase mb-1">
-                      Voyageurs
-                    </label>
-                    <select
-                      value={guests}
-                      onChange={(e) => setGuests(Number(e.target.value))}
-                      className="w-full bg-transparent text-xs font-semibold text-slate-700 focus:outline-none"
-                    >
-                      {[...Array(property.max_guests || 4)].map((_, i) => (
-                        <option key={i + 1} value={i + 1}>
-                          {i + 1} voyageur{i > 0 ? 's' : ''}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
+                  
 
                   {nights > 0 && (
                     <div className="space-y-2 text-sm text-slate-600 border-t border-slate-100 pt-4">
@@ -453,6 +433,16 @@ export default function PropertyDetailPage() {
         onClose={() => setIsHistoryModalOpen(false)}
         title={`Historique de : ${property.title}`}
         historyEndpoint={`/properties/${property.entity_id || property.id}/history`}
+      />
+
+      <ImageManagerModal
+        isOpen={isPhotosModalOpen}
+        onClose={() => setIsPhotosModalOpen(false)}
+        property={property}
+        isRental={false}
+        onImagesUpdated={(updatedImages) => {
+          setProperty((prev) => ({ ...prev, images: updatedImages }));
+        }}
       />
     </div>
   );

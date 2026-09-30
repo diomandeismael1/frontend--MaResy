@@ -17,6 +17,8 @@ export default function Login() {
     email: '',
     password: '',
   });
+  const [resendMessage, setResendMessage] = useState('');
+  const [resending, setResending] = useState(false);
   // Redirection automatique si connecté
 
   useEffect(() => {
@@ -40,6 +42,15 @@ export default function Login() {
     e.preventDefault();
     await dispatch(loginUser(formData));
   }
+  async function resendVerification() {
+    setResending(true);
+    try {
+      const res = await import('../services/api').then(({ default: api }) => api.post('/auth/resend-verification', { email: formData.email }));
+      setResendMessage(res.data.message);
+    } catch {
+      setResendMessage('Impossible de renvoyer le message. Réessayez plus tard.');
+    } finally { setResending(false); }
+  }
   return (
     <div className="min-h-screen flex items-center justify-center bg-slate-100 px-4">
       <div className="bg-white shadow-xl rounded-3xl w-full max-w-md p-8">
@@ -59,6 +70,12 @@ export default function Login() {
             {error}
           </div>
         )}
+        {error?.toLowerCase().includes('confirmer') && <div className="mb-4 text-sm">
+          <button type="button" onClick={resendVerification} disabled={resending || !formData.email} className="font-semibold text-rose-600 underline disabled:opacity-50">
+            {resending ? 'Envoi…' : 'Renvoyer l’e-mail de confirmation'}
+          </button>
+          {resendMessage && <p className="mt-2 text-slate-600">{resendMessage}</p>}
+        </div>}
 
         {/* FORM */}
         <form

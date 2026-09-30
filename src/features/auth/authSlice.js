@@ -133,8 +133,8 @@ const authSlice = createSlice({
       })
       .addCase(registerUser.fulfilled, (state, action) => {
         state.loading = false;
-        state.user = action.payload.user;
-        state.isAuthenticated = true;
+        state.user = null;
+        state.isAuthenticated = false;
         state.isCheckingAuth = false;
       })
       .addCase(registerUser.rejected, (state, action) => {
@@ -183,8 +183,8 @@ const authSlice = createSlice({
 
       // REGISTER HOST
       .addCase('registerHost/submit/fulfilled', (state, action) => {
-        state.user = action.payload.user;
-        state.isAuthenticated = true;
+        state.user = null;
+        state.isAuthenticated = false;
         state.isCheckingAuth = false;
       });
   },
