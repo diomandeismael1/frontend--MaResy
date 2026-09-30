@@ -12,6 +12,7 @@ import DashBoard from './pages/DashBoard'
 import Home from './pages/Home'
 import Profile from './pages/Profile'
 import NavBar from './components/NavBar'
+import Footer from './components/layout/Footer'
 import MyProperties from './components/property/MyProperties'
 import AddProperty from './components/property/AddProperty'
 import AddMonthlyProperty from './components/rental_property/AddMonthlyProperty'
@@ -144,6 +145,7 @@ function App() {
           } />
 
         </Routes>
+        <Footer />
     </BrowserRouter>
     </>
   )

@@ -55,9 +55,17 @@ export default function Navbar() {
               Accueil
             </Link>
 
-            <Link to="/rentals" className="text-slate-600 hover:text-rose-500 font-medium transition-colors">
-              Locations
-            </Link>
+            {isAuthenticated && (
+              
+              <>
+                <Link to="/my-bookings" className="text-slate-600 hover:text-rose-500 font-medium transition-colors">
+                Mes Réservations
+              </Link>
+              <Link to="/my-visits" className="text-slate-600 hover:text-rose-500 font-medium transition-colors">
+                Mes Visites
+              </Link>
+              </>
+            )}
 
             {/* Espace Propriétaire / Dashboard */}
             {isAuthenticated && isOwner && (
@@ -254,13 +262,6 @@ export default function Navbar() {
             className="block px-3 py-2 rounded-xl text-base font-medium text-slate-700 hover:bg-slate-50"
           >
             Accueil
-          </Link>
-          <Link
-            to="/rentals"
-            onClick={() => setIsMobileMenuOpen(false)}
-            className="block px-3 py-2 rounded-xl text-base font-medium text-slate-700 hover:bg-slate-50"
-          >
-            Locations
           </Link>
 
           {isAuthenticated ? (
