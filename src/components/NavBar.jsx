@@ -24,11 +24,19 @@ export default function Navbar() {
     switch (r) {
       case 'client':
         return 'Client';
+      case 'agency':
+        return 'Agence Immobilière';
+      case 'real_estate_company':
+        return 'Société Immobilière';
+      case 'individual_host':
+        return 'Hôte Particulier';
       case 'residence_owner':
       case 'host':
         return 'Hôte Résidence';
       case 'rental_owner':
         return 'Bailleur';
+      case 'seller':
+        return 'Vendeur / Agence';
       case 'admin':
         return 'Admin';
       default:
@@ -36,9 +44,12 @@ export default function Navbar() {
     }
   };
 
-  const isOwner = role === 'residence_owner' || role === 'rental_owner' || role === 'host' || role === 'admin';
+  const isAgencyOrCompany = role === 'agency' || role === 'real_estate_company' || role === 'seller';
+  const isIndividualHost = role === 'individual_host';
   const isResidenceOwner = role === 'residence_owner' || role === 'host';
   const isRentalOwner = role === 'rental_owner';
+  const isAnyHost = isAgencyOrCompany || isIndividualHost || isResidenceOwner || isRentalOwner;
+  const isOwner = isAnyHost || role === 'admin';
 
   return (
     <nav className="bg-white/90 backdrop-blur-md border-b border-slate-100 sticky top-0 z-1000">
@@ -56,14 +67,13 @@ export default function Navbar() {
             </Link>
 
             {isAuthenticated && (
-              
               <>
                 <Link to="/my-bookings" className="text-slate-600 hover:text-rose-500 font-medium transition-colors">
-                Mes Réservations
-              </Link>
-              <Link to="/my-visits" className="text-slate-600 hover:text-rose-500 font-medium transition-colors">
-                Mes Visites
-              </Link>
+                  Mes Réservations
+                </Link>
+                <Link to="/my-visits" className="text-slate-600 hover:text-rose-500 font-medium transition-colors">
+                  Mes Visites
+                </Link>
               </>
             )}
 
@@ -75,23 +85,13 @@ export default function Navbar() {
             )}
 
             {/* BOUTON D'AJOUT CONDITIONNEL SELON LE RÔLE */}
-            {isAuthenticated && isResidenceOwner && (
+            {isAuthenticated && isAnyHost && (
               <Link
                 to="/addproperty"
-                className="inline-flex items-center gap-1.5 bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 font-semibold text-xs px-3.5 py-2 rounded-xl transition"
+                className="inline-flex items-center gap-2 bg-gradient-to-r from-rose-500 to-rose-600 hover:from-rose-600 hover:to-rose-700 text-white font-bold text-xs px-4 py-2.5 rounded-2xl shadow-md shadow-rose-200 transition-all hover:scale-[1.02] active:scale-95"
               >
-                <span><Building /></span>
-                <span>Ajouter une résidence</span>
-              </Link>
-            )}
-
-            {isAuthenticated && isRentalOwner && (
-              <Link
-                to="/add-monthly-property"
-                className="inline-flex items-center gap-1.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-600 border border-indigo-200 font-semibold text-xs px-3.5 py-2 rounded-xl transition"
-              >
-                <span><House /></span>
-                <span>Ajouter un logement</span>
+                <Plus className="w-4 h-4" />
+                <span>Publier une annonce</span>
               </Link>
             )}
 
@@ -175,6 +175,28 @@ export default function Navbar() {
                           className="flex items-center gap-2 px-4 py-2 text-sm text-rose-600 hover:bg-rose-50 font-semibold transition-colors"
                         >
                           <Plus /> Ajouter une résidence
+                        </Link>
+                      </>
+                    )}
+
+                    {/* Liens spécifiques Agence, Société Immobilière ou Hôte Particulier */}
+                    {(isAgencyOrCompany || isIndividualHost) && (
+                      <>
+                        <Link
+                          to="/myprops"
+                          onClick={() => setIsDropdownOpen(false)}
+                          className="flex items-center gap-2 px-4 py-2 text-sm text-slate-700 hover:bg-slate-50 font-medium transition-colors"
+                        >
+                          <Building className="w-4 h-4 text-slate-500" />
+                          <span>Mes Annonces</span>
+                        </Link>
+                        <Link
+                          to="/addproperty"
+                          onClick={() => setIsDropdownOpen(false)}
+                          className="flex items-center gap-2 px-4 py-2 text-sm text-rose-600 hover:bg-rose-50 font-semibold transition-colors"
+                        >
+                          <Plus className="w-4 h-4" />
+                          <span>Publier une annonce</span>
                         </Link>
                       </>
                     )}

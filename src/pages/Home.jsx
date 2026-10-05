@@ -11,14 +11,13 @@ import PropertyTypeTabs from '../components/property/PropertyTypeTabs';
 import PropertyFilterBar from '../components/property/PropertyFilterBar';
 
 import { fetchProperties } from '../features/properties/propertiesSlice';
-import { fetchRentalProperties } from '../features/properties/myRentalPropertiesSlice';
 
 const ITEMS_PER_PAGE = 8; // Nombre d'éléments par page
 
 export default function Home() {
   const dispatch = useDispatch();
 
-  // Switch de type ('rentals' | 'residences' | 'sale_house' | 'sale_land') et vue ('list' | 'map')
+  // Switch de type ('rentals' | 'residences' | 'sale_house' | 'sale_land' | 'rent_land') et vue ('list' | 'map')
   const [propertyType, setPropertyType] = useState('rentals');
   const [view, setView] = useState('list');
 
@@ -40,56 +39,65 @@ export default function Home() {
   };
   const [filters, setFilters] = useState(initialFilters);
 
-  // Slices Redux
-  const propertiesState = useSelector((s) => s.properties);
-  const rentalsState = useSelector((s) => s.myRentalProperties || s.rentals);
+  // Slice Redux unique centralisé pour toutes les annonces
+  const propertiesState = useSelector((state) => state.properties);
+  const { properties: currentData = [], loading, error } = propertiesState || {};
 
   const isRentals = propertyType === 'rentals';
   const isResidences = propertyType === 'residences';
   const isSaleHouse = propertyType === 'sale_house';
   const isSaleLand = propertyType === 'sale_land';
+  const isRentLand = propertyType === 'rent_land';
+  const isLand = isSaleLand || isRentLand;
 
-  // Sélection de la source de données et états selon le type
-  const currentData = isRentals
-    ? rentalsState?.rentalProperties || rentalsState?.properties || []
-    : propertiesState?.properties || [];
-
-  const loading = isRentals ? rentalsState?.loading : propertiesState?.loading;
-  const error = isRentals ? rentalsState?.error : propertiesState?.error;
-
-  // Chargement optimisé des données lors du changement de type
-  useEffect(() => {
-    if (isRentals) {
-      dispatch(fetchRentalProperties());
-    } else {
-      // Ne charge que la catégorie active pour une performance maximale
-      dispatch(fetchProperties({ listing_type: propertyType }));
+  // Mapping des catégories UI vers la valeur enum attendue par le backend
+  const getListingTypeParam = (type) => {
+    switch (type) {
+      case 'rentals':
+        return 'rental';
+      case 'residences':
+        return 'residence';
+      case 'rent_land':
+        return 'rent_land';
+      case 'sale_house':
+        return 'sale_house';
+      case 'sale_land':
+        return 'sale_land';
+      default:
+        return type;
     }
-  }, [dispatch, propertyType, isRentals]);
+  };
+
+  // Chargement des données à chaque changement de type
+  useEffect(() => {
+    const listingType = getListingTypeParam(propertyType);
+    dispatch(fetchProperties({ listing_type: listingType }));
+  }, [dispatch, propertyType]);
 
   // Réinitialiser la page à 1 à chaque modification de filtres ou de catégorie
   useEffect(() => {
     setCurrentPage(1);
   }, [filters, propertyType]);
 
-  // Helper pour extraire le prix effectif selon le type
+  // Extraire le prix effectif selon le type
   const getPropertyPrice = (p, currentType) => {
-    if (currentType === 'rentals') {
+    if (currentType === 'rentals' || currentType === 'rent_land') {
       return Number(
         p?.financials?.monthly_rent ??
           p?.monthly_rent ??
           p?.price_per_month ??
+          p?.price ??
           0
       );
     }
     if (currentType === 'sale_house' || currentType === 'sale_land') {
-      return Number(p?.price ?? p?.price_per_night ?? 0);
+      return Number(p?.price ?? 0);
     }
-    // residences
+    // residences (courte durée)
     return Number(p?.price_per_night ?? p?.price ?? 0);
   };
 
-  // Helper pour extraire le nombre de pièces
+  // Extraire le nombre de pièces
   const getPropertyRooms = (p, currentType) => {
     if (currentType === 'rentals') {
       if (p?.num_rooms) return Number(p.num_rooms);
@@ -97,10 +105,10 @@ export default function Home() {
       const livingRooms = Number(p?.living_rooms || 1);
       return bedrooms > 0 ? bedrooms + (livingRooms > 0 ? livingRooms : 0) : 1;
     }
-    return Number(p?.num_rooms || p?.bedrooms || 1);
+    return Number(p?.rooms || p?.num_rooms || p?.bedrooms || 1);
   };
 
-  // Filtrage mémoïsé haute performance
+  // Filtrage mémoïsé
   const filteredProperties = useMemo(() => {
     if (!currentData || !Array.isArray(currentData)) return [];
 
@@ -135,25 +143,17 @@ export default function Home() {
 
         // 3. Filtre par Prix (Min et Max)
         const price = getPropertyPrice(p, propertyType);
-        if (
-          filters.minPrice !== '' &&
-          filters.minPrice !== null &&
-          filters.minPrice !== undefined
-        ) {
+        if (filters.minPrice !== '' && filters.minPrice !== null && filters.minPrice !== undefined) {
           const min = Number(filters.minPrice);
           if (!isNaN(min) && price < min) return false;
         }
-        if (
-          filters.maxPrice !== '' &&
-          filters.maxPrice !== null &&
-          filters.maxPrice !== undefined
-        ) {
+        if (filters.maxPrice !== '' && filters.maxPrice !== null && filters.maxPrice !== undefined) {
           const max = Number(filters.maxPrice);
           if (!isNaN(max) && price > max) return false;
         }
 
-        // 4. Filtre par Superficie (Terrains & Ventes de Maison)
-        if (isSaleLand || isSaleHouse) {
+        // 4. Filtre par Superficie (Terrains & Maisons)
+        if (isLand || isSaleHouse) {
           const surface = Number(p.surface_area || 0);
           if (filters.minSurface && !isNaN(Number(filters.minSurface))) {
             if (surface < Number(filters.minSurface)) return false;
@@ -164,7 +164,7 @@ export default function Home() {
         }
 
         // 5. Filtre par Nombre de pièces (ignoré pour les terrains)
-        if (!isSaleLand && filters.rooms && filters.rooms !== 'all') {
+        if (!isLand && filters.rooms && filters.rooms !== 'all') {
           const targetRooms = filters.rooms;
           const totalPieces = getPropertyRooms(p, propertyType);
           const bedrooms = Number(p?.bedrooms || p?.num_rooms || 0);
@@ -179,7 +179,7 @@ export default function Home() {
         }
 
         // 6. Filtres spécifiques Terrains (Titre Foncier & Viabilisation)
-        if (isSaleLand) {
+        if (isLand) {
           if (filters.titleDeedType && filters.titleDeedType !== 'all') {
             const deedMatch = (p.title_deed_type || '')
               .toLowerCase()
@@ -198,31 +198,29 @@ export default function Home() {
       .sort((a, b) => {
         switch (filters.sortBy) {
           case 'price_asc':
-            return (
-              getPropertyPrice(a, propertyType) -
-              getPropertyPrice(b, propertyType)
-            );
+            return getPropertyPrice(a, propertyType) - getPropertyPrice(b, propertyType);
           case 'price_desc':
-            return (
-              getPropertyPrice(b, propertyType) -
-              getPropertyPrice(a, propertyType)
-            );
+            return getPropertyPrice(b, propertyType) - getPropertyPrice(a, propertyType);
           case 'surface_desc':
-            return (Number(b.surface_area || 0) - Number(a.surface_area || 0));
+            return Number(b.surface_area || 0) - Number(a.surface_area || 0);
           case 'rooms_desc':
-            return (
-              getPropertyRooms(b, propertyType) -
-              getPropertyRooms(a, propertyType)
-            );
+            return getPropertyRooms(b, propertyType) - getPropertyRooms(a, propertyType);
           case 'recent':
           default:
             return new Date(b.created_at || 0) - new Date(a.created_at || 0);
         }
       });
-  }, [currentData, filters, propertyType, isSaleLand, isSaleHouse]);
+  }, [currentData, filters, propertyType, isLand, isSaleHouse]);
 
-  // Pagination
-  const totalPages = Math.ceil(filteredProperties.length / ITEMS_PER_PAGE);
+  // Calcul du nombre de pages
+  const totalPages = Math.max(1, Math.ceil(filteredProperties.length / ITEMS_PER_PAGE));
+
+  // Ajustement de la page si les filtres réduisent le nombre de résultats
+  useEffect(() => {
+    if (currentPage > totalPages) {
+      setCurrentPage(totalPages);
+    }
+  }, [currentPage, totalPages]);
 
   const paginatedProperties = useMemo(() => {
     const startIndex = (currentPage - 1) * ITEMS_PER_PAGE;
@@ -245,20 +243,26 @@ export default function Home() {
     window.scrollTo({ top: 300, behavior: 'smooth' });
   };
 
-  // Titre et description selon la catégorie
+  // En-têtes adaptatifs selon le type sélectionné
   const headerInfo = useMemo(() => {
     switch (propertyType) {
       case 'sale_land':
         return {
           title: 'Terrains & Parcelles à Vendre',
-          singular: 'terrain',
-          plural: 'terrains',
+          singular: 'terrain à vendre',
+          plural: 'terrains à vendre',
+        };
+      case 'rent_land':
+        return {
+          title: 'Terrains en Location',
+          singular: 'terrain en location',
+          plural: 'terrains en location',
         };
       case 'sale_house':
         return {
           title: 'Maisons & Villas à Vendre',
-          singular: 'maison',
-          plural: 'maisons',
+          singular: 'maison à vendre',
+          plural: 'maisons à vendre',
         };
       case 'residences':
         return {
@@ -278,7 +282,7 @@ export default function Home() {
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-      {/* ── BARRE D'ONGLETS COMPLÈTE (4 TYPES) ── */}
+      {/* ── BARRE D'ONGLETS COMPLÈTE ── */}
       <PropertyTypeTabs
         activeType={propertyType}
         onChange={handleTypeChange}

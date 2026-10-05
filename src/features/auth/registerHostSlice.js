@@ -52,15 +52,17 @@ const registerHostSlice = createSlice({
     // Données collectées étape par étape
     step: 1,          // étape courante (1 à 5)
     formData: {
-      // Étape 1 — Infos personnelles
+      // Étape 1 — Type d'entité & Infos personnelles / légales
+      account_type: 'individual',
       first_name: '', last_name: '', email: '', password: '', phone: '',
+      company_name: '', rccm_number: '', id_fiscale: '', company_address: '', company_phone: '',
+      manager_full_name: '', manager_email: '', manager_phone: '', manager_id_card_number: '',
       // Étape 2 — Localisation
-      country: '', city: '', address: '',locality:'',quarter:'' ,lat: null, lng: null,
+      country: '', city: '', address: '', locality: '', quarter: '', lat: null, lng: null,
       // Étape 3 — Détails logement
-      title: '', description: '', price_per_night: '', max_guests: '', num_rooms: '',amenities:  [],
+      title: '', description: '', price_per_night: '', max_guests: '', num_rooms: '', amenities: [],
       // Étape 4 — Photos (stockées localement avant upload)
       photoFiles: [],
-      
     },
     // Résultat après soumission
     createdUser:     null,
@@ -97,7 +99,14 @@ const registerHostSlice = createSlice({
     // Réinitialiser tout (utile si l'utilisateur abandonne)
     resetRegistration(state) {
       state.step             = 1;
-      state.formData         = { first_name:'', last_name:'', email:'', password:'', phone:'', country:'', city:'', address:'',locality:'',quarter:'', lat: null, lng: null, title:'', description:'', price_per_night:'', max_guests:'', num_rooms:'', photoFiles:[], amenities:  [], };
+      state.formData         = {
+        account_type: 'individual',
+        first_name:'', last_name:'', email:'', password:'', phone:'',
+        company_name: '', rccm_number: '', id_fiscale: '', company_address: '', company_phone: '',
+        manager_full_name: '', manager_email: '', manager_phone: '', manager_id_card_number: '',
+        country:'', city:'', address:'', locality:'', quarter:'', lat: null, lng: null,
+        title:'', description:'', price_per_night:'', max_guests:'', num_rooms:'', photoFiles:[], amenities: [],
+      };
       state.createdUser      = null;
       state.createdProperty  = null;
       state.token            = null;

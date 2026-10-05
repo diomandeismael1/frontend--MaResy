@@ -1,7 +1,7 @@
 // src/components/property/RentalPropertiesMap.jsx
 import { useEffect, useState } from 'react';
 import { MapContainer, TileLayer, Marker, Popup, useMap } from 'react-leaflet';
-import {House} from 'lucide-react';
+import { House } from 'lucide-react';
 import { useDispatch, useSelector } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
 import L from 'leaflet';
@@ -20,12 +20,12 @@ L.Icon.Default.mergeOptions({
   shadowUrl:     markerShadow,
 });
 
-// ── Icône personnalisée rouge ─────────────────────────────────
+// ── Icône personnalisée bleue ─────────────────────────────────
 const customIcon = L.divIcon({
   className: '',
   html: `
     <div style="
-      background: #53aff5;
+      background: #3b82f6;
       color: white;
       border-radius: 50% 50% 50% 0;
       transform: rotate(-45deg);
@@ -70,22 +70,47 @@ const activeIcon = L.divIcon({
   popupAnchor:[0, -48],
 });
 
+// Helper pour extraire des coordonnées [lat, lng] valides
+function parseCoords(p) {
+  if (!p) return null;
+  const rawLat = p.latitude ?? p.lat ?? p.location?.lat;
+  const rawLng = p.longitude ?? p.lng ?? p.location?.lng;
+  if (rawLat == null || rawLng == null) return null;
+  const lat = parseFloat(rawLat);
+  const lng = parseFloat(rawLng);
+  if (isNaN(lat) || isNaN(lng) || (lat === 0 && lng === 0)) return null;
+  return [lat, lng];
+}
+
+// ── Force le redimensionnement de la carte ─────────────────────
+function MapResizer() {
+  const map = useMap();
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      map.invalidateSize();
+    }, 150);
+    return () => clearTimeout(timer);
+  }, [map]);
+  return null;
+}
+
 // ── Recentre la carte automatiquement ─────────────────────────
 function FitBounds({ properties }) {
   const map = useMap();
 
   useEffect(() => {
-    const valid = properties.filter(p => p.latitude && p.longitude);
+    const valid = properties
+      .map((p) => parseCoords(p))
+      .filter((coords) => coords !== null);
+
     if (valid.length === 0) return;
 
     if (valid.length === 1) {
-      map.setView([valid[0].latitude, valid[0].longitude], 13);
+      map.setView(valid[0], 13);
       return;
     }
 
-    const bounds = L.latLngBounds(
-      valid.map(p => [p.latitude, p.longitude])
-    );
+    const bounds = L.latLngBounds(valid);
     map.fitBounds(bounds, { padding: [50, 50] });
   }, [properties, map]);
   return null;
@@ -96,25 +121,22 @@ export default function RentalPropertiesMap({ height = '500px', properties: prop
   const dispatch = useDispatch();
   const navigate = useNavigate();
 
-  // lecture de "properties" au lieu de "items"
-  const { properties: reduxProperties, loading } = useSelector((s) => s.properties);
+  // Lecture depuis le bon sous-état Redux myRentalProperties ou properties
+  const { rentalProperties: reduxProperties = [], loading = false } = useSelector(
+    (s) => s.myRentalProperties || s.properties || {}
+  );
   const [activeId, setActiveId] = useState(null);
 
-  // Si des properties sont passées par le composant parent (ex: résultats filtrés dans Home), on les utilise.
-  // Sinon, on prend celles du store Redux.
   const allProperties = propsProperties || reduxProperties || [];
 
   useEffect(() => {
-    // Ne relance le fetch que si aucune donnée n'est passée via les props
     if (!propsProperties) {
       dispatch(fetchRentalProperties(filters));
     }
   }, [dispatch, propsProperties]);
 
   // Extraction des logements ayant des coordonnées GPS valides
-  const mapped = allProperties.filter(
-    (p) => p && p.latitude !== null && p.longitude !== null && !isNaN(p.latitude) && !isNaN(p.longitude)
-  );
+  const mapped = allProperties.filter((p) => parseCoords(p) !== null);
 
   return (
     <div
@@ -156,32 +178,35 @@ export default function RentalPropertiesMap({ height = '500px', properties: prop
           url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
         />
 
-        {/* Adjust boundary center */}
+        <MapResizer />
         <FitBounds properties={mapped} />
 
         {/* ── Marqueurs ── */}
-        {mapped.map((property) => (
-          <Marker
-            key={property.id}
-            position={[Number(property.latitude), Number(property.longitude)]}
-            icon={activeId === property.id ? activeIcon : customIcon}
-            eventHandlers={{
-              click: () => setActiveId(property.id),
-            }}
-          >
-            {/* ── Popup de détail ── */}
-            <Popup
-              minWidth={260}
-              maxWidth={300}
-              onClose={() => setActiveId(null)}
+        {mapped.map((property) => {
+          const coords = parseCoords(property);
+          return (
+            <Marker
+              key={property.id}
+              position={coords}
+              icon={activeId === property.id ? activeIcon : customIcon}
+              eventHandlers={{
+                click: () => setActiveId(property.id),
+              }}
             >
-              <PropertyPopup
-                property={property}
-                onViewDetail={() => navigate(`/rentals/${property.id}`)}
-              />
-            </Popup>
-          </Marker>
-        ))}
+              {/* ── Popup de détail ── */}
+              <Popup
+                minWidth={260}
+                maxWidth={300}
+                onClose={() => setActiveId(null)}
+              >
+                <PropertyPopup
+                  property={property}
+                  onViewDetail={() => navigate(`/rentals/${property.id}`)}
+                />
+              </Popup>
+            </Marker>
+          );
+        })}
       </MapContainer>
 
       {/* ── Message si aucune position GPS valide ── */}
@@ -191,8 +216,8 @@ export default function RentalPropertiesMap({ height = '500px', properties: prop
           flex items-center justify-center
           pointer-events-none
         ">
-          <div className="bg-white/90 backdrop-blur-sm rounded-2xl shadow p-4 text-center text-sm text-slate-600 border border-slate-200">
-            ⚠️ Aucun logement avec des coordonnées GPS valide
+          <div className="bg-white/90 backdrop-blur-sm rounded-2xl shadow p-4 text-center text-sm text-slate-600 border border-slate-200 pointer-events-auto">
+            ⚠️ Aucun logement avec des coordonnées GPS valides sur cette sélection
           </div>
         </div>
       )}
@@ -203,7 +228,44 @@ export default function RentalPropertiesMap({ height = '500px', properties: prop
 // ── Popup de détail d'un logement ─────────────────────────────
 
 function PropertyPopup({ property, onViewDetail }) {
-  const primaryImg = property.images?.find((i) => i.is_primary) || property.images?.[0];
+  const images = property.images || property.photos || [];
+  const primaryImg =
+    (Array.isArray(images) && images.find((i) => typeof i === 'object' && i?.is_primary)) ||
+    (Array.isArray(images) && images[0]) ||
+    null;
+
+  const rawUrl =
+    typeof primaryImg === 'string'
+      ? primaryImg
+      : primaryImg?.url || primaryImg?.image_url || primaryImg?.path || null;
+
+  const imageUrl = rawUrl
+    ? rawUrl.startsWith('http://') ||
+      rawUrl.startsWith('https://') ||
+      rawUrl.startsWith('blob:')
+      ? rawUrl
+      : `http://localhost:5000${rawUrl.startsWith('/') ? '' : '/'}${rawUrl}`
+    : null;
+
+  const priceValue =
+    property.financials?.monthly_rent ??
+    property.monthly_rent ??
+    property.price_per_month ??
+    property.price;
+
+  const formattedPrice =
+    priceValue != null && priceValue !== '' && !isNaN(Number(priceValue))
+      ? Number(priceValue).toLocaleString('fr-FR')
+      : 'N/C';
+
+  const totalArea = property.total_area || property.surface_area || property.land_surface_area;
+  const bedrooms = Number(property.bedrooms || property.num_bedrooms || 0);
+  const livingRooms = Number(property.living_rooms || 0);
+  const totalRooms = property.num_rooms || (bedrooms > 0 ? bedrooms + livingRooms : 1);
+
+  const locationText = [property.locality || property.quarter, property.city, property.country]
+    .filter(Boolean)
+    .join(', ') || 'Abidjan';
 
   return (
     <div style={{ fontFamily: 'inherit', minWidth: '240px' }}>
@@ -215,19 +277,19 @@ function PropertyPopup({ property, onViewDetail }) {
         marginBottom: '10px',
         background: '#f1f5f9',
       }}>
-        {primaryImg ? (
+        {imageUrl ? (
           <img
-            src={primaryImg.url.startsWith('http') ? primaryImg.url : `http://localhost:5000${primaryImg.url}`}
-            alt={property.title}
+            src={imageUrl}
+            alt={property.title || 'Logement'}
             style={{ width: '100%', height: '100%', objectFit: 'cover' }}
           />
         ) : (
           <div style={{
             width: '100%', height: '100%',
             display: 'flex', alignItems: 'center', justifyContent: 'center',
-            fontSize: '40px', color: '#cbd5e1',
+            color: '#94a3b8',
           }}>
-            <House />
+            <House size={32} />
           </div>
         )}
       </div>
@@ -239,25 +301,25 @@ function PropertyPopup({ property, onViewDetail }) {
           color: '#1e293b', margin: '0 0 4px',
           whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis',
         }}>
-          {property.title}
+          {property.title || 'Logement sans titre'}
         </p>
 
         <p style={{ fontSize: '12px', color: '#64748b', margin: '0 0 6px' }}>
-          📍 {property.city +', ' +property.locality}
-          {property.country ? `, ${property.country}` : ''}
+          📍 {locationText}
         </p>
 
         {/* Badges */}
         <div style={{ display: 'flex', gap: '6px', marginBottom: '10px', flexWrap: 'wrap' }}>
           <span style={badgeStyle('#fef2f2', '#dc2626')}>
-            💰 {property.financials.monthly_rent}FR/mois
-
+            💰 {formattedPrice} FCFA/mois
           </span>
-          <span style={badgeStyle('#f0fdf4', '#16a34a')}>
-            {property.total_area>0? `${property.total_area}M²`:''} 
-          </span>
+          {totalArea && (
+            <span style={badgeStyle('#f0fdf4', '#16a34a')}>
+              📐 {Number(totalArea).toLocaleString('fr-FR')} m²
+            </span>
+          )}
           <span style={badgeStyle('#eff6ff', '#2563eb')}>
-            {property.bedrooms+property.living_rooms>1 ? `${property.bedrooms+property.living_rooms} Pièces`: "1 Pièce"} 
+            🛏 {totalRooms} {totalRooms > 1 ? 'Pièces' : 'Pièce'}
           </span>
         </div>
 
@@ -265,10 +327,10 @@ function PropertyPopup({ property, onViewDetail }) {
         <div style={{
           display: 'flex', alignItems: 'center', gap: '5px',
           marginBottom: '10px', fontSize: '12px',
-          color: property.is_available ? '#16a34a' : '#dc2626',
+          color: property.is_available !== false ? '#16a34a' : '#dc2626',
         }}>
-          <span>{property.is_available ? '✅' : '❌'}</span>
-          <span>{property.is_available ? 'Disponible' : 'Indisponible'}</span>
+          <span>{property.is_available !== false ? '✅' : '❌'}</span>
+          <span>{property.is_available !== false ? 'Disponible' : 'Indisponible'}</span>
         </div>
 
         {/* Bouton voir le détail */}
@@ -281,7 +343,7 @@ function PropertyPopup({ property, onViewDetail }) {
             fontSize: '13px', fontWeight: 600,
             cursor: 'pointer', transition: 'background 0.15s',
           }}
-          onMouseEnter={(e) => (e.target.style.background = '#6ab9d4')}
+          onMouseEnter={(e) => (e.target.style.background = '#1e7f9e')}
           onMouseLeave={(e) => (e.target.style.background = '#2499bf')}
         >
           Voir le logement →
@@ -300,4 +362,4 @@ function badgeStyle(bg, color) {
     fontSize: '11px',
     fontWeight: 500,
   };
-}
+}

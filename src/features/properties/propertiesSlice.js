@@ -66,4 +66,4 @@ const propertySlice = createSlice({
 });
 
 export const { setSelectedListingType, clearPropertiesError } = propertySlice.actions;
-export default propertySlice.reducer;
+export default propertySlice.reducer;

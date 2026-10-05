@@ -15,6 +15,7 @@ import NavBar from './components/NavBar'
 import Footer from './components/layout/Footer'
 import MyProperties from './components/property/MyProperties'
 import AddProperty from './components/property/AddProperty'
+import HostRegisterPropertyWizard from './components/property/HostRegisterPropertyWizard'
 import AddMonthlyProperty from './components/rental_property/AddMonthlyProperty'
 import { fetchMe, logout } from './features/auth/authSlice'
 import { FetchFavorites } from './features/favorites/favoriteSlice'
@@ -116,14 +117,20 @@ function App() {
               <MyProperties />
             </RoleBasedRoute>
           } />
+          {/* Routes de création unifiée d'annonces */}
           <Route path='/addproperty' element={
-            <RoleBasedRoute allowedRoles={['residence_owner', 'host']}>
-              <AddProperty/>
+            <RoleBasedRoute allowedRoles={['residence_owner', 'rental_owner', 'agency', 'real_estate_company', 'seller', 'host', 'individual_host']}>
+              <HostRegisterPropertyWizard />
             </RoleBasedRoute>
           } />
           <Route path='/properties/new' element={
-            <RoleBasedRoute allowedRoles={['residence_owner', 'host']}>
-              <AddProperty/>
+            <RoleBasedRoute allowedRoles={['residence_owner', 'rental_owner', 'agency', 'real_estate_company', 'seller', 'host', 'individual_host']}>
+              <HostRegisterPropertyWizard />
+            </RoleBasedRoute>
+          } />
+          <Route path='/host/register-property' element={
+            <RoleBasedRoute allowedRoles={['residence_owner', 'rental_owner', 'agency', 'real_estate_company', 'seller', 'host', 'individual_host']}>
+              <HostRegisterPropertyWizard />
             </RoleBasedRoute>
           } />
 

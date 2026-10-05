@@ -18,7 +18,6 @@ const BookingModal = ({ property, onClose }) => {
   const { loading, error, success, availability, receipt, current } = useSelector(
     (state) => state.bookings
   );
-
   const propertyId = property?.id;
   const pricePerNight = Number(property?.price_per_night || property?.price || 0);
 

@@ -95,19 +95,58 @@ export const uploadPropertyImages = createAsyncThunk(
   }
 );
 
-const initialFormData = {
-  country: '',
-  city: '',
+export const initialPropertyFormData = {
+  // Classification
+  listing_type: 'residence', // 'residence', 'rental', 'sale_house', 'sale_land', 'rent_land'
+
+  // Informations générales & Localisation
+  title: '',
+  description: '',
+  country: "Côte d'Ivoire",
+  city: 'Abidjan',
   locality: '',
   quarter: '',
   address: '',
-  lat: null,
-  title: '',
-  description: '',
+  lat: 5.3599,
+  lng: -4.0083,
+
+  // Tarification
+  price: '',
   price_per_night: '',
-  max_guests: '',
-  num_rooms: '',
-  amenities: [], // Contient les objets ou IDs des commodités
+  monthly_rent: '',
+  rent_period: 'monthly', // 'monthly' ou 'yearly'
+
+  // Spécifique Location Longue Durée (rental)
+  caution_months: 2,
+  advance_months: 2,
+  agency_fee: '',
+  agency_fees: '',
+
+  // Spécifique Maison / Villa & Résidence
+  surface_area: '',
+  land_surface_area: '',
+  num_rooms: 3,
+  rooms: 3,
+  bedrooms: 2,
+  bathrooms: 2,
+  has_garage: false,
+  year_built: '',
+  max_guests: 2,
+  property_condition: 'Neuf', // 'Neuf', 'En construction', 'Seconde main'
+  staggered_payment: false,
+
+  // Spécifique Terrains & Titres fonciers (sale_land, rent_land, sale_house)
+  title_deed_type: 'ACD', // 'ACD', 'Titre Foncier', 'Arrêté Concession Définitive', 'Extrait Topographique', 'Attestation Villageoise'
+  is_serviced: false,
+  serviced_water: false,
+  serviced_electricity: false,
+  serviced_access_road: false,
+  topography: 'Plat', // 'Plat', 'En pente', 'Bas-fond'
+  land_usage: 'Commercial', // 'Agricole', 'Commercial', 'Industriel', 'Événementiel', 'Parking'
+  lease_duration: 'Bail commercial', // 'Bail commercial', 'Bail emphytéotique', 'Courte durée'
+
+  // Équipements & Photos
+  amenities: [],
   photoFiles: [],
 };
 
@@ -118,7 +157,7 @@ const myPropertiesSlice = createSlice({
     properties: [],
     loading: false,
     error: null,
-    formData: initialFormData,
+    formData: initialPropertyFormData,
     createdProperty: null,
     submitting: false,
     uploading: false,
@@ -127,7 +166,7 @@ const myPropertiesSlice = createSlice({
   },
   reducers: {
     nextStep(state) {
-      if (state.step < 4) state.step += 1;
+      if (state.step < 5) state.step += 1;
     },
     prevStep(state) {
       if (state.step > 1) state.step -= 1;
@@ -143,7 +182,7 @@ const myPropertiesSlice = createSlice({
     },
     resetRegistration(state) {
       state.step = 1;
-      state.formData = initialFormData;
+      state.formData = initialPropertyFormData;
       state.createdProperty = null;
       state.submitting = false;
       state.uploading = false;

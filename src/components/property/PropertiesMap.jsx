@@ -69,22 +69,47 @@ const activeIcon = L.divIcon({
   popupAnchor:[0, -48],
 });
 
+// Helper pour extraire des coordonnées [lat, lng] valides
+function parseCoords(p) {
+  if (!p) return null;
+  const rawLat = p.latitude ?? p.lat ?? p.location?.lat;
+  const rawLng = p.longitude ?? p.lng ?? p.location?.lng;
+  if (rawLat == null || rawLng == null) return null;
+  const lat = parseFloat(rawLat);
+  const lng = parseFloat(rawLng);
+  if (isNaN(lat) || isNaN(lng) || (lat === 0 && lng === 0)) return null;
+  return [lat, lng];
+}
+
+// ── Force le redimensionnement de la carte ─────────────────────
+function MapResizer() {
+  const map = useMap();
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      map.invalidateSize();
+    }, 150);
+    return () => clearTimeout(timer);
+  }, [map]);
+  return null;
+}
+
 // ── Recentre la carte automatiquement ─────────────────────────
 function FitBounds({ properties }) {
   const map = useMap();
 
   useEffect(() => {
-    const valid = properties.filter(p => p.latitude && p.longitude);
+    const valid = properties
+      .map((p) => parseCoords(p))
+      .filter((coords) => coords !== null);
+
     if (valid.length === 0) return;
 
     if (valid.length === 1) {
-      map.setView([valid[0].latitude, valid[0].longitude], 13);
+      map.setView(valid[0], 13);
       return;
     }
 
-    const bounds = L.latLngBounds(
-      valid.map(p => [p.latitude, p.longitude])
-    );
+    const bounds = L.latLngBounds(valid);
     map.fitBounds(bounds, { padding: [50, 50] });
   }, [properties, map]);
   return null;
@@ -95,25 +120,19 @@ export default function PropertiesMap({ height = '500px', properties: propsPrope
   const dispatch = useDispatch();
   const navigate = useNavigate();
 
-  // lecture de "properties" au lieu de "items"
-  const { properties: reduxProperties, loading } = useSelector((s) => s.properties);
+  const { properties: reduxProperties = [], loading = false } = useSelector((s) => s.properties || {});
   const [activeId, setActiveId] = useState(null);
 
-  // Si des properties sont passées par le composant parent (ex: résultats filtrés dans Home), on les utilise.
-  // Sinon, on prend celles du store Redux.
   const allProperties = propsProperties || reduxProperties || [];
 
   useEffect(() => {
-    // Ne relance le fetch que si aucune donnée n'est passée via les props
     if (!propsProperties) {
       dispatch(fetchProperties(filters));
     }
   }, [dispatch, propsProperties]);
 
   // Extraction des logements ayant des coordonnées GPS valides
-  const mapped = allProperties.filter(
-    (p) => p && p.latitude !== null && p.longitude !== null && !isNaN(p.latitude) && !isNaN(p.longitude)
-  );
+  const mapped = allProperties.filter((p) => parseCoords(p) !== null);
 
   return (
     <div
@@ -155,32 +174,38 @@ export default function PropertiesMap({ height = '500px', properties: propsPrope
           url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
         />
 
-        {/* Adjust boundary center */}
+        <MapResizer />
         <FitBounds properties={mapped} />
 
         {/* ── Marqueurs ── */}
-        {mapped.map((property) => (
-          <Marker
-            key={property.id}
-            position={[Number(property.latitude), Number(property.longitude)]}
-            icon={activeId === property.id ? activeIcon : customIcon}
-            eventHandlers={{
-              click: () => setActiveId(property.id),
-            }}
-          >
-            {/* ── Popup de détail ── */}
-            <Popup
-              minWidth={260}
-              maxWidth={300}
-              onClose={() => setActiveId(null)}
+        {mapped.map((property) => {
+          const coords = parseCoords(property);
+          return (
+            <Marker
+              key={property.id}
+              position={coords}
+              icon={activeId === property.id ? activeIcon : customIcon}
+              eventHandlers={{
+                click: () => setActiveId(property.id),
+              }}
             >
-              <PropertyPopup
-                property={property}
-                onViewDetail={() => navigate(`/properties/${property.id}`)}
-              />
-            </Popup>
-          </Marker>
-        ))}
+              {/* ── Popup de détail ── */}
+              <Popup
+                minWidth={260}
+                maxWidth={300}
+                onClose={() => setActiveId(null)}
+              >
+                <PropertyPopup
+                  property={property}
+                  onViewDetail={() => {
+                    const isRental = property.listing_type === 'rental' || property.is_rental;
+                    navigate(isRental ? `/rentals/${property.id}` : `/properties/${property.id}`);
+                  }}
+                />
+              </Popup>
+            </Marker>
+          );
+        })}
       </MapContainer>
 
       {/* ── Message si aucune position GPS valide ── */}
@@ -190,8 +215,8 @@ export default function PropertiesMap({ height = '500px', properties: propsPrope
           flex items-center justify-center
           pointer-events-none
         ">
-          <div className="bg-white/90 backdrop-blur-sm rounded-2xl shadow p-4 text-center text-sm text-slate-600 border border-slate-200">
-            ⚠️ Aucun logement avec des coordonnées GPS valide
+          <div className="bg-white/90 backdrop-blur-sm rounded-2xl shadow p-4 text-center text-sm text-slate-600 border border-slate-200 pointer-events-auto">
+            ⚠️ Aucun logement avec des coordonnées GPS valides sur cette sélection
           </div>
         </div>
       )}
@@ -201,14 +226,57 @@ export default function PropertiesMap({ height = '500px', properties: propsPrope
 
 // ── Popup de détail d'un logement ─────────────────────────────
 function PropertyPopup({ property, onViewDetail }) {
-  const primaryImg = property.images?.find((i) => i.is_primary) || property.images?.[0];
-  const isLand = property.listing_type === 'sale_land';
-  const isSaleHouse = property.listing_type === 'sale_house';
-  const isSale = isLand || isSaleHouse;
+  const images = property.images || property.photos || [];
+  const primaryImg =
+    (Array.isArray(images) && images.find((i) => typeof i === 'object' && i?.is_primary)) ||
+    (Array.isArray(images) && images[0]) ||
+    null;
 
-  const priceValue = property.price ?? property.price_per_night;
-  const formattedPrice = priceValue ? Number(priceValue).toLocaleString('fr-FR') : 'N/C';
-  const unitLabel = isSale ? 'FCFA' : 'FCFA / nuit';
+  const rawUrl =
+    typeof primaryImg === 'string'
+      ? primaryImg
+      : primaryImg?.url || primaryImg?.image_url || primaryImg?.path || null;
+
+  const imageUrl = rawUrl
+    ? rawUrl.startsWith('http://') ||
+      rawUrl.startsWith('https://') ||
+      rawUrl.startsWith('blob:')
+      ? rawUrl
+      : `http://localhost:5000${rawUrl.startsWith('/') ? '' : '/'}${rawUrl}`
+    : null;
+
+  const rawType = property.listing_type || property.type;
+  const isLand = rawType === 'sale_land' || rawType === 'rent_land';
+  const isSaleHouse = rawType === 'sale_house';
+  const isRentalMode = rawType === 'rental' || rawType === 'rent_land' || property.is_rental;
+
+  const priceValue =
+    property.financials?.monthly_rent ??
+    property.monthly_rent ??
+    property.price_per_month ??
+    property.price ??
+    property.price_per_night;
+
+  const formattedPrice =
+    priceValue != null && priceValue !== '' && !isNaN(Number(priceValue))
+      ? Number(priceValue).toLocaleString('fr-FR')
+      : 'N/C';
+
+  let unitLabel = 'FCFA';
+  if (isRentalMode || rawType === 'rental') {
+    unitLabel = 'FCFA / mois';
+  } else if (rawType === 'residence' || property.price_per_night != null) {
+    unitLabel = 'FCFA / nuit';
+  } else if (rawType === 'rent_land') {
+    unitLabel = property.rent_period === 'yearly' ? 'FCFA / an' : 'FCFA / mois';
+  }
+
+  const locationText = [property.locality || property.quarter, property.city]
+    .filter(Boolean)
+    .join(', ') || 'Abidjan';
+
+  const roomsCount = property.num_rooms || property.rooms || property.bedrooms;
+  const surfaceArea = property.surface_area || property.land_surface_area || property.total_area;
 
   return (
     <div style={{ fontFamily: 'inherit', minWidth: '240px' }}>
@@ -220,10 +288,10 @@ function PropertyPopup({ property, onViewDetail }) {
         marginBottom: '10px',
         background: '#f1f5f9',
       }}>
-        {primaryImg ? (
+        {imageUrl ? (
           <img
-            src={primaryImg.url.startsWith('http') ? primaryImg.url : `http://localhost:5000${primaryImg.url}`}
-            alt={property.title}
+            src={imageUrl}
+            alt={property.title || 'Annonce'}
             style={{ width: '100%', height: '100%', objectFit: 'cover' }}
           />
         ) : (
@@ -244,12 +312,11 @@ function PropertyPopup({ property, onViewDetail }) {
           color: '#1e293b', margin: '0 0 4px',
           whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis',
         }}>
-          {property.title}
+          {property.title || 'Logement sans titre'}
         </p>
 
         <p style={{ fontSize: '12px', color: '#64748b', margin: '0 0 6px' }}>
-          📍 {property.city}
-          {property.locality ? ` • ${property.locality}` : ''}
+          📍 {locationText}
         </p>
 
         {/* Badges dynamiques selon le type */}
@@ -260,9 +327,9 @@ function PropertyPopup({ property, onViewDetail }) {
 
           {isLand ? (
             <>
-              {property.surface_area && (
+              {surfaceArea && (
                 <span style={badgeStyle('#f8fafc', '#475569')}>
-                  📐 {property.surface_area} m²
+                  📐 {Number(surfaceArea).toLocaleString('fr-FR')} m²
                 </span>
               )}
               {property.title_deed_type && (
@@ -273,17 +340,17 @@ function PropertyPopup({ property, onViewDetail }) {
             </>
           ) : (
             <>
-              {(property.num_rooms || property.bedrooms) && (
+              {roomsCount && (
                 <span style={badgeStyle('#eff6ff', '#2563eb')}>
-                  🛏 {property.num_rooms || property.bedrooms} ch.
+                  🛏 {roomsCount} {isRentalMode ? 'ch.' : 'pièces'}
                 </span>
               )}
-              {property.surface_area && (
+              {surfaceArea && (
                 <span style={badgeStyle('#f8fafc', '#475569')}>
-                  📐 {property.surface_area} m²
+                  📐 {Number(surfaceArea).toLocaleString('fr-FR')} m²
                 </span>
               )}
-              {!isSale && property.max_guests && (
+              {property.max_guests && (
                 <span style={badgeStyle('#f0fdf4', '#16a34a')}>
                   👥 {property.max_guests} pers.
                 </span>
@@ -296,10 +363,10 @@ function PropertyPopup({ property, onViewDetail }) {
         <div style={{
           display: 'flex', alignItems: 'center', gap: '5px',
           marginBottom: '10px', fontSize: '12px',
-          color: property.is_available ? '#16a34a' : '#dc2626',
+          color: property.is_available !== false ? '#16a34a' : '#dc2626',
         }}>
-          <span>{property.is_available ? '✅' : '❌'}</span>
-          <span>{property.is_available ? 'Disponible' : 'Indisponible'}</span>
+          <span>{property.is_available !== false ? '✅' : '❌'}</span>
+          <span>{property.is_available !== false ? 'Disponible' : 'Indisponible'}</span>
         </div>
 
         {/* Bouton voir le détail */}
@@ -323,7 +390,6 @@ function PropertyPopup({ property, onViewDetail }) {
   );
 }
 
-
 function badgeStyle(bg, color) {
   return {
     background: bg,
@@ -333,4 +399,4 @@ function badgeStyle(bg, color) {
     fontSize: '11px',
     fontWeight: 500,
   };
-}
+}

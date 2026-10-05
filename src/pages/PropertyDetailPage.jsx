@@ -2,11 +2,12 @@ import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
 import { toggleFavorite } from '../features/favorites/favoriteSlice';
-//import BookingModal from '../components/property/BookingModal';
 import BookingModal from '../components/bookings/BookingModal';
 import EditPropertyModal from '../components/property/EditPropertyModal';
 import VersionHistoryModal from '../components/common/VersionHistoryModal';
 import ImageManagerModal from '../components/common/ImageManagerModal';
+import VisitRequestModal from '../components/rental_property/VisitRequestModal';
+import { Camera, Calendar } from 'lucide-react';
 
 // Dictionnaire de secours pour associer des icônes aux amenities si le backend ne renvoie que du texte
 const AMENITY_ICONS = {
@@ -45,6 +46,12 @@ export default function PropertyDetailPage() {
   const [checkOut, setCheckOut] = useState('');
   const [guests, setGuests] = useState(1);
 
+  // Modals
+  const [isVisitModalOpen, setIsVisitModalOpen] = useState(false);
+  const [isEditModalOpen, setIsEditModalOpen] = useState(false);
+  const [isHistoryModalOpen, setIsHistoryModalOpen] = useState(false);
+  const [isPhotosModalOpen, setIsPhotosModalOpen] = useState(false);
+
   // Auth & Permissions
   const { user } = useSelector((state) => state.auth);
   const isOwner = Boolean(
@@ -55,10 +62,6 @@ export default function PropertyDetailPage() {
       user.role === 'residence_owner' ||
       user.role === 'host')
   );
-
-  const [isEditModalOpen, setIsEditModalOpen] = useState(false);
-  const [isHistoryModalOpen, setIsHistoryModalOpen] = useState(false);
-  const [isPhotosModalOpen, setIsPhotosModalOpen] = useState(false);
 
   // Favoris Redux
   const favorites = useSelector((state) => state.favorites?.favorites || []);
@@ -114,7 +117,7 @@ export default function PropertyDetailPage() {
 
   // Détection de la catégorie
   const listingType = property.listing_type || (property.price_per_month ? 'rental' : 'residence');
-  const isLand = listingType === 'sale_land';
+  const isLand = listingType === 'sale_land' || listingType === 'rent_land';
   const isSaleHouse = listingType === 'sale_house';
   const isSale = isLand || isSaleHouse;
   const isRental = listingType === 'rental' || Boolean(property.price_per_month);
@@ -125,7 +128,6 @@ export default function PropertyDetailPage() {
     : (isRental ? (property.price_per_month ?? property.monthly_rent ?? 0) : (property.price_per_night ?? 0));
 
   const priceUnitLabel = isSale ? "Prix d'achat" : (isRental ? '/ mois' : '/ nuit');
-
 
   // Traitement et formatage des images
   const images = property.images && property.images.length > 0
@@ -197,7 +199,7 @@ export default function PropertyDetailPage() {
                 className="bg-pink-50 hover:bg-pink-100 text-pink-600 border border-pink-200 px-3 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5"
                 title="Gérer les photos du logement"
               >
-                <span>📸</span> Photos
+                <span><Camera size={14} /></span> Photos
               </button>
               <button
                 onClick={() => setIsEditModalOpen(true)}
@@ -282,15 +284,6 @@ export default function PropertyDetailPage() {
                 </div>
 
                 <div className="flex items-center gap-2">
-                  <span className="text-xs font-black px-2.5 py-1 rounded-xl bg-slate-900 text-white shadow-sm">
-                    Version {property.version || 1}
-                  </span>
-                  <button
-                    onClick={() => setIsHistoryModalOpen(true)}
-                    className="text-xs text-slate-500 hover:text-slate-800 underline font-semibold"
-                  >
-                    Historique
-                  </button>
                 </div>
               </div>
 
@@ -304,7 +297,7 @@ export default function PropertyDetailPage() {
                       onClick={() => setIsPhotosModalOpen(true)}
                       className="self-start sm:self-auto bg-pink-50 hover:bg-pink-100 text-pink-600 border border-pink-200 px-4 py-2 rounded-xl text-xs font-bold transition flex items-center gap-1.5 shadow-sm"
                     >
-                      <span>📸</span> Gérer les photos
+                      <span><Camera size={14} /></span> Gérer les photos
                     </button>
                     <button
                       onClick={() => setIsEditModalOpen(true)}
@@ -411,7 +404,7 @@ export default function PropertyDetailPage() {
             )}
           </div>
 
-          {/* COLONNE DROITE : CARD TARIF / RÉSERVATION / CONTACT */}
+          {/* COLONNE DROITE : CARD TARIF / RÉSERVATION / VISITE */}
           <div className="lg:col-span-1">
             <div className="sticky top-24 bg-white rounded-3xl p-6 shadow-xl border border-slate-100 space-y-6">
               <div className="flex items-baseline justify-between border-b border-slate-100 pb-4">
@@ -436,26 +429,40 @@ export default function PropertyDetailPage() {
                 </span>
               </div>
 
-              {/* SECTION ACTION / ACHAT / CONTACT / RÉSERVATION */}
+              {/* SECTION ACTION : BOUTON DE VISITE OU RÉSERVATION */}
               {isSale ? (
                 <div className="space-y-4">
                   <p className="text-slate-500 text-sm leading-relaxed">
                     {isLand
-                      ? "Ce terrain est disponible à l'achat direct. Contactez le propriétaire pour organiser une visite sur le site ou consulter les documents juridiques."
-                      : "Cette propriété est disponible à l'achat. Contactez le propriétaire ou l'agent pour planifier une visite ou faire une proposition d'acquisition."}
+                      ? "Ce terrain est disponible à l'achat direct. Vous pouvez enregistrer une date et heure pour planifier une visite du site."
+                      : "Cette propriété est disponible à l'acquisition. Enregistrez une date et heure souhaitées pour visiter la maison."}
                   </p>
                   <button
-                    onClick={() => alert(`Demande de contact initiée pour ce bien (${property.title}) !`)}
-                    className={`w-full font-bold py-3.5 rounded-2xl text-white shadow-lg transition active:scale-95 ${
+                    type="button"
+                    onClick={() => setIsVisitModalOpen(true)}
+                    className={`w-full font-extrabold py-3.5 rounded-2xl text-white shadow-lg transition active:scale-95 flex items-center justify-center gap-2 ${
                       isLand
                         ? 'bg-amber-600 hover:bg-amber-700 shadow-amber-500/25'
                         : 'bg-emerald-600 hover:bg-emerald-700 shadow-emerald-500/25'
                     }`}
                   >
-                    {isLand ? 'Contacter le propriétaire / Visiter le terrain' : 'Contacter le vendeur / Visiter la maison'}
+                    <span>📅</span> {isLand ? 'Planifier une visite du terrain' : 'Planifier une visite de la maison'}
                   </button>
                 </div>
-              ) : !isRental ? (
+              ) : isRental ? (
+                <div className="space-y-4">
+                  <p className="text-slate-500 text-sm leading-relaxed">
+                    Ce logement est disponible pour un bail de longue durée. Enregistrez une date et heure de visite avec le propriétaire.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => setIsVisitModalOpen(true)}
+                    className="w-full bg-blue-600 hover:bg-blue-700 text-white font-extrabold py-3.5 rounded-2xl shadow-lg hover:shadow-blue-500/25 transition active:scale-95 flex items-center justify-center gap-2"
+                  >
+                    <span>📅</span> Planifier une visite
+                  </button>
+                </div>
+              ) : (
                 <div className="space-y-4">
                   {nights > 0 && (
                     <div className="space-y-2 text-sm text-slate-600 border-t border-slate-100 pt-4">
@@ -472,31 +479,34 @@ export default function PropertyDetailPage() {
 
                   <button
                     onClick={() => setBookingOpen(true)}
-                    className="w-full bg-rose-500 hover:bg-rose-600 text-white font-bold py-3.5 rounded-2xl shadow-lg hover:shadow-rose-500/25 transition active:scale-95"
+                    className="w-full bg-rose-500 hover:bg-rose-600 text-white font-extrabold py-3.5 rounded-2xl shadow-lg hover:shadow-rose-500/25 transition active:scale-95"
                   >
                     {nights > 0 ? 'Réserver maintenant' : 'Vérifier la disponibilité'}
                   </button>
-                </div>
-              ) : (
-                <div className="space-y-4">
-                  <p className="text-slate-500 text-sm leading-relaxed">
-                    Ce logement est disponible pour un bail de longue durée. Contactez l'hôte pour effectuer une visite ou discuter des conditions.
-                  </p>
+
                   <button
-                    onClick={() => alert("Prise de contact initiée avec le propriétaire !")}
-                    className="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3.5 rounded-2xl shadow-lg hover:shadow-blue-500/25 transition active:scale-95"
+                    type="button"
+                    onClick={() => setIsVisitModalOpen(true)}
+                    className="w-full bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold py-2.5 rounded-2xl text-xs transition flex items-center justify-center gap-1.5"
                   >
-                    Contacter l'hôte / Visiter
+                    <span>📅</span> Planifier une visite préalable
                   </button>
                 </div>
               )}
             </div>
           </div>
 
-
         </div>
       </main>
+
       {bookingOpen && <BookingModal property={property} onClose={() => setBookingOpen(false)} />}
+
+      <VisitRequestModal
+        isOpen={isVisitModalOpen}
+        onClose={() => setIsVisitModalOpen(false)}
+        property={property}
+        isRental={isRental}
+      />
       
       <EditPropertyModal
         isOpen={isEditModalOpen}
@@ -524,3 +534,4 @@ export default function PropertyDetailPage() {
     </div>
   );
 }
+
