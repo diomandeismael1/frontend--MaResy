@@ -29,6 +29,9 @@ import VerifyEmail from './pages/VerifyEmail'
 import VerificationPending from './pages/VerificationPending'
 import MyBookings from './components/bookings/MyBookings'
 import HostBookings from './components/bookings/BookingHost'
+import PrivacyPolicy from './pages/PrivacyPolicy'
+import TermsOfService from './pages/TermsOfService'
+import HowItWorksPage from './pages/HowItWorksPage'
 import './App.css'
 
 function App() {
@@ -59,8 +62,10 @@ function App() {
         <Routes>
 
           {/* Routes publiques */}
+          <Route path="/comment-fonctionne" element={<HowItWorksPage />} />
           <Route path="/login" element={<Login />} />
           <Route path="/register" element={<Register />} />
+          <Route path="/register/client" element={<Register />} />
           <Route path="/register/owner" element={<RegisterOwner />} />
           <Route path="/forgot-password" element={<ForgotPassword />} />
           <Route path="/reset-password" element={<ResetPassword />} />
@@ -69,6 +74,8 @@ function App() {
           <Route path='/' element={<Home />} />
           <Route path='/properties/:id' element={<PropertyDetailPage />} />
           <Route path='/rentals/:id' element={<RentalDetailPage />} />
+          <Route path='/terms' element={<TermsOfService />} />
+          <Route path='/privacy' element={<PrivacyPolicy />} />
 
           {/* Routes protégées générales */} 
           <Route path="/dashboard" element={

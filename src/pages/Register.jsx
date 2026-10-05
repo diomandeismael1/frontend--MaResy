@@ -63,7 +63,7 @@ export default function RegisterClient() {
 
     const res = await dispatch(registerUser(payload));
     if (registerUser.fulfilled.match(res)) {
-      navigate('/');
+      navigate('/verify-email-sent', { state: { email: payload.email } });
     }
   };
 

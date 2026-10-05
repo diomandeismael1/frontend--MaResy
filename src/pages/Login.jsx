@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { Link, useNavigate } from 'react-router-dom';
-import { loginUser } from '../features/auth/authSlice';
+import { loginUser, clearAuthError } from '../features/auth/authSlice';
 
 export default function Login() {
 
@@ -19,8 +19,16 @@ export default function Login() {
   });
   const [resendMessage, setResendMessage] = useState('');
   const [resending, setResending] = useState(false);
-  // Redirection automatique si connecté
 
+  // Nettoyer les erreurs résiduelles lors du chargement de la page de connexion
+  useEffect(() => {
+    dispatch(clearAuthError());
+    return () => {
+      dispatch(clearAuthError());
+    };
+  }, [dispatch]);
+
+  // Redirection automatique si connecté
   useEffect(() => {
     if (isAuthenticated) {
       navigate('/');

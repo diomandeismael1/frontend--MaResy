@@ -59,14 +59,30 @@ export const fetchBookingById = createAsyncThunk(
   }
 );
 
-// ── PUT /api/bookings/:id/cancel ───────────────────────────────
+// ── POST /api/bookings/:id/check-in ─────────────────────────────
+// Confirme l'entrée dans les lieux et lance le compte à rebours 3h
+export const checkInBooking = createAsyncThunk(
+  'bookings/checkIn',
+  async (bookingId, { rejectWithValue }) => {
+    try {
+      const res = await api.post(`/bookings/${bookingId}/check-in`);
+      return { bookingId, booking: res.data?.booking || res.data };
+    } catch (err) {
+      return rejectWithValue(
+        err.response?.data?.error || "Impossible de confirmer l'entrée dans le logement"
+      );
+    }
+  }
+);
+
+// ── POST /api/bookings/:id/cancel ───────────────────────────────
 // Annuler une réservation (client propriétaire)
 export const cancelBooking = createAsyncThunk(
   'bookings/cancel',
   async (bookingId, { rejectWithValue }) => {
     try {
-      const res = await api.put(`/bookings/${bookingId}/cancel`);
-      return { bookingId, booking: res.data };
+      const res = await api.post(`/bookings/${bookingId}/cancel`);
+      return { bookingId, booking: res.data?.booking || res.data };
     } catch (err) {
       return rejectWithValue(
         err.response?.data?.error || "Impossible d'annuler cette réservation"
@@ -157,6 +173,7 @@ const bookingsSlice = createSlice({
       current:          false,
       availability:     false,
       cancel:           false,
+      checkIn:          false,
     },
 
     // Erreur globale (dernière erreur survenue)
@@ -247,6 +264,34 @@ const bookingsSlice = createSlice({
       })
       .addCase(fetchBookingById.rejected, (state, action) => {
         state.loading.current = false;
+        state.error           = action.payload;
+      })
+
+      // ── checkInBooking ───────────────────────────────────────
+      .addCase(checkInBooking.pending, (state) => {
+        state.loading.checkIn = true;
+        state.error           = null;
+      })
+      .addCase(checkInBooking.fulfilled, (state, action) => {
+        state.loading.checkIn = false;
+        const { bookingId, booking } = action.payload;
+
+        const inMy = state.myBookings.find(b => b.id === bookingId);
+        if (inMy && booking) {
+          Object.assign(inMy, booking);
+        }
+
+        const inHost = state.hostBookings.find(b => b.id === bookingId);
+        if (inHost && booking) {
+          Object.assign(inHost, booking);
+        }
+
+        if (state.current?.id === bookingId && booking) {
+          state.current = { ...state.current, ...booking };
+        }
+      })
+      .addCase(checkInBooking.rejected, (state, action) => {
+        state.loading.checkIn = false;
         state.error           = action.payload;
       })
 
