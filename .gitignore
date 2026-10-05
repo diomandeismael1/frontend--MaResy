@@ -1,5 +1,33 @@
-# Logs
-logs
+# =============================================================================
+# Frontend .gitignore — React & Vite
+# =============================================================================
+
+# --- Dépendances Node.js ---
+node_modules/
+.pnp
+.pnp.js
+
+# --- Builds & Production ---
+dist/
+dist-ssr/
+build/
+
+# --- Caches & Diagnostics ---
+.eslintcache
+.vite/
+*.tsbuildinfo
+
+# --- Variables d'Environnement (Secrets & URLs locales) ---
+.env
+.env.local
+.env.*.local
+.env.development.local
+.env.test.local
+.env.production.local
+!.env.example
+
+# --- Logs & Fichiers Temporaires ---
+logs/
 *.log
 npm-debug.log*
 yarn-debug.log*
@@ -7,18 +35,17 @@ yarn-error.log*
 pnpm-debug.log*
 lerna-debug.log*
 
-node_modules
-dist
-dist-ssr
-*.local
-
-# Editor directories and files
+# --- IDEs & Éditeurs de code ---
 .vscode/*
 !.vscode/extensions.json
-.idea
-.DS_Store
+.idea/
 *.suo
 *.ntvs*
 *.njsproj
 *.sln
 *.sw?
+
+# --- Fichiers Systèmes d'Exploitation ---
+.DS_Store
+Thumbs.db
+Desktop.ini

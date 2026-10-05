@@ -1,46 +1,62 @@
 // components/property/PropertyTypeTabs.jsx
-import {House } from 'lucide-react';
+import { House, Sparkles, Home, LandPlot } from 'lucide-react';
+
 export default function PropertyTypeTabs({ activeType, onChange }) {
   const options = [
     {
       id: 'rentals',
       label: 'Maisons en location',
       subtitle: 'Longue durée • Par mois',
-      icon:<House /> ,
+      icon: <House className="w-5 h-5" />,
+      activeText: 'text-blue-600',
+      activeIcon: 'text-blue-500',
     },
     {
       id: 'residences',
       label: 'Résidences meublées',
       subtitle: 'Courte durée • Par nuit',
-      icon: (
-        <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5m0 0h4m-4 0V11m0 0h4" />
-        </svg>
-      ),
+      icon: <Sparkles className="w-5 h-5" />,
+      activeText: 'text-rose-600',
+      activeIcon: 'text-rose-500',
     },
-    
+    {
+      id: 'sale_house',
+      label: 'Vente Maison',
+      subtitle: 'Achat • Villa, Duplex',
+      icon: <Home className="w-5 h-5" />,
+      activeText: 'text-emerald-600',
+      activeIcon: 'text-emerald-500',
+    },
+    {
+      id: 'sale_land',
+      label: 'Vente Terrain',
+      subtitle: 'Parcelles • ACD, Lots',
+      icon: <LandPlot className="w-5 h-5" />,
+      activeText: 'text-amber-600',
+      activeIcon: 'text-amber-500',
+    },
   ];
 
   return (
-    <div className="bg-slate-100 p-1.5 rounded-2xl flex gap-1 sm:max-w-md mx-auto mb-8 shadow-inner">
+    <div className="bg-slate-100 p-1.5 rounded-2xl grid grid-cols-2 md:grid-cols-4 gap-1.5 max-w-4xl mx-auto mb-8 shadow-inner">
       {options.map((option) => {
         const isActive = activeType === option.id;
         return (
           <button
             key={option.id}
             onClick={() => onChange(option.id)}
-            className={`flex-1 flex items-center justify-center gap-3 py-3 px-4 rounded-xl font-medium text-sm transition-all duration-200 select-none ${
+            className={`flex items-center justify-center sm:justify-start gap-2.5 py-3 px-3.5 rounded-xl font-medium text-sm transition-all duration-200 select-none ${
               isActive
-                ? 'bg-white text-rose-600 shadow-md transform scale-[1.01]'
+                ? `bg-white ${option.activeText} shadow-md transform scale-[1.01]`
                 : 'text-slate-500 hover:text-slate-800 hover:bg-slate-50/50'
             }`}
           >
-            <div className={isActive ? 'text-rose-500' : 'text-slate-400'}>
+            <div className={isActive ? option.activeIcon : 'text-slate-400'}>
               {option.icon}
             </div>
             <div className="text-left">
-              <div className="font-semibold leading-tight">{option.label}</div>
-              <div className="text-[11px] font-normal text-slate-400 leading-tight hidden sm:block">
+              <div className="font-semibold leading-tight text-xs sm:text-sm">{option.label}</div>
+              <div className="text-[11px] font-normal text-slate-400 leading-tight hidden lg:block">
                 {option.subtitle}
               </div>
             </div>
@@ -49,4 +65,4 @@ export default function PropertyTypeTabs({ activeType, onChange }) {
       })}
     </div>
   );
-}
+}

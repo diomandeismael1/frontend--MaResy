@@ -202,6 +202,13 @@ export default function PropertiesMap({ height = '500px', properties: propsPrope
 // ── Popup de détail d'un logement ─────────────────────────────
 function PropertyPopup({ property, onViewDetail }) {
   const primaryImg = property.images?.find((i) => i.is_primary) || property.images?.[0];
+  const isLand = property.listing_type === 'sale_land';
+  const isSaleHouse = property.listing_type === 'sale_house';
+  const isSale = isLand || isSaleHouse;
+
+  const priceValue = property.price ?? property.price_per_night;
+  const formattedPrice = priceValue ? Number(priceValue).toLocaleString('fr-FR') : 'N/C';
+  const unitLabel = isSale ? 'FCFA' : 'FCFA / nuit';
 
   return (
     <div style={{ fontFamily: 'inherit', minWidth: '240px' }}>
@@ -225,7 +232,7 @@ function PropertyPopup({ property, onViewDetail }) {
             display: 'flex', alignItems: 'center', justifyContent: 'center',
             fontSize: '40px', color: '#cbd5e1',
           }}>
-            🏠
+            {isLand ? '🏞️' : (isSaleHouse ? '🏡' : '🏠')}
           </div>
         )}
       </div>
@@ -242,20 +249,47 @@ function PropertyPopup({ property, onViewDetail }) {
 
         <p style={{ fontSize: '12px', color: '#64748b', margin: '0 0 6px' }}>
           📍 {property.city}
-          {property.country ? `, ${property.country}` : ''}
+          {property.locality ? ` • ${property.locality}` : ''}
         </p>
 
-        {/* Badges */}
+        {/* Badges dynamiques selon le type */}
         <div style={{ display: 'flex', gap: '6px', marginBottom: '10px', flexWrap: 'wrap' }}>
-          <span style={badgeStyle('#fef2f2', '#dc2626')}>
-            💰 {property.price_per_night}€/nuit
+          <span style={badgeStyle(isLand ? '#fffbeb' : (isSaleHouse ? '#ecfdf5' : '#fef2f2'), isLand ? '#b45309' : (isSaleHouse ? '#047857' : '#dc2626'))}>
+            💰 {formattedPrice} {unitLabel}
           </span>
-          <span style={badgeStyle('#f0fdf4', '#16a34a')}>
-            👥 {property.max_guests} pers.
-          </span>
-          <span style={badgeStyle('#eff6ff', '#2563eb')}>
-            🛏 {property.num_rooms} ch.
-          </span>
+
+          {isLand ? (
+            <>
+              {property.surface_area && (
+                <span style={badgeStyle('#f8fafc', '#475569')}>
+                  📐 {property.surface_area} m²
+                </span>
+              )}
+              {property.title_deed_type && (
+                <span style={badgeStyle('#f8fafc', '#475569')}>
+                  📄 {property.title_deed_type}
+                </span>
+              )}
+            </>
+          ) : (
+            <>
+              {(property.num_rooms || property.bedrooms) && (
+                <span style={badgeStyle('#eff6ff', '#2563eb')}>
+                  🛏 {property.num_rooms || property.bedrooms} ch.
+                </span>
+              )}
+              {property.surface_area && (
+                <span style={badgeStyle('#f8fafc', '#475569')}>
+                  📐 {property.surface_area} m²
+                </span>
+              )}
+              {!isSale && property.max_guests && (
+                <span style={badgeStyle('#f0fdf4', '#16a34a')}>
+                  👥 {property.max_guests} pers.
+                </span>
+              )}
+            </>
+          )}
         </div>
 
         {/* Disponibilité */}
@@ -273,20 +307,22 @@ function PropertyPopup({ property, onViewDetail }) {
           onClick={onViewDetail}
           style={{
             width: '100%', padding: '8px',
-            background: '#ef4444', color: 'white',
+            background: isLand ? '#d97706' : (isSaleHouse ? '#059669' : '#ef4444'),
+            color: 'white',
             border: 'none', borderRadius: '8px',
             fontSize: '13px', fontWeight: 600,
             cursor: 'pointer', transition: 'background 0.15s',
           }}
-          onMouseEnter={(e) => (e.target.style.background = '#dc2626')}
-          onMouseLeave={(e) => (e.target.style.background = '#ef4444')}
+          onMouseEnter={(e) => (e.target.style.opacity = '0.9')}
+          onMouseLeave={(e) => (e.target.style.opacity = '1')}
         >
-          Voir le logement →
+          {isLand ? 'Voir le terrain →' : (isSaleHouse ? 'Voir la maison →' : 'Voir le logement →')}
         </button>
       </div>
     </div>
   );
 }
+
 
 function badgeStyle(bg, color) {
   return {

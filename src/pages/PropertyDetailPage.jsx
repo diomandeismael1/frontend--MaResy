@@ -112,8 +112,20 @@ export default function PropertyDetailPage() {
     );
   }
 
-  // Détection si c'est une location mensuelle ou une résidence courte durée
-  const isRental = Boolean(property.price_per_month);
+  // Détection de la catégorie
+  const listingType = property.listing_type || (property.price_per_month ? 'rental' : 'residence');
+  const isLand = listingType === 'sale_land';
+  const isSaleHouse = listingType === 'sale_house';
+  const isSale = isLand || isSaleHouse;
+  const isRental = listingType === 'rental' || Boolean(property.price_per_month);
+
+  // Prix d'affichage
+  const effectivePrice = isSale
+    ? (property.price ?? property.price_per_night ?? 0)
+    : (isRental ? (property.price_per_month ?? property.monthly_rent ?? 0) : (property.price_per_night ?? 0));
+
+  const priceUnitLabel = isSale ? "Prix d'achat" : (isRental ? '/ mois' : '/ nuit');
+
 
   // Traitement et formatage des images
   const images = property.images && property.images.length > 0
@@ -307,84 +319,148 @@ export default function PropertyDetailPage() {
 
             {/* SPÉCIFICATIONS EN BREF */}
             <div className="flex flex-wrap gap-4 py-4 border-y border-slate-200 text-slate-600 text-sm font-medium">
-              <div className="flex items-center gap-2 bg-white px-4 py-2 rounded-2xl shadow-sm border border-slate-100">
-                <span>🛏</span>
-                <span>{property.num_rooms || property.num_bedrooms || 1} Pièce(s)</span>
-              </div>
-              {property.num_bathrooms && (
-                <div className="flex items-center gap-2 bg-white px-4 py-2 rounded-2xl shadow-sm border border-slate-100">
-                  <span>🚿</span>
-                  <span>{property.num_bathrooms} Salle(s) de bain</span>
-                </div>
-              )}
-              {property.max_guests && (
-                <div className="flex items-center gap-2 bg-white px-4 py-2 rounded-2xl shadow-sm border border-slate-100">
-                  <span>👥</span>
-                  <span>Jusqu'à {property.max_guests} personnes</span>
-                </div>
+              {isLand ? (
+                <>
+                  {property.surface_area && (
+                    <div className="flex items-center gap-2 bg-white px-4 py-2 rounded-2xl shadow-sm border border-slate-100">
+                      <span>📐</span>
+                      <span className="font-bold text-slate-800">{Number(property.surface_area).toLocaleString('fr-FR')} m²</span>
+                    </div>
+                  )}
+                  {property.title_deed_type && (
+                    <div className="flex items-center gap-2 bg-white px-4 py-2 rounded-2xl shadow-sm border border-slate-100">
+                      <span>📄</span>
+                      <span>Titre : {property.title_deed_type}</span>
+                    </div>
+                  )}
+                  <div className="flex items-center gap-2 bg-white px-4 py-2 rounded-2xl shadow-sm border border-slate-100">
+                    <span>⚡</span>
+                    <span>{property.is_serviced ? 'Viabilisé (Eau/Élec)' : 'Non viabilisé'}</span>
+                  </div>
+                  {property.topography && (
+                    <div className="flex items-center gap-2 bg-white px-4 py-2 rounded-2xl shadow-sm border border-slate-100 capitalize">
+                      <span>🌄</span>
+                      <span>Terrain {property.topography}</span>
+                    </div>
+                  )}
+                </>
+              ) : (
+                <>
+                  <div className="flex items-center gap-2 bg-white px-4 py-2 rounded-2xl shadow-sm border border-slate-100">
+                    <span>🛏</span>
+                    <span>{property.num_rooms || property.num_bedrooms || 1} Pièce(s)</span>
+                  </div>
+                  {property.surface_area && (
+                    <div className="flex items-center gap-2 bg-white px-4 py-2 rounded-2xl shadow-sm border border-slate-100">
+                      <span>📐</span>
+                      <span>{Number(property.surface_area).toLocaleString('fr-FR')} m²</span>
+                    </div>
+                  )}
+                  {property.bathrooms && (
+                    <div className="flex items-center gap-2 bg-white px-4 py-2 rounded-2xl shadow-sm border border-slate-100">
+                      <span>🚿</span>
+                      <span>{property.bathrooms} Salle(s) de bain</span>
+                    </div>
+                  )}
+                  {isSaleHouse && property.has_garage && (
+                    <div className="flex items-center gap-2 bg-white px-4 py-2 rounded-2xl shadow-sm border border-slate-100">
+                      <span>🚗</span>
+                      <span>Garage inclus</span>
+                    </div>
+                  )}
+                  {!isSale && property.max_guests && (
+                    <div className="flex items-center gap-2 bg-white px-4 py-2 rounded-2xl shadow-sm border border-slate-100">
+                      <span>👥</span>
+                      <span>Jusqu'à {property.max_guests} personnes</span>
+                    </div>
+                  )}
+                </>
               )}
             </div>
 
             {/* DESCRIPTION */}
             <div className="space-y-3">
-              <h3 className="text-xl font-bold text-slate-800">À propos de ce logement</h3>
+              <h3 className="text-xl font-bold text-slate-800">
+                {isLand ? 'À propos de ce terrain' : (isSaleHouse ? 'À propos de cette maison' : 'À propos de ce logement')}
+              </h3>
               <p className="text-slate-600 leading-relaxed whitespace-pre-line">
-                {property.description || 'Aucune description fournie pour ce logement.'}
+                {property.description || 'Aucune description fournie.'}
               </p>
             </div>
 
             {/* AMÉNAGEMENTS ET SERVICES (AMENITIES) */}
-            <div className="space-y-4">
-              <h3 className="text-xl font-bold text-slate-800">Ce que propose ce logement</h3>
-              {parsedAmenities.length > 0 ? (
-                <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 text-sm text-slate-700">
-                  {parsedAmenities.map((amenity, idx) => (
-                    <div
-                      key={idx}
-                      className="flex items-center gap-3 bg-white px-4 py-3 rounded-2xl shadow-sm border border-slate-100"
-                    >
-                      <span className="text-xl">{amenity.icon}</span>
-                      <span className="font-medium text-slate-800">{amenity.label}</span>
-                    </div>
-                  ))}
-                </div>
-              ) : (
-                <p className="text-slate-500 italic">Aucun aménagement spécifié pour cette propriété.</p>
-              )}
-            </div>
+            {!isLand && (
+              <div className="space-y-4">
+                <h3 className="text-xl font-bold text-slate-800">Ce que propose ce bien</h3>
+                {parsedAmenities.length > 0 ? (
+                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 text-sm text-slate-700">
+                    {parsedAmenities.map((amenity, idx) => (
+                      <div
+                        key={idx}
+                        className="flex items-center gap-3 bg-white px-4 py-3 rounded-2xl shadow-sm border border-slate-100"
+                      >
+                        <span className="text-xl">{amenity.icon}</span>
+                        <span className="font-medium text-slate-800">{amenity.label}</span>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="text-slate-500 italic">Aucun aménagement spécifié.</p>
+                )}
+              </div>
+            )}
           </div>
 
-          {/* COLONNE DROITE : CARD TARIF / RÉSERVATION */}
+          {/* COLONNE DROITE : CARD TARIF / RÉSERVATION / CONTACT */}
           <div className="lg:col-span-1">
             <div className="sticky top-24 bg-white rounded-3xl p-6 shadow-xl border border-slate-100 space-y-6">
               <div className="flex items-baseline justify-between border-b border-slate-100 pb-4">
                 <div>
                   <span className="text-3xl font-extrabold text-slate-800">
-                    {Number(priceUnit || 0).toLocaleString('fr-FR')} FCFA
+                    {Number(effectivePrice || 0).toLocaleString('fr-FR')} FCFA
                   </span>
                   <span className="text-slate-400 text-sm ml-1">
-                    {isRental ? '/ mois' : '/ nuit'}
+                    {priceUnitLabel}
                   </span>
                 </div>
                 <span
                   className={`text-xs font-semibold px-2.5 py-1 rounded-full ${
-                    isRental ? 'bg-blue-50 text-blue-600' : 'bg-emerald-50 text-emerald-600'
+                    isLand
+                      ? 'bg-amber-50 text-amber-700 border border-amber-200'
+                      : (isSaleHouse
+                        ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                        : (isRental ? 'bg-blue-50 text-blue-600' : 'bg-rose-50 text-rose-600'))
                   }`}
                 >
-                  {isRental ? 'Location mensuelle' : 'Disponible'}
+                  {isLand ? 'Terrain à Vendre' : (isSaleHouse ? 'Maison à Vendre' : (isRental ? 'Location mensuelle' : 'Résidence meublée'))}
                 </span>
               </div>
 
-              {/* SECTION RÉSERVATION OU CONTACT */}
-              {!isRental ? (
+              {/* SECTION ACTION / ACHAT / CONTACT / RÉSERVATION */}
+              {isSale ? (
                 <div className="space-y-4">
-
-                  
-
+                  <p className="text-slate-500 text-sm leading-relaxed">
+                    {isLand
+                      ? "Ce terrain est disponible à l'achat direct. Contactez le propriétaire pour organiser une visite sur le site ou consulter les documents juridiques."
+                      : "Cette propriété est disponible à l'achat. Contactez le propriétaire ou l'agent pour planifier une visite ou faire une proposition d'acquisition."}
+                  </p>
+                  <button
+                    onClick={() => alert(`Demande de contact initiée pour ce bien (${property.title}) !`)}
+                    className={`w-full font-bold py-3.5 rounded-2xl text-white shadow-lg transition active:scale-95 ${
+                      isLand
+                        ? 'bg-amber-600 hover:bg-amber-700 shadow-amber-500/25'
+                        : 'bg-emerald-600 hover:bg-emerald-700 shadow-emerald-500/25'
+                    }`}
+                  >
+                    {isLand ? 'Contacter le propriétaire / Visiter le terrain' : 'Contacter le vendeur / Visiter la maison'}
+                  </button>
+                </div>
+              ) : !isRental ? (
+                <div className="space-y-4">
                   {nights > 0 && (
                     <div className="space-y-2 text-sm text-slate-600 border-t border-slate-100 pt-4">
                       <div className="flex justify-between">
-                        <span>{Number(priceUnit).toLocaleString('fr-FR')} FCFA x {nights} nuit(s)</span>
+                        <span>{Number(effectivePrice).toLocaleString('fr-FR')} FCFA x {nights} nuit(s)</span>
                         <span>{Number(totalPrice).toLocaleString('fr-FR')} FCFA</span>
                       </div>
                       <div className="flex justify-between font-bold text-slate-800 text-base pt-2 border-t border-slate-100">
@@ -404,7 +480,7 @@ export default function PropertyDetailPage() {
               ) : (
                 <div className="space-y-4">
                   <p className="text-slate-500 text-sm leading-relaxed">
-                    Ce logement est disponible pour une bail de longue durée. Contactez l'hôte pour effectuer une visite ou discuter des conditions.
+                    Ce logement est disponible pour un bail de longue durée. Contactez l'hôte pour effectuer une visite ou discuter des conditions.
                   </p>
                   <button
                     onClick={() => alert("Prise de contact initiée avec le propriétaire !")}
@@ -416,6 +492,7 @@ export default function PropertyDetailPage() {
               )}
             </div>
           </div>
+
 
         </div>
       </main>
