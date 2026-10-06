@@ -7,7 +7,8 @@ import EditPropertyModal from '../components/property/EditPropertyModal';
 import VersionHistoryModal from '../components/common/VersionHistoryModal';
 import ImageManagerModal from '../components/common/ImageManagerModal';
 import VisitRequestModal from '../components/rental_property/VisitRequestModal';
-import { Camera, Calendar } from 'lucide-react';
+import { Camera, Calendar, Pencil , Heart } from 'lucide-react';
+import { getPropertyImages } from '../utils/propertyHelpers';
 
 // Dictionnaire de secours pour associer des icônes aux amenities si le backend ne renvoie que du texte
 const AMENITY_ICONS = {
@@ -129,13 +130,8 @@ export default function PropertyDetailPage() {
 
   const priceUnitLabel = isSale ? "Prix d'achat" : (isRental ? '/ mois' : '/ nuit');
 
-  // Traitement et formatage des images
-  const images = property.images && property.images.length > 0
-    ? property.images.map((img) => {
-        const url = typeof img === 'string' ? img : (img.url || img.image_url);
-        return url?.startsWith('http') ? url : `http://localhost:5000${url}`;
-      })
-    : ['https://images.unsplash.com/photo-1564013799919-ab600027ffc6?auto=format&fit=crop&w=1200&q=80'];
+  // Traitement et formatage des images avec fallback professionnel garanti
+  const images = getPropertyImages(property);
 
   // Parsing et normalisation des amenities (tableau, string JSON ou liste séparée par des virgules)
   let parsedAmenities = [];
@@ -205,7 +201,7 @@ export default function PropertyDetailPage() {
                 onClick={() => setIsEditModalOpen(true)}
                 className="bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 px-3 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5"
               >
-                <span>✏️</span> Modifier
+                <span><Pencil size={14} /></span> Modifier
               </button>
             </>
           )}
@@ -213,13 +209,13 @@ export default function PropertyDetailPage() {
             onClick={() => dispatch(toggleFavorite({ ...property, is_rental: false }))}
             className="w-10 h-10 rounded-full bg-slate-100 hover:bg-rose-50 flex items-center justify-center text-xl transition active:scale-90"
           >
-            {isFavorite ? '❤️' : '🤍'}
+            {isFavorite ? '❤️' : <Heart />}
           </button>
         </div>
       </nav>
 
       <main className="max-w-7xl mx-auto px-4 md:px-8 pt-6">
-        {/* 🖼️ GALERIE D'IMAGES */}
+        {/* GALERIE D'IMAGES */}
         <section className="mb-8">
           <div className="relative h-[350px] md:h-[500px] w-full rounded-3xl overflow-hidden shadow-lg bg-slate-200">
             <img
@@ -303,7 +299,7 @@ export default function PropertyDetailPage() {
                       onClick={() => setIsEditModalOpen(true)}
                       className="self-start sm:self-auto bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 px-4 py-2 rounded-xl text-xs font-bold transition flex items-center gap-1.5 shadow-sm"
                     >
-                      <span>✏️</span> Modifier ce logement
+                      <span><Pencil size={14} /></span> Modifier ce logement
                     </button>
                   </div>
                 )}
@@ -459,7 +455,7 @@ export default function PropertyDetailPage() {
                     onClick={() => setIsVisitModalOpen(true)}
                     className="w-full bg-blue-600 hover:bg-blue-700 text-white font-extrabold py-3.5 rounded-2xl shadow-lg hover:shadow-blue-500/25 transition active:scale-95 flex items-center justify-center gap-2"
                   >
-                    <span>📅</span> Planifier une visite
+                    <span><Calendar /></span> Planifier une visite
                   </button>
                 </div>
               ) : (
@@ -489,7 +485,7 @@ export default function PropertyDetailPage() {
                     onClick={() => setIsVisitModalOpen(true)}
                     className="w-full bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold py-2.5 rounded-2xl text-xs transition flex items-center justify-center gap-1.5"
                   >
-                    <span>📅</span> Planifier une visite préalable
+                    <span><Calendar/></span> Planifier une visite préalable
                   </button>
                 </div>
               )}
@@ -515,12 +511,6 @@ export default function PropertyDetailPage() {
         onUpdated={(updatedProp) => setProperty(updatedProp)}
       />
 
-      <VersionHistoryModal
-        isOpen={isHistoryModalOpen}
-        onClose={() => setIsHistoryModalOpen(false)}
-        title={`Historique de : ${property.title}`}
-        historyEndpoint={`/properties/${property.entity_id || property.id}/history`}
-      />
 
       <ImageManagerModal
         isOpen={isPhotosModalOpen}

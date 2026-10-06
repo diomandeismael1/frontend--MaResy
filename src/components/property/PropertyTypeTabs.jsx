@@ -28,9 +28,9 @@ export default function PropertyTypeTabs({ activeType, onChange }) {
       activeIcon: 'text-emerald-500',
     },
     {
-      id: 'sale_land',
-      label: 'Vente Terrain',
-      subtitle: 'Parcelles • ACD, Lots',
+      id: 'lands',
+      label: 'Terrains',
+      subtitle: 'Vente & Location • ACD, Baux',
       icon: <LandPlot className="w-5 h-5" />,
       activeText: 'text-amber-600',
       activeIcon: 'text-amber-500',

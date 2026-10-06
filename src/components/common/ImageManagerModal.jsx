@@ -163,9 +163,7 @@ export default function ImageManagerModal({
         fd.append('images', file);
       });
 
-      await api.post(basePath, fd, {
-        headers: { 'Content-Type': 'multipart/form-data' },
-      });
+      await api.post(basePath, fd);
 
       // Nettoyer les previews
       pendingPreviews.forEach((url) => URL.revokeObjectURL(url));
@@ -225,9 +223,7 @@ export default function ImageManagerModal({
       const fd = new FormData();
       fd.append('image', file);
 
-      const res = await api.put(`${basePath}/${replacingTargetId}`, fd, {
-        headers: { 'Content-Type': 'multipart/form-data' },
-      });
+      const res = await api.put(`${basePath}/${replacingTargetId}`, fd);
 
       if (res.data.images) {
         setImages(res.data.images);

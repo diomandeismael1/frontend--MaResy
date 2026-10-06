@@ -24,6 +24,7 @@ import api from "../services/api";
 import { fetchMyProperties } from "../features/properties/myPropertiesSlice";
 import { fetchMyRentalProperties } from "../features/properties/myRentalPropertiesSlice";
 import { fetchHostBookings } from "../features/bookings/bookingSlice";
+import { getPropertyCoverImage } from "../utils/propertyHelpers";
 
 // ============================================================
 // HELPERS
@@ -538,7 +539,7 @@ export default function Dashboard() {
                   {recentVisits.map((visit) => {
                     const status = getStatusConfig(visit.status);
                     const visitDate = visit.visit_date || visit.created_at;
-                    const propertyTitle = visit.property?.title || visit.rental_property?.title || "Logement";
+                    const propertyTitle = visit.property?.title || visit.rental_property?.title || visit.property_title || "Logement";
 
                     return (
                       <div
@@ -746,22 +747,7 @@ export default function Dashboard() {
           ) : (
             <div className="grid grid-cols-1 divide-y divide-slate-100 md:grid-cols-3 md:divide-x md:divide-y-0">
               {recentProperties.map((property) => {
-                const images = property.images || property.photos || [];
-                const primaryImg =
-                  (Array.isArray(images) && images.find((img) => typeof img === "object" && img?.is_primary)) ||
-                  (Array.isArray(images) && images[0]) ||
-                  null;
-
-                const rawUrl =
-                  typeof primaryImg === "string"
-                    ? primaryImg
-                    : primaryImg?.url || primaryImg?.image_url || primaryImg?.path || null;
-
-                const imageUrl = rawUrl
-                  ? rawUrl.startsWith("http://") || rawUrl.startsWith("https://") || rawUrl.startsWith("blob:")
-                    ? rawUrl
-                    : `http://localhost:5000${rawUrl.startsWith("/") ? "" : "/"}${rawUrl}`
-                  : null;
+                const imageUrl = getPropertyCoverImage(property);
 
                 const price =
                   property.price ??
@@ -788,6 +774,7 @@ export default function Dashboard() {
                             src={imageUrl}
                             alt={property.title || "Logement"}
                             className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
+                            loading="lazy"
                           />
                         ) : (
                           <div className="flex h-full w-full items-center justify-center text-slate-300">

@@ -78,7 +78,7 @@ export default function EditPropertyModal({ isOpen, onClose, property, onUpdated
 
       const resultAction = await dispatch(updateProperty({ id: property.id, data: payload }));
       if (updateProperty.fulfilled.match(resultAction)) {
-        setSuccessMsg('Résidence mise à jour avec succès (nouvelle version active) !');
+        setSuccessMsg('Résidence mise à jour avec succès !');
         if (onUpdated) onUpdated(resultAction.payload);
         setTimeout(() => {
           setSuccessMsg('');
@@ -105,9 +105,6 @@ export default function EditPropertyModal({ isOpen, onClose, property, onUpdated
               <div>
                 <h2 className="text-xl font-bold">Modifier la résidence</h2>
                 <div className="flex items-center gap-2 mt-0.5">
-                  <span className="text-xs bg-white/20 px-2 py-0.5 rounded-md font-semibold">
-                    Version active : v{property.version || 1}
-                  </span>
                   <span className="text-xs text-rose-100">
                     ID permanent: {property.entity_id || property.id}
                   </span>
@@ -120,21 +117,6 @@ export default function EditPropertyModal({ isOpen, onClose, property, onUpdated
               className="w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white text-lg transition"
             >
               ✕
-            </button>
-          </div>
-
-          {/* BANNER VERSIONING */}
-          <div className="bg-rose-50 border-b border-rose-100 px-6 py-2.5 flex items-center justify-between text-xs text-rose-800">
-            <div className="flex items-center gap-2">
-              <span>🔄</span>
-              <span>Versionnage activé : La V{property.version || 1} sera archivée et la V{(property.version || 1) + 1} sera créée.</span>
-            </div>
-            <button
-              type="button"
-              onClick={() => setShowHistory(true)}
-              className="ml-2 whitespace-nowrap font-bold text-rose-900 underline hover:text-rose-700"
-            >
-              Voir versions
             </button>
           </div>
 
@@ -307,13 +289,7 @@ export default function EditPropertyModal({ isOpen, onClose, property, onUpdated
 
           {/* FOOTER */}
           <div className="px-6 py-4 bg-slate-50 border-t border-slate-100 flex items-center justify-between">
-            <button
-              type="button"
-              onClick={() => setShowHistory(true)}
-              className="text-xs font-semibold text-slate-500 hover:text-slate-800 flex items-center gap-1.5"
-            >
-              <span>📜</span> Historique des versions
-            </button>
+            
             <div className="flex items-center gap-3">
               <button
                 type="button"
@@ -328,19 +304,12 @@ export default function EditPropertyModal({ isOpen, onClose, property, onUpdated
                 disabled={loading}
                 className="px-6 py-2.5 rounded-xl bg-rose-500 hover:bg-rose-600 text-white font-semibold text-sm shadow-md shadow-rose-200 transition disabled:opacity-50"
               >
-                {loading ? 'Enregistrement...' : `Enregistrer (V${(property.version || 1) + 1})`}
+                {loading ? 'Enregistrement...' : "Enregistrer"}
               </button>
             </div>
           </div>
         </div>
       </div>
-
-      <VersionHistoryModal
-        isOpen={showHistory}
-        onClose={() => setShowHistory(false)}
-        title={`Historique de : ${property.title}`}
-        historyEndpoint={`/properties/${property.entity_id || property.id}/history`}
-      />
 
       <ImageManagerModal
         isOpen={showPhotosManager}

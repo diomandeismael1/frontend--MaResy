@@ -30,7 +30,8 @@ export default function PropertyFilterBar({
 
   // Normalisation du type actif (supporte activeType direct ou isRental)
   const resolvedType = activeType || (isRental ? 'rentals' : 'residences');
-  const isLand = resolvedType === 'sale_land';
+  const isLand = ['lands', 'sale_land', 'rent_land'].includes(resolvedType);
+  const landMode = filters?.landMode || 'all'; // 'all' | 'sale_land' | 'rent_land'
   const isSaleHouse = resolvedType === 'sale_house';
   const isRentalMode = resolvedType === 'rentals';
   const isResidenceMode = resolvedType === 'residences';
@@ -38,6 +39,7 @@ export default function PropertyFilterBar({
   // Thème adaptatif selon le type de bien
   const theme = useMemo(() => {
     switch (resolvedType) {
+      case 'lands':
       case 'sale_land':
         return {
           accent: 'amber',
@@ -327,11 +329,10 @@ export default function PropertyFilterBar({
         {/* Bouton pour basculer les filtres avancés */}
         <button
           onClick={() => setShowAdvanced(!showAdvanced)}
-          className={`flex items-center justify-center gap-2 px-4 py-3 rounded-2xl border text-sm font-semibold transition-all select-none ${
-            showAdvanced || activeFiltersCount > 0
+          className={`flex items-center justify-center gap-2 px-4 py-3 rounded-2xl border text-sm font-semibold transition-all select-none ${showAdvanced || activeFiltersCount > 0
               ? `${theme.lightBg} ${theme.lightBorder} ${theme.textAccent}`
               : 'border-slate-200 text-slate-700 hover:bg-slate-50'
-          }`}
+            }`}
         >
           <SlidersHorizontal className="w-4 h-4" />
           <span>Filtres</span>
@@ -382,11 +383,10 @@ export default function PropertyFilterBar({
                   <button
                     key={preset.label}
                     onClick={() => handlePricePreset(preset.min, preset.max)}
-                    className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-all ${
-                      isSelected
+                    className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-all ${isSelected
                         ? theme.activePill
                         : 'bg-slate-100 text-slate-600 hover:bg-slate-200/80'
-                    }`}
+                      }`}
                   >
                     {preset.label}
                   </button>
@@ -473,11 +473,10 @@ export default function PropertyFilterBar({
                       <button
                         key={preset.label}
                         onClick={() => handleSurfacePreset(preset.min, preset.max)}
-                        className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-all ${
-                          isSelected
+                        className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-all ${isSelected
                             ? 'bg-amber-600 text-white shadow-sm'
                             : 'bg-slate-100 text-slate-600 hover:bg-slate-200/80'
-                        }`}
+                          }`}
                       >
                         {preset.label}
                       </button>
@@ -549,11 +548,10 @@ export default function PropertyFilterBar({
                         onClick={() =>
                           onFilterChange({ ...filters, isServiced: opt.id })
                         }
-                        className={`px-4 py-2 rounded-xl text-xs font-semibold transition-all ${
-                          isSelected
+                        className={`px-4 py-2 rounded-xl text-xs font-semibold transition-all ${isSelected
                             ? 'bg-amber-600 text-white shadow-sm'
                             : 'bg-slate-100 text-slate-600 hover:bg-slate-200/80'
-                        }`}
+                          }`}
                       >
                         {opt.label}
                       </button>
@@ -583,11 +581,10 @@ export default function PropertyFilterBar({
                         onClick={() =>
                           onFilterChange({ ...filters, rooms: opt.id })
                         }
-                        className={`px-4 py-2 rounded-xl text-sm font-semibold transition-all ${
-                          isSelected
+                        className={`px-4 py-2 rounded-xl text-sm font-semibold transition-all ${isSelected
                             ? theme.activePill
                             : 'bg-slate-100 text-slate-600 hover:bg-slate-200/80'
-                        }`}
+                          }`}
                       >
                         {opt.label}
                       </button>

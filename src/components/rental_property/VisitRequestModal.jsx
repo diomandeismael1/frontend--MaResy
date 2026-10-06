@@ -63,10 +63,13 @@ export default function VisitRequestModal({ isOpen, onClose, property, isRental 
       Boolean(property?.price_per_month) ||
       property?.listing_type === 'rental';
 
+    // Les locations historiques viennent de RentalProperty (financials imbriqués).
+    // Les annonces unifiées, y compris listing_type="rental", viennent de Property.
+    const isLegacyRental = isRentalProperty && Boolean(property?.financials);
     const payload = {
       ...formData,
-      rental_property_id: isRentalProperty ? property?.id : null,
-      property_id: !isRentalProperty ? property?.id : null,
+      rental_property_id: isLegacyRental ? property?.id : null,
+      property_id: !isLegacyRental ? property?.id : null,
     };
 
     try {
@@ -86,8 +89,8 @@ export default function VisitRequestModal({ isOpen, onClose, property, isRental 
   const propertyTypeLabel = property?.listing_type === 'sale_land'
     ? 'Terrain'
     : property?.listing_type === 'sale_house'
-    ? 'Maison'
-    : 'Logement';
+    ? 'Maison en vente'
+    : 'Logement en location';
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-sm animate-fade-in">
@@ -236,4 +239,4 @@ export default function VisitRequestModal({ isOpen, onClose, property, isRental 
       </div>
     </div>
   );
-}
+}

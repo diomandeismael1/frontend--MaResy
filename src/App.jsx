@@ -153,7 +153,7 @@ function App() {
 
           {/* Gestion des visites pour propriétaires */}
           <Route path="/visits" element={
-            <RoleBasedRoute allowedRoles={['rental_owner', 'residence_owner', 'host']}>
+            <RoleBasedRoute allowedRoles={['rental_owner', 'residence_owner', 'host', 'agency', 'real_estate_company', 'individual_host', 'seller']}>
               <HostVisitsView />
             </RoleBasedRoute>
           } />

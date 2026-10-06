@@ -83,9 +83,7 @@ export const uploadPropertyImages = createAsyncThunk(
       for (const file of files) {
         const fd = new FormData();
         fd.append('image', file);
-        const res = await api.post(`/properties/${propertyId}/images`, fd, {
-          headers: { 'Content-Type': 'multipart/form-data' },
-        });
+        const res = await api.post(`/properties/${propertyId}/images`, fd);
         results.push(res.data);
       }
       return results;

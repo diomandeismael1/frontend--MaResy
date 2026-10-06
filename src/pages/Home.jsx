@@ -1,195 +1,182 @@
 import { useState, useEffect, useMemo } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
-import { Map, Building, RotateCcw, ChevronLeft, ChevronRight } from 'lucide-react';
+import { Map, Building, RotateCcw, ChevronLeft, ChevronRight, LayoutGrid } from 'lucide-react';
 
-// Cartes dédiées selon la catégorie
-import PropertiesMap from '../components/property/PropertiesMap';
-import RentalPropertiesMap from '../components/property/RentalPropertiesMap';
-
+// Composants unifiés
+import UnifiedPropertyMap from '../components/property/UnifiedPropertyMap';
 import PropertyCard from '../components/property/PropertyCard';
 import PropertyTypeTabs from '../components/property/PropertyTypeTabs';
 import PropertyFilterBar from '../components/property/PropertyFilterBar';
 
+// Redux & Helpers métier
 import { fetchProperties } from '../features/properties/propertiesSlice';
+import {
+  getPropertyPrice,
+  getPropertySpecs,
+  normalizeListingType,
+} from '../utils/propertyHelpers';
 
-const ITEMS_PER_PAGE = 8; // Nombre d'éléments par page
+const ITEMS_PER_PAGE = 8;
+
+const INITIAL_FILTERS = {
+  search: '',
+  locality: 'all',
+  minPrice: '',
+  maxPrice: '',
+  rooms: 'all',
+  minSurface: '',
+  maxSurface: '',
+  titleDeedType: 'all',
+  isServiced: 'all',
+  sortBy: 'recent',
+  landMode: 'all', // Onglet Terrains : 'all' | 'sale_land' | 'rent_land'
+};
+
+// Onglets regroupant plusieurs listing_type côté API
+const TAB_LISTING_TYPES = {
+  lands: 'sale_land,rent_land',
+};
+
+// Sous-filtres de l'onglet Terrains
+const LAND_MODES = [
+  { id: 'all', label: 'Tous les terrains' },
+  { id: 'sale_land', label: '🏞️ À vendre' },
+  { id: 'rent_land', label: '🚜 En location' },
+];
+
+// Titres dynamiques selon l'onglet
+const HEADER_CONFIG = {
+  rentals: {
+    title: 'Maisons & Appartements en location',
+    singular: 'logement',
+    plural: 'logements',
+  },
+  residences: {
+    title: 'Résidences meublées',
+    singular: 'résidence',
+    plural: 'résidences',
+  },
+  sale_house: {
+    title: 'Maisons & Villas à Vendre',
+    singular: 'maison à vendre',
+    plural: 'maisons à vendre',
+  },
+  lands: {
+    title: 'Terrains à Vendre & en Location',
+    singular: 'terrain',
+    plural: 'terrains',
+  },
+  sale_land: {
+    title: 'Terrains & Parcelles à Vendre',
+    singular: 'terrain à vendre',
+    plural: 'terrains à vendre',
+  },
+  rent_land: {
+    title: 'Terrains en Location',
+    singular: 'terrain en location',
+    plural: 'terrains en location',
+  },
+};
 
 export default function Home() {
   const dispatch = useDispatch();
 
-  // Switch de type ('rentals' | 'residences' | 'sale_house' | 'sale_land' | 'rent_land') et vue ('list' | 'map')
+  // Navigation par catégorie & mode de vue
   const [propertyType, setPropertyType] = useState('rentals');
   const [view, setView] = useState('list');
-
-  // État de la pagination
   const [currentPage, setCurrentPage] = useState(1);
+  const [filters, setFilters] = useState(INITIAL_FILTERS);
 
-  // État des filtres complet
-  const initialFilters = {
-    search: '',
-    locality: 'all',
-    minPrice: '',
-    maxPrice: '',
-    rooms: 'all',
-    minSurface: '',
-    maxSurface: '',
-    titleDeedType: 'all',
-    isServiced: 'all',
-    sortBy: 'recent',
-  };
-  const [filters, setFilters] = useState(initialFilters);
+  // État Redux unifié
+  const { items = [], loading, error } = useSelector((state) => state.properties);
 
-  // Slice Redux unique centralisé pour toutes les annonces
-  const propertiesState = useSelector((state) => state.properties);
-  const { properties: currentData = [], loading, error } = propertiesState || {};
-
-  const isRentals = propertyType === 'rentals';
-  const isResidences = propertyType === 'residences';
-  const isSaleHouse = propertyType === 'sale_house';
-  const isSaleLand = propertyType === 'sale_land';
-  const isRentLand = propertyType === 'rent_land';
-  const isLand = isSaleLand || isRentLand;
-
-  // Mapping des catégories UI vers la valeur enum attendue par le backend
-  const getListingTypeParam = (type) => {
-    switch (type) {
-      case 'rentals':
-        return 'rental';
-      case 'residences':
-        return 'residence';
-      case 'rent_land':
-        return 'rent_land';
-      case 'sale_house':
-        return 'sale_house';
-      case 'sale_land':
-        return 'sale_land';
-      default:
-        return type;
-    }
-  };
-
-  // Chargement des données à chaque changement de type
+  // Synchronisation backend lors du changement d'onglet
   useEffect(() => {
-    const listingType = getListingTypeParam(propertyType);
-    dispatch(fetchProperties({ listing_type: listingType }));
+    const apiType = TAB_LISTING_TYPES[propertyType] || normalizeListingType(propertyType);
+    dispatch(fetchProperties({ listing_type: apiType }));
   }, [dispatch, propertyType]);
 
-  // Réinitialiser la page à 1 à chaque modification de filtres ou de catégorie
+  // Réinitialisation de la pagination lors des filtres
   useEffect(() => {
     setCurrentPage(1);
   }, [filters, propertyType]);
 
-  // Extraire le prix effectif selon le type
-  const getPropertyPrice = (p, currentType) => {
-    if (currentType === 'rentals' || currentType === 'rent_land') {
-      return Number(
-        p?.financials?.monthly_rent ??
-          p?.monthly_rent ??
-          p?.price_per_month ??
-          p?.price ??
-          0
-      );
-    }
-    if (currentType === 'sale_house' || currentType === 'sale_land') {
-      return Number(p?.price ?? 0);
-    }
-    // residences (courte durée)
-    return Number(p?.price_per_night ?? p?.price ?? 0);
-  };
-
-  // Extraire le nombre de pièces
-  const getPropertyRooms = (p, currentType) => {
-    if (currentType === 'rentals') {
-      if (p?.num_rooms) return Number(p.num_rooms);
-      const bedrooms = Number(p?.bedrooms || 0);
-      const livingRooms = Number(p?.living_rooms || 1);
-      return bedrooms > 0 ? bedrooms + (livingRooms > 0 ? livingRooms : 0) : 1;
-    }
-    return Number(p?.rooms || p?.num_rooms || p?.bedrooms || 1);
-  };
-
-  // Filtrage mémoïsé
+  // Filtrage et tri mémoïsés exploitant les helpers unifiés
   const filteredProperties = useMemo(() => {
-    if (!currentData || !Array.isArray(currentData)) return [];
+    if (!Array.isArray(items)) return [];
 
-    return currentData
+    return items
       .filter((p) => {
         if (!p) return false;
+        const specs = getPropertySpecs(p);
+        const price = getPropertyPrice(p);
 
-        // 1. Recherche par mot-clé
-        if (filters.search && filters.search.trim()) {
-          const term = filters.search.toLowerCase().trim();
-          const matchesSearch =
-            p.title?.toLowerCase().includes(term) ||
-            p.description?.toLowerCase().includes(term) ||
-            p.city?.toLowerCase().includes(term) ||
-            p.locality?.toLowerCase().includes(term) ||
-            p.quarter?.toLowerCase().includes(term) ||
-            p.address?.toLowerCase().includes(term) ||
-            p.title_deed_type?.toLowerCase().includes(term);
-          if (!matchesSearch) return false;
+        // 0. Sous-filtre Terrains (vente / location)
+        if (
+          propertyType === 'lands' &&
+          filters.landMode !== 'all' &&
+          normalizeListingType(p) !== filters.landMode
+        ) {
+          return false;
         }
 
-        // 2. Filtre par Localité
+        // 1. Recherche plein texte
+        if (filters.search && filters.search.trim()) {
+          const q = filters.search.toLowerCase().trim();
+          const matches =
+            p.title?.toLowerCase().includes(q) ||
+            p.description?.toLowerCase().includes(q) ||
+            p.city?.toLowerCase().includes(q) ||
+            p.locality?.toLowerCase().includes(q) ||
+            p.quarter?.toLowerCase().includes(q) ||
+            p.address?.toLowerCase().includes(q) ||
+            specs.titleDeed?.toLowerCase().includes(q);
+          if (!matches) return false;
+        }
+
+        // 2. Filtre localité
         if (filters.locality && filters.locality !== 'all') {
           const loc = filters.locality.toLowerCase().trim();
-          const matchesLocality =
+          const matchesLoc =
             p.locality?.toLowerCase().includes(loc) ||
             p.quarter?.toLowerCase().includes(loc) ||
-            p.city?.toLowerCase().includes(loc) ||
-            p.address?.toLowerCase().includes(loc);
-          if (!matchesLocality) return false;
+            p.city?.toLowerCase().includes(loc);
+          if (!matchesLoc) return false;
         }
 
-        // 3. Filtre par Prix (Min et Max)
-        const price = getPropertyPrice(p, propertyType);
-        if (filters.minPrice !== '' && filters.minPrice !== null && filters.minPrice !== undefined) {
-          const min = Number(filters.minPrice);
-          if (!isNaN(min) && price < min) return false;
-        }
-        if (filters.maxPrice !== '' && filters.maxPrice !== null && filters.maxPrice !== undefined) {
-          const max = Number(filters.maxPrice);
-          if (!isNaN(max) && price > max) return false;
+        // 3. Fourchette de prix unifiée
+        if (filters.minPrice !== '' && Number(filters.minPrice) > price) return false;
+        if (filters.maxPrice !== '' && Number(filters.maxPrice) < price) return false;
+
+        // 4. Superficie
+        if (specs.isLand || propertyType === 'sale_house') {
+          const s = specs.surface || 0;
+          if (filters.minSurface && s < Number(filters.minSurface)) return false;
+          if (filters.maxSurface && s > Number(filters.maxSurface)) return false;
         }
 
-        // 4. Filtre par Superficie (Terrains & Maisons)
-        if (isLand || isSaleHouse) {
-          const surface = Number(p.surface_area || 0);
-          if (filters.minSurface && !isNaN(Number(filters.minSurface))) {
-            if (surface < Number(filters.minSurface)) return false;
+        // 5. Nombre de pièces (habitations)
+        if (!specs.isLand && filters.rooms && filters.rooms !== 'all') {
+          const target = filters.rooms;
+          const count = specs.rooms || specs.bedrooms || 1;
+          if (target === '5+' ? count < 5 : count !== Number(target)) return false;
+        }
+
+        // 6. Spécificités terrains
+        if (specs.isLand) {
+          if (
+            filters.titleDeedType &&
+            filters.titleDeedType !== 'all' &&
+            !specs.titleDeed?.toLowerCase().includes(filters.titleDeedType.toLowerCase())
+          ) {
+            return false;
           }
-          if (filters.maxSurface && !isNaN(Number(filters.maxSurface))) {
-            if (surface > Number(filters.maxSurface)) return false;
-          }
-        }
-
-        // 5. Filtre par Nombre de pièces (ignoré pour les terrains)
-        if (!isLand && filters.rooms && filters.rooms !== 'all') {
-          const targetRooms = filters.rooms;
-          const totalPieces = getPropertyRooms(p, propertyType);
-          const bedrooms = Number(p?.bedrooms || p?.num_rooms || 0);
-
-          if (targetRooms === '5+') {
-            if (totalPieces < 5 && bedrooms < 5) return false;
-          } else {
-            const req = Number(targetRooms);
-            const matchesPieces = totalPieces === req || bedrooms === req;
-            if (!matchesPieces) return false;
-          }
-        }
-
-        // 6. Filtres spécifiques Terrains (Titre Foncier & Viabilisation)
-        if (isLand) {
-          if (filters.titleDeedType && filters.titleDeedType !== 'all') {
-            const deedMatch = (p.title_deed_type || '')
-              .toLowerCase()
-              .includes(filters.titleDeedType.toLowerCase());
-            if (!deedMatch) return false;
-          }
-
-          if (filters.isServiced && filters.isServiced !== 'all') {
-            const isTargetServiced = filters.isServiced === 'true';
-            if (Boolean(p.is_serviced) !== isTargetServiced) return false;
+          if (
+            filters.isServiced &&
+            filters.isServiced !== 'all' &&
+            specs.isServiced !== (filters.isServiced === 'true')
+          ) {
+            return false;
           }
         }
 
@@ -198,112 +185,64 @@ export default function Home() {
       .sort((a, b) => {
         switch (filters.sortBy) {
           case 'price_asc':
-            return getPropertyPrice(a, propertyType) - getPropertyPrice(b, propertyType);
+            return getPropertyPrice(a) - getPropertyPrice(b);
           case 'price_desc':
-            return getPropertyPrice(b, propertyType) - getPropertyPrice(a, propertyType);
+            return getPropertyPrice(b) - getPropertyPrice(a);
           case 'surface_desc':
-            return Number(b.surface_area || 0) - Number(a.surface_area || 0);
+            return (getPropertySpecs(b).surface || 0) - (getPropertySpecs(a).surface || 0);
           case 'rooms_desc':
-            return getPropertyRooms(b, propertyType) - getPropertyRooms(a, propertyType);
+            return (getPropertySpecs(b).rooms || 0) - (getPropertySpecs(a).rooms || 0);
           case 'recent':
           default:
             return new Date(b.created_at || 0) - new Date(a.created_at || 0);
         }
       });
-  }, [currentData, filters, propertyType, isLand, isSaleHouse]);
+  }, [items, filters, propertyType]);
 
-  // Calcul du nombre de pages
+  // Pagination calculée
   const totalPages = Math.max(1, Math.ceil(filteredProperties.length / ITEMS_PER_PAGE));
-
-  // Ajustement de la page si les filtres réduisent le nombre de résultats
-  useEffect(() => {
-    if (currentPage > totalPages) {
-      setCurrentPage(totalPages);
-    }
-  }, [currentPage, totalPages]);
-
   const paginatedProperties = useMemo(() => {
-    const startIndex = (currentPage - 1) * ITEMS_PER_PAGE;
-    return filteredProperties.slice(startIndex, startIndex + ITEMS_PER_PAGE);
+    const start = (currentPage - 1) * ITEMS_PER_PAGE;
+    return filteredProperties.slice(start, start + ITEMS_PER_PAGE);
   }, [filteredProperties, currentPage]);
 
   const handleResetFilters = () => {
-    setFilters(initialFilters);
+    setFilters(INITIAL_FILTERS);
     setCurrentPage(1);
   };
 
   const handleTypeChange = (type) => {
     setPropertyType(type);
-    setFilters(initialFilters);
+    setFilters(INITIAL_FILTERS);
     setCurrentPage(1);
   };
 
-  const handlePageChange = (pageNumber) => {
-    setCurrentPage(pageNumber);
-    window.scrollTo({ top: 300, behavior: 'smooth' });
+  const handlePageChange = (page) => {
+    setCurrentPage(page);
+    window.scrollTo({ top: 280, behavior: 'smooth' });
   };
 
-  // En-têtes adaptatifs selon le type sélectionné
-  const headerInfo = useMemo(() => {
-    switch (propertyType) {
-      case 'sale_land':
-        return {
-          title: 'Terrains & Parcelles à Vendre',
-          singular: 'terrain à vendre',
-          plural: 'terrains à vendre',
-        };
-      case 'rent_land':
-        return {
-          title: 'Terrains en Location',
-          singular: 'terrain en location',
-          plural: 'terrains en location',
-        };
-      case 'sale_house':
-        return {
-          title: 'Maisons & Villas à Vendre',
-          singular: 'maison à vendre',
-          plural: 'maisons à vendre',
-        };
-      case 'residences':
-        return {
-          title: 'Résidences meublées',
-          singular: 'résidence',
-          plural: 'résidences',
-        };
-      case 'rentals':
-      default:
-        return {
-          title: 'Maisons & Appartements en location',
-          singular: 'logement',
-          plural: 'logements',
-        };
-    }
-  }, [propertyType]);
+  const headerInfo = HEADER_CONFIG[propertyType] || HEADER_CONFIG.rentals;
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-      {/* ── BARRE D'ONGLETS COMPLÈTE ── */}
-      <PropertyTypeTabs
-        activeType={propertyType}
-        onChange={handleTypeChange}
-      />
+      {/* ── SÉLECTEUR D'ONGLETS DE CATÉGORIES ── */}
+      <PropertyTypeTabs activeType={propertyType} onChange={handleTypeChange} />
 
-      {/* Titre dynamique et Sélecteur de Vue */}
+      {/* ── EN-TÊTE & COMMUTATEUR LISTE / CARTE ── */}
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-6">
         <div>
           <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-800 tracking-tight">
             {headerInfo.title}
           </h1>
           <p className="text-slate-500 text-sm mt-1">
-            <span className="font-semibold text-slate-700">
-              {filteredProperties.length}
-            </span>{' '}
-            {filteredProperties.length > 1 ? headerInfo.plural : headerInfo.singular}{' '}
-            disponible{filteredProperties.length > 1 ? 's' : ''} selon vos critères
+            <span className="font-semibold text-slate-700">{filteredProperties.length}</span>{' '}
+            {filteredProperties.length > 1 ? headerInfo.plural : headerInfo.singular} disponible
+            {filteredProperties.length > 1 ? 's' : ''} selon vos critères
           </p>
         </div>
 
-        {/* Sélecteur Liste / Carte */}
+        {/* Sélecteur Vue Liste / Carte */}
         <div className="flex items-center gap-1 bg-slate-100 p-1 rounded-2xl shadow-inner self-stretch sm:self-auto justify-center">
           <button
             onClick={() => setView('list')}
@@ -313,7 +252,7 @@ export default function Home() {
                 : 'text-slate-500 hover:text-slate-700'
             }`}
           >
-            <span>▦</span>
+            <LayoutGrid className="w-4 h-4" />
             <span>Liste</span>
           </button>
           <button
@@ -330,58 +269,77 @@ export default function Home() {
         </div>
       </div>
 
-      {/* ── BARRE DE FILTRE COMPLÈTE ET ADAPTATIVE ── */}
+      {/* ── SOUS-FILTRE TERRAINS : VENTE / LOCATION ── */}
+      {propertyType === 'lands' && (
+        <div className="flex flex-wrap items-center gap-2 mb-5">
+          {LAND_MODES.map((mode) => {
+            const isActive = filters.landMode === mode.id;
+            const count =
+              mode.id === 'all'
+                ? items.length
+                : items.filter((p) => normalizeListingType(p) === mode.id).length;
+            return (
+              <button
+                key={mode.id}
+                id={`land-mode-${mode.id}`}
+                onClick={() => setFilters((prev) => ({ ...prev, landMode: mode.id, minPrice: '', maxPrice: '' }))}
+                className={`inline-flex items-center gap-2 px-4 py-2 rounded-full text-sm font-semibold border transition-all ${
+                  isActive
+                    ? 'bg-amber-600 text-white border-amber-600 shadow-sm shadow-amber-200'
+                    : 'bg-white text-slate-600 border-slate-200 hover:border-amber-300 hover:text-amber-700'
+                }`}
+              >
+                <span>{mode.label}</span>
+                <span
+                  className={`text-[11px] px-1.5 py-0.5 rounded-full ${
+                    isActive ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-500'
+                  }`}
+                >
+                  {count}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      )}
+
+      {/* ── BARRE DE FILTRES DYNAMIQUE ── */}
       <PropertyFilterBar
         activeType={propertyType}
-        isRental={isRentals}
         filters={filters}
         onFilterChange={setFilters}
         onResetFilters={handleResetFilters}
-        properties={currentData || []}
+        properties={items}
         totalResults={filteredProperties.length}
       />
 
-      {/* États de chargement et erreurs */}
+      {/* ── ÉTATS DE CHARGEMENT ET ERREURS ── */}
       {loading && (
         <div className="text-center py-20 text-slate-400">
-          <div className="animate-spin text-4xl mb-3">⏳</div>
-          <p className="font-medium">Chargement des annonces en cours...</p>
+          <div className="w-10 h-10 border-3 border-slate-700 border-t-transparent rounded-full animate-spin mx-auto mb-3" />
+          <p className="font-medium text-sm">Chargement des biens...</p>
         </div>
       )}
 
       {error && (
-        <div className="bg-red-50 border border-red-200 text-red-600 rounded-2xl p-4 mb-6 text-center">
+        <div className="bg-red-50 border border-red-200 text-red-600 rounded-2xl p-4 mb-6 text-center text-sm">
           {error}
         </div>
       )}
 
-      {/* Affichage des résultats */}
+      {/* ── CONTENU PRINCIPAL : CARTE OU GRILLE ── */}
       {!loading && !error && (
         <>
           {view === 'map' ? (
-            <div className="rounded-3xl overflow-hidden shadow-lg border border-slate-200">
-              {isRentals ? (
-                <RentalPropertiesMap
-                  properties={filteredProperties}
-                  height="650px"
-                />
-              ) : (
-                <PropertiesMap
-                  properties={filteredProperties}
-                  height="650px"
-                />
-              )}
-            </div>
+            <UnifiedPropertyMap properties={filteredProperties} height="650px" />
           ) : filteredProperties.length === 0 ? (
             <div className="text-center py-20 px-4 bg-slate-50/70 border border-dashed border-slate-200 rounded-3xl">
-              <div className="w-16 h-16 mx-auto mb-4 bg-white rounded-2xl shadow-sm flex items-center justify-center text-3xl text-slate-400">
+              <div className="w-16 h-16 mx-auto mb-4 bg-white rounded-2xl shadow-sm flex items-center justify-center text-slate-400">
                 <Building className="w-8 h-8 text-slate-300" />
               </div>
-              <h3 className="text-lg font-bold text-slate-700 mb-1">
-                Aucune annonce trouvée
-              </h3>
+              <h3 className="text-lg font-bold text-slate-700 mb-1">Aucune annonce trouvée</h3>
               <p className="text-sm text-slate-500 max-w-md mx-auto mb-6">
-                Aucun bien ne correspond à vos filtres actuels. Essayez d'élargir votre recherche ou de réinitialiser les filtres.
+                Aucun bien ne correspond à vos filtres actuels. Essayez d'élargir votre recherche.
               </p>
               <button
                 onClick={handleResetFilters}
@@ -393,21 +351,16 @@ export default function Home() {
             </div>
           ) : (
             <>
-              {/* Grille d'annonces paginée */}
+              {/* Grille d'annonces */}
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
                 {paginatedProperties.map((p) => (
-                  <PropertyCard
-                    key={p.id}
-                    property={p}
-                    isRental={isRentals}
-                  />
+                  <PropertyCard key={p.id} property={p} />
                 ))}
               </div>
 
-              {/* ── BARRE DE PAGINATION ── */}
+              {/* ── PAGINATION NUMÉROTÉE ── */}
               {totalPages > 1 && (
                 <div className="mt-10 flex flex-col sm:flex-row items-center justify-between gap-4 border-t border-slate-200 pt-6">
-                  {/* Info compteur */}
                   <p className="text-sm text-slate-500">
                     Affichage de{' '}
                     <span className="font-semibold text-slate-700">
@@ -424,7 +377,6 @@ export default function Home() {
                     {headerInfo.plural}
                   </p>
 
-                  {/* Boutons numérotés */}
                   <div className="flex items-center gap-1.5">
                     <button
                       onClick={() => handlePageChange(currentPage - 1)}
@@ -441,7 +393,7 @@ export default function Home() {
                         onClick={() => handlePageChange(page)}
                         className={`w-10 h-10 rounded-xl text-sm font-semibold transition-all ${
                           currentPage === page
-                            ? 'bg-slate-900 text-white shadow-md shadow-slate-200'
+                            ? 'bg-slate-900 text-white shadow-md'
                             : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50'
                         }`}
                       >
