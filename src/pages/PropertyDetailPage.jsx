@@ -4,32 +4,47 @@ import { useDispatch, useSelector } from 'react-redux';
 import { toggleFavorite } from '../features/favorites/favoriteSlice';
 import BookingModal from '../components/bookings/BookingModal';
 import EditPropertyModal from '../components/property/EditPropertyModal';
-import VersionHistoryModal from '../components/common/VersionHistoryModal';
 import ImageManagerModal from '../components/common/ImageManagerModal';
 import VisitRequestModal from '../components/rental_property/VisitRequestModal';
-import { Camera, Calendar, Pencil , Heart } from 'lucide-react';
+import { 
+  Camera, 
+  Pencil, 
+  Heart, 
+  MapPin, 
+  Maximize2, 
+  FileText, 
+  Zap, 
+  BedDouble, 
+  ShowerHead, 
+  Car, 
+  Users, 
+  Calendar, 
+  CheckCircle2, 
+  Building2, 
+  ShieldCheck, 
+  ExternalLink,
+  Phone,
+  Mail,
+  ChevronLeft,
+  ChevronRight,
+  Sparkles,
+  Wifi,
+  Wind,
+  Tv,
+  Utensils
+} from 'lucide-react';
 import { getPropertyImages } from '../utils/propertyHelpers';
 
-// Dictionnaire de secours pour associer des icônes aux amenities si le backend ne renvoie que du texte
-const AMENITY_ICONS = {
-  wifi: '📶',
-  climatisation: '❄️',
-  piscine: '🏊‍♂️',
-  parking: '🅿️',
-  tv: '📺',
-  cuisine: '🍳',
-  machine: '🧺',
-  securite: '🛡️',
-  balcon: '🌅',
-  jardin: '🏡',
-};
-
-function getAmenityIcon(name = '') {
-  const cleanName = name.toLowerCase().trim();
-  for (const [key, icon] of Object.entries(AMENITY_ICONS)) {
-    if (cleanName.includes(key)) return icon;
-  }
-  return '✨';
+// Icônes Lucide pour les commodités
+function renderAmenityIcon(name = '') {
+  const clean = name.toLowerCase().trim();
+  if (clean.includes('wifi') || clean.includes('internet')) return <Wifi className="w-5 h-5 text-indigo-600" />;
+  if (clean.includes('clim') || clean.includes('air')) return <Wind className="w-5 h-5 text-sky-500" />;
+  if (clean.includes('tv') || clean.includes('télé')) return <Tv className="w-5 h-5 text-purple-500" />;
+  if (clean.includes('cuisine')) return <Utensils className="w-5 h-5 text-amber-500" />;
+  if (clean.includes('parking') || clean.includes('garage')) return <Car className="w-5 h-5 text-slate-600" />;
+  if (clean.includes('securit') || clean.includes('gardien')) return <ShieldCheck className="w-5 h-5 text-emerald-600" />;
+  return <Sparkles className="w-5 h-5 text-amber-500" />;
 }
 
 export default function PropertyDetailPage() {
@@ -42,15 +57,13 @@ export default function PropertyDetailPage() {
   const [activeImageIndex, setActiveImageIndex] = useState(0);
   const [bookingOpen, setBookingOpen] = useState(false);
 
-  // Widget de réservation / demande
+  // Widget réservation
   const [checkIn, setCheckIn] = useState('');
   const [checkOut, setCheckOut] = useState('');
-  const [guests, setGuests] = useState(1);
 
   // Modals
   const [isVisitModalOpen, setIsVisitModalOpen] = useState(false);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
-  const [isHistoryModalOpen, setIsHistoryModalOpen] = useState(false);
   const [isPhotosModalOpen, setIsPhotosModalOpen] = useState(false);
 
   // Auth & Permissions
@@ -60,7 +73,8 @@ export default function PropertyDetailPage() {
     (user.id === property?.host_id ||
       user.id === property?.host?.id ||
       user.entity_id === property?.host?.entity_id ||
-      user.role === 'residence_owner' ||
+      user.role === 'agency' ||
+      user.role === 'real_estate_company' ||
       user.role === 'host')
   );
 
@@ -68,7 +82,6 @@ export default function PropertyDetailPage() {
   const favorites = useSelector((state) => state.favorites?.favorites || []);
   const isFavorite = favorites.some((item) => String(item.id) === String(id));
 
-  // Récupération des données avec fallback d'URL (Properties -> Rentals)
   useEffect(() => {
     const fetchProperty = async () => {
       try {
@@ -96,7 +109,7 @@ export default function PropertyDetailPage() {
   if (loading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-slate-50">
-        <div className="animate-spin rounded-full h-12 w-12 border-4 border-indigo-600 border-t-transparent"></div>
+        <div className="animate-spin rounded-full h-12 w-12 border-4 border-emerald-600 border-t-transparent" />
       </div>
     );
   }
@@ -104,11 +117,11 @@ export default function PropertyDetailPage() {
   if (!property) {
     return (
       <div className="min-h-screen flex flex-col items-center justify-center bg-slate-50 p-4">
-        <h2 className="text-2xl font-bold text-slate-800 mb-2">Logement introuvable</h2>
-        <p className="text-slate-500 mb-6">Ce logement n'existe pas ou a été retiré.</p>
+        <h2 className="text-2xl font-bold text-slate-800 mb-2">Bien introuvable</h2>
+        <p className="text-slate-500 mb-6">Cette annonce n'existe pas ou a été retirée.</p>
         <button
           onClick={() => navigate('/')}
-          className="bg-indigo-600 hover:bg-indigo-700 text-white px-6 py-2.5 rounded-xl transition font-medium"
+          className="bg-emerald-600 hover:bg-emerald-700 text-white px-6 py-2.5 rounded-2xl transition font-semibold"
         >
           Retour à l'accueil
         </button>
@@ -116,47 +129,38 @@ export default function PropertyDetailPage() {
     );
   }
 
-  // Détection de la catégorie
+  // Détection du type
   const listingType = property.listing_type || (property.price_per_month ? 'rental' : 'residence');
   const isLand = listingType === 'sale_land' || listingType === 'rent_land';
   const isSaleHouse = listingType === 'sale_house';
   const isSale = isLand || isSaleHouse;
-  const isRental = listingType === 'rental' || Boolean(property.price_per_month);
+  const isRental = listingType === 'rental' || listingType === 'rent_land' || Boolean(property.price_per_month);
 
-  // Prix d'affichage
   const effectivePrice = isSale
     ? (property.price ?? property.price_per_night ?? 0)
-    : (isRental ? (property.price_per_month ?? property.monthly_rent ?? 0) : (property.price_per_night ?? 0));
+    : (isRental ? (property.price_per_month ?? property.monthly_rent ?? property.price ?? 0) : (property.price_per_night ?? property.price ?? 0));
 
-  const priceUnitLabel = isSale ? "Prix d'achat" : (isRental ? '/ mois' : '/ nuit');
-
-  // Traitement et formatage des images avec fallback professionnel garanti
+  const priceUnitLabel = isSale ? "Prix global" : (isRental ? '/ mois' : '/ nuit');
   const images = getPropertyImages(property);
 
-  // Parsing et normalisation des amenities (tableau, string JSON ou liste séparée par des virgules)
+  // Normalisation des équipements
   let parsedAmenities = [];
   if (Array.isArray(property.amenities)) {
-    parsedAmenities = property.amenities.map((item) => {
-      if (typeof item === 'object' && item !== null) {
-        return { label: item.label || item.name, icon: item.icon || getAmenityIcon(item.label || item.name) };
-      }
-      return { label: item, icon: getAmenityIcon(item) };
-    });
+    parsedAmenities = property.amenities.map((item) => (typeof item === 'object' && item !== null ? item.name || item.label : item));
   } else if (typeof property.amenities === 'string') {
     try {
       const parsed = JSON.parse(property.amenities);
-      if (Array.isArray(parsed)) {
-        parsedAmenities = parsed.map((item) => ({ label: item, icon: getAmenityIcon(item) }));
-      }
+      if (Array.isArray(parsed)) parsedAmenities = parsed;
     } catch {
-      parsedAmenities = property.amenities.split(',').map((item) => ({
-        label: item.trim(),
-        icon: getAmenityIcon(item.trim()),
-      }));
+      parsedAmenities = property.amenities.split(',').map((s) => s.trim()).filter(Boolean);
     }
   }
 
-  // Calcul du tarif global
+  // Coordonnées GPS (par défaut Abidjan : Plateau 5.32° N, -4.01° W)
+  const latitude = property.latitude || property.lat || 5.3261;
+  const longitude = property.longitude || property.lng || -4.0197;
+  const mapEmbedUrl = `https://www.openstreetmap.org/export/embed.html?bbox=${Number(longitude) - 0.01}%2C${Number(latitude) - 0.01}%2C${Number(longitude) + 0.01}%2C${Number(latitude) + 0.01}&layer=mapnik&marker=${latitude}%2C${longitude}`;
+
   const calculateTotalNights = () => {
     if (!checkIn || !checkOut) return 0;
     const start = new Date(checkIn);
@@ -164,26 +168,24 @@ export default function PropertyDetailPage() {
     const diff = (end - start) / (1000 * 60 * 60 * 24);
     return diff > 0 ? diff : 0;
   };
-
   const nights = calculateTotalNights();
-  const priceUnit = isRental ? property.price_per_month : property.price_per_night;
-  const totalPrice = nights * (priceUnit || 0);
+  const totalPrice = nights * (effectivePrice || 0);
 
   return (
-    <div className="min-h-screen bg-slate-50 pb-16">
+    <div className="min-h-screen bg-slate-50 pb-20">
       {/* 🧭 NAVIGATION EN-TÊTE */}
-      <nav className="sticky top-0 z-50 bg-white/80 backdrop-blur-md border-b border-slate-100 px-4 md:px-12 py-4 flex items-center justify-between">
+      <nav className="sticky top-0 z-40 bg-white/85 backdrop-blur-md border-b border-slate-200/80 px-4 md:px-12 py-3.5 flex items-center justify-between">
         <button
           onClick={() => navigate(-1)}
-          className="flex items-center gap-2 text-slate-600 hover:text-slate-900 font-medium transition group"
+          className="flex items-center gap-2 text-slate-600 hover:text-slate-900 font-semibold transition group"
         >
-          <span className="w-9 h-9 rounded-full bg-slate-100 flex items-center justify-center group-hover:bg-slate-200 transition">
-            ←
+          <span className="w-9 h-9 rounded-xl bg-slate-100 flex items-center justify-center group-hover:bg-slate-200 transition">
+            <ChevronLeft className="w-5 h-5 text-slate-700" />
           </span>
-          <span className="hidden sm:inline">Retour</span>
+          <span className="hidden sm:inline text-sm">Retour</span>
         </button>
 
-        <h1 className="text-lg font-bold text-slate-800 truncate max-w-xs md:max-w-md">
+        <h1 className="text-base font-bold text-slate-800 truncate max-w-xs md:max-w-md">
           {property.title}
         </h1>
 
@@ -192,24 +194,26 @@ export default function PropertyDetailPage() {
             <>
               <button
                 onClick={() => setIsPhotosModalOpen(true)}
-                className="bg-pink-50 hover:bg-pink-100 text-pink-600 border border-pink-200 px-3 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5"
-                title="Gérer les photos du logement"
+                className="bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 px-3 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5"
               >
-                <span><Camera size={14} /></span> Photos
+                <Camera className="w-3.5 h-3.5" />
+                <span className="hidden sm:inline">Photos</span>
               </button>
               <button
                 onClick={() => setIsEditModalOpen(true)}
-                className="bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 px-3 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5"
+                className="bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 px-3 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5"
               >
-                <span><Pencil size={14} /></span> Modifier
+                <Pencil className="w-3.5 h-3.5" />
+                <span className="hidden sm:inline">Modifier</span>
               </button>
             </>
           )}
           <button
-            onClick={() => dispatch(toggleFavorite({ ...property, is_rental: false }))}
-            className="w-10 h-10 rounded-full bg-slate-100 hover:bg-rose-50 flex items-center justify-center text-xl transition active:scale-90"
+            onClick={() => dispatch(toggleFavorite({ ...property, is_rental: isRental }))}
+            className="w-9 h-9 rounded-xl bg-slate-100 hover:bg-rose-50 flex items-center justify-center transition active:scale-95"
+            aria-label="Favoris"
           >
-            {isFavorite ? '❤️' : <Heart />}
+            <Heart className={`w-4 h-4 transition ${isFavorite ? 'fill-rose-500 text-rose-500' : 'text-slate-600'}`} />
           </button>
         </div>
       </nav>
@@ -217,30 +221,26 @@ export default function PropertyDetailPage() {
       <main className="max-w-7xl mx-auto px-4 md:px-8 pt-6">
         {/* GALERIE D'IMAGES */}
         <section className="mb-8">
-          <div className="relative h-[350px] md:h-[500px] w-full rounded-3xl overflow-hidden shadow-lg bg-slate-200">
+          <div className="relative h-[340px] md:h-[480px] w-full rounded-3xl overflow-hidden shadow-sm border border-slate-200 bg-slate-100">
             <img
               src={images[activeImageIndex]}
               alt={property.title}
-              className="w-full h-full object-cover transition-all duration-500"
+              className="w-full h-full object-cover transition-all duration-300"
             />
 
             {images.length > 1 && (
               <>
                 <button
-                  onClick={() =>
-                    setActiveImageIndex((prev) => (prev === 0 ? images.length - 1 : prev - 1))
-                  }
-                  className="absolute left-4 top-1/2 -translate-y-1/2 w-11 h-11 rounded-full bg-white/80 hover:bg-white backdrop-blur shadow-md flex items-center justify-center text-xl"
+                  onClick={() => setActiveImageIndex((prev) => (prev === 0 ? images.length - 1 : prev - 1))}
+                  className="absolute left-4 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-white/80 hover:bg-white backdrop-blur shadow flex items-center justify-center"
                 >
-                  ❮
+                  <ChevronLeft className="w-5 h-5 text-slate-700" />
                 </button>
                 <button
-                  onClick={() =>
-                    setActiveImageIndex((prev) => (prev === images.length - 1 ? 0 : prev + 1))
-                  }
-                  className="absolute right-4 top-1/2 -translate-y-1/2 w-11 h-11 rounded-full bg-white/80 hover:bg-white backdrop-blur shadow-md flex items-center justify-center text-xl"
+                  onClick={() => setActiveImageIndex((prev) => (prev === images.length - 1 ? 0 : prev + 1))}
+                  className="absolute right-4 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-white/80 hover:bg-white backdrop-blur shadow flex items-center justify-center"
                 >
-                  ❯
+                  <ChevronRight className="w-5 h-5 text-slate-700" />
                 </button>
               </>
             )}
@@ -253,9 +253,7 @@ export default function PropertyDetailPage() {
                   key={idx}
                   onClick={() => setActiveImageIndex(idx)}
                   className={`relative w-24 h-20 rounded-2xl overflow-hidden flex-shrink-0 border-2 transition ${
-                    activeImageIndex === idx
-                      ? 'border-indigo-600 scale-105'
-                      : 'border-transparent opacity-70 hover:opacity-100'
+                    activeImageIndex === idx ? 'border-emerald-600 scale-105' : 'border-transparent opacity-65 hover:opacity-100'
                   }`}
                 >
                   <img src={imgUrl} alt="" className="w-full h-full object-cover" />
@@ -265,209 +263,326 @@ export default function PropertyDetailPage() {
           )}
         </section>
 
-        {/* 📑 DISPOSITION DÉTAILS / CÔTÉ DROIT */}
+        {/* CONTENU PRINCIPAL */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-10">
           
-          {/* COLONNE GAUCHE : DESCRIPTION & AMENITIES */}
+          {/* COLONNE GAUCHE (INFOS, CARTE, DÉTAILS) */}
           <div className="lg:col-span-2 space-y-8">
             <div>
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2 text-sm font-semibold uppercase tracking-wide">
-                  <span className={isRental ? 'text-blue-600' : 'text-rose-500'}>
-                    📍 {property.city || 'Abidjan'}
-                  </span>
-                  {property.quarter && <span className="text-slate-400">• {property.quarter}</span>}
-                </div>
-
-                <div className="flex items-center gap-2">
-                </div>
+              <div className="flex items-center gap-2 text-sm font-semibold uppercase tracking-wider text-emerald-600 mb-1">
+                <MapPin className="w-4 h-4 text-emerald-600" />
+                <span>{property.city || 'Abidjan'}</span>
+                {property.quarter && <span className="text-slate-400">• {property.quarter}</span>}
+                {property.locality && <span className="text-slate-400">• {property.locality}</span>}
               </div>
 
-              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mt-1">
-                <h1 className="text-3xl font-extrabold text-slate-800">
-                  {property.title}
-                </h1>
-                {isOwner && (
-                  <div className="flex items-center gap-2">
-                    <button
-                      onClick={() => setIsPhotosModalOpen(true)}
-                      className="self-start sm:self-auto bg-pink-50 hover:bg-pink-100 text-pink-600 border border-pink-200 px-4 py-2 rounded-xl text-xs font-bold transition flex items-center gap-1.5 shadow-sm"
-                    >
-                      <span><Camera size={14} /></span> Gérer les photos
-                    </button>
-                    <button
-                      onClick={() => setIsEditModalOpen(true)}
-                      className="self-start sm:self-auto bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 px-4 py-2 rounded-xl text-xs font-bold transition flex items-center gap-1.5 shadow-sm"
-                    >
-                      <span><Pencil size={14} /></span> Modifier ce logement
-                    </button>
-                  </div>
-                )}
-              </div>
+              <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
+                {property.title}
+              </h1>
             </div>
 
-            {/* SPÉCIFICATIONS EN BREF */}
-            <div className="flex flex-wrap gap-4 py-4 border-y border-slate-200 text-slate-600 text-sm font-medium">
+            {/* BADGES CARACTÉRISTIQUES CLÉS */}
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 py-4 border-y border-slate-200">
               {isLand ? (
                 <>
-                  {property.surface_area && (
-                    <div className="flex items-center gap-2 bg-white px-4 py-2 rounded-2xl shadow-sm border border-slate-100">
-                      <span>📐</span>
-                      <span className="font-bold text-slate-800">{Number(property.surface_area).toLocaleString('fr-FR')} m²</span>
+                  <div className="bg-white p-3 rounded-2xl border border-slate-200 shadow-sm flex items-center gap-2.5">
+                    <Maximize2 className="w-5 h-5 text-amber-600" />
+                    <div>
+                      <p className="text-[11px] text-slate-400 uppercase font-semibold">Superficie</p>
+                      <p className="font-bold text-slate-800 text-sm">{Number(property.surface_area || 0).toLocaleString('fr-FR')} m²</p>
                     </div>
-                  )}
-                  {property.title_deed_type && (
-                    <div className="flex items-center gap-2 bg-white px-4 py-2 rounded-2xl shadow-sm border border-slate-100">
-                      <span>📄</span>
-                      <span>Titre : {property.title_deed_type}</span>
-                    </div>
-                  )}
-                  <div className="flex items-center gap-2 bg-white px-4 py-2 rounded-2xl shadow-sm border border-slate-100">
-                    <span>⚡</span>
-                    <span>{property.is_serviced ? 'Viabilisé (Eau/Élec)' : 'Non viabilisé'}</span>
                   </div>
-                  {property.topography && (
-                    <div className="flex items-center gap-2 bg-white px-4 py-2 rounded-2xl shadow-sm border border-slate-100 capitalize">
-                      <span>🌄</span>
-                      <span>Terrain {property.topography}</span>
+                  <div className="bg-white p-3 rounded-2xl border border-slate-200 shadow-sm flex items-center gap-2.5">
+                    <FileText className="w-5 h-5 text-blue-600" />
+                    <div>
+                      <p className="text-[11px] text-slate-400 uppercase font-semibold">Titre</p>
+                      <p className="font-bold text-slate-800 text-sm">{property.title_deed_type || 'Non spécifié'}</p>
                     </div>
-                  )}
+                  </div>
+                  <div className="bg-white p-3 rounded-2xl border border-slate-200 shadow-sm flex items-center gap-2.5">
+                    <Zap className="w-5 h-5 text-emerald-600" />
+                    <div>
+                      <p className="text-[11px] text-slate-400 uppercase font-semibold">Viabilisation</p>
+                      <p className="font-bold text-slate-800 text-sm">{property.is_serviced ? 'Viabilisé' : 'Non viabilisé'}</p>
+                    </div>
+                  </div>
                 </>
               ) : (
                 <>
-                  <div className="flex items-center gap-2 bg-white px-4 py-2 rounded-2xl shadow-sm border border-slate-100">
-                    <span>🛏</span>
-                    <span>{property.num_rooms || property.num_bedrooms || 1} Pièce(s)</span>
+                  <div className="bg-white p-3 rounded-2xl border border-slate-200 shadow-sm flex items-center gap-2.5">
+                    <BedDouble className="w-5 h-5 text-indigo-600" />
+                    <div>
+                      <p className="text-[11px] text-slate-400 uppercase font-semibold">Pièces</p>
+                      <p className="font-bold text-slate-800 text-sm">{property.rooms || property.num_rooms || 1} pièces</p>
+                    </div>
                   </div>
-                  {property.surface_area && (
-                    <div className="flex items-center gap-2 bg-white px-4 py-2 rounded-2xl shadow-sm border border-slate-100">
-                      <span>📐</span>
-                      <span>{Number(property.surface_area).toLocaleString('fr-FR')} m²</span>
+                  <div className="bg-white p-3 rounded-2xl border border-slate-200 shadow-sm flex items-center gap-2.5">
+                    <Maximize2 className="w-5 h-5 text-amber-600" />
+                    <div>
+                      <p className="text-[11px] text-slate-400 uppercase font-semibold">Superficie</p>
+                      <p className="font-bold text-slate-800 text-sm">{property.surface_area ? `${Number(property.surface_area).toLocaleString('fr-FR')} m²` : 'N/C'}</p>
                     </div>
-                  )}
-                  {property.bathrooms && (
-                    <div className="flex items-center gap-2 bg-white px-4 py-2 rounded-2xl shadow-sm border border-slate-100">
-                      <span>🚿</span>
-                      <span>{property.bathrooms} Salle(s) de bain</span>
+                  </div>
+                  <div className="bg-white p-3 rounded-2xl border border-slate-200 shadow-sm flex items-center gap-2.5">
+                    <ShowerHead className="w-5 h-5 text-sky-500" />
+                    <div>
+                      <p className="text-[11px] text-slate-400 uppercase font-semibold">Sanitaires</p>
+                      <p className="font-bold text-slate-800 text-sm">{property.bathrooms || 1} SdB</p>
                     </div>
-                  )}
-                  {isSaleHouse && property.has_garage && (
-                    <div className="flex items-center gap-2 bg-white px-4 py-2 rounded-2xl shadow-sm border border-slate-100">
-                      <span>🚗</span>
-                      <span>Garage inclus</span>
+                  </div>
+                  <div className="bg-white p-3 rounded-2xl border border-slate-200 shadow-sm flex items-center gap-2.5">
+                    <Users className="w-5 h-5 text-slate-600" />
+                    <div>
+                      <p className="text-[11px] text-slate-400 uppercase font-semibold">Capacité</p>
+                      <p className="font-bold text-slate-800 text-sm">{property.max_guests ? `${property.max_guests} pers.` : 'Standard'}</p>
                     </div>
-                  )}
-                  {!isSale && property.max_guests && (
-                    <div className="flex items-center gap-2 bg-white px-4 py-2 rounded-2xl shadow-sm border border-slate-100">
-                      <span>👥</span>
-                      <span>Jusqu'à {property.max_guests} personnes</span>
-                    </div>
-                  )}
+                  </div>
                 </>
               )}
             </div>
 
             {/* DESCRIPTION */}
             <div className="space-y-3">
-              <h3 className="text-xl font-bold text-slate-800">
-                {isLand ? 'À propos de ce terrain' : (isSaleHouse ? 'À propos de cette maison' : 'À propos de ce logement')}
-              </h3>
-              <p className="text-slate-600 leading-relaxed whitespace-pre-line">
+              <h3 className="text-xl font-bold text-slate-900">À propos de ce bien</h3>
+              <p className="text-slate-600 leading-relaxed whitespace-pre-line text-sm sm:text-base">
                 {property.description || 'Aucune description fournie.'}
               </p>
             </div>
 
-            {/* AMÉNAGEMENTS ET SERVICES (AMENITIES) */}
+            {/* CONDITIONS FINANCIÈRES DÉTAILLÉES */}
+            <div className="bg-slate-100/70 p-5 rounded-3xl border border-slate-200 space-y-3">
+              <h4 className="text-sm font-bold text-slate-800 uppercase tracking-wider">
+                Conditions & Modalités financières
+              </h4>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs sm:text-sm">
+                {isRental ? (
+                  <>
+                    <div className="bg-white p-3 rounded-xl border border-slate-200">
+                      <span className="text-slate-400 block mb-0.5">Caution demandée :</span>
+                      <span className="font-bold text-slate-800">{property.caution_months || 2} mois de loyer</span>
+                    </div>
+                    <div className="bg-white p-3 rounded-xl border border-slate-200">
+                      <span className="text-slate-400 block mb-0.5">Avance de loyer :</span>
+                      <span className="font-bold text-slate-800">{property.advance_months || 2} mois</span>
+                    </div>
+                    <div className="bg-white p-3 rounded-xl border border-slate-200">
+                      <span className="text-slate-400 block mb-0.5">Frais d'agence :</span>
+                      <span className="font-bold text-slate-800">{property.agency_fees ? `${property.agency_fees} FCFA` : '1 mois'}</span>
+                    </div>
+                  </>
+                ) : isSale ? (
+                  <>
+                    <div className="bg-white p-3 rounded-xl border border-slate-200">
+                      <span className="text-slate-400 block mb-0.5">Frais de notaire estimés :</span>
+                      <span className="font-bold text-slate-800">~ 7% à 10%</span>
+                    </div>
+                    <div className="bg-white p-3 rounded-xl border border-slate-200">
+                      <span className="text-slate-400 block mb-0.5">Type de cession :</span>
+                      <span className="font-bold text-slate-800">{property.title_deed_type || 'Vente directe'}</span>
+                    </div>
+                    <div className="bg-white p-3 rounded-xl border border-slate-200">
+                      <span className="text-slate-400 block mb-0.5">Paiement échelonné :</span>
+                      <span className="font-bold text-slate-800">{property.staggered_payment ? 'Accepté' : 'Non disponible'}</span>
+                    </div>
+                  </>
+                ) : (
+                  <>
+                    <div className="bg-white p-3 rounded-xl border border-slate-200">
+                      <span className="text-slate-400 block mb-0.5">Check-in :</span>
+                      <span className="font-bold text-slate-800">À partir de 14:00</span>
+                    </div>
+                    <div className="bg-white p-3 rounded-xl border border-slate-200">
+                      <span className="text-slate-400 block mb-0.5">Check-out :</span>
+                      <span className="font-bold text-slate-800">Jusqu'à 12:00</span>
+                    </div>
+                    <div className="bg-white p-3 rounded-xl border border-slate-200">
+                      <span className="text-slate-400 block mb-0.5">Annulation gratuite :</span>
+                      <span className="font-bold text-emerald-600">Sous 3h après entrée</span>
+                    </div>
+                  </>
+                )}
+              </div>
+            </div>
+
+            {/* ÉQUIPEMENTS & COMMODITÉS */}
             {!isLand && (
               <div className="space-y-4">
-                <h3 className="text-xl font-bold text-slate-800">Ce que propose ce bien</h3>
+                <h3 className="text-xl font-bold text-slate-900">Équipements & Prestations</h3>
                 {parsedAmenities.length > 0 ? (
-                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 text-sm text-slate-700">
+                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 text-sm">
                     {parsedAmenities.map((amenity, idx) => (
                       <div
                         key={idx}
-                        className="flex items-center gap-3 bg-white px-4 py-3 rounded-2xl shadow-sm border border-slate-100"
+                        className="flex items-center gap-2.5 bg-white px-3.5 py-3 rounded-2xl border border-slate-200 shadow-sm"
                       >
-                        <span className="text-xl">{amenity.icon}</span>
-                        <span className="font-medium text-slate-800">{amenity.label}</span>
+                        {renderAmenityIcon(amenity)}
+                        <span className="font-medium text-slate-700">{amenity}</span>
                       </div>
                     ))}
                   </div>
                 ) : (
-                  <p className="text-slate-500 italic">Aucun aménagement spécifié.</p>
+                  <p className="text-slate-400 italic text-sm">Aucun équipement additionnel spécifié.</p>
                 )}
               </div>
             )}
+
+            {/* 🗺️ CARTE DE LOCALISATION DU BIEN */}
+            <div className="space-y-4 pt-2">
+              <div className="flex items-center justify-between">
+                <div>
+                  <h3 className="text-xl font-bold text-slate-900">Localisation précise</h3>
+                  <p className="text-xs text-slate-500 mt-0.5">
+                    {property.address || property.quarter || 'Abidjan, Côte d\'Ivoire'}
+                  </p>
+                </div>
+                <a
+                  href={`https://www.google.com/maps/dir/?api=1&destination=${latitude},${longitude}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-600 hover:text-emerald-700 bg-emerald-50 px-3 py-1.5 rounded-xl border border-emerald-200"
+                >
+                  <ExternalLink className="w-3.5 h-3.5" />
+                  Itinéraire
+                </a>
+              </div>
+
+              {/* Rendu carte OpenStreetMap */}
+              <div className="h-72 w-full rounded-3xl overflow-hidden border border-slate-200 shadow-sm relative bg-slate-100">
+                <iframe
+                  title="Carte du bien"
+                  width="100%"
+                  height="100%"
+                  frameBorder="0"
+                  scrolling="no"
+                  src={mapEmbedUrl}
+                  className="filter contrast-[1.05]"
+                />
+              </div>
+            </div>
+
+            {/* 👤 FICHE DU PROPRIÉTAIRE / AGENCE */}
+            <div className="bg-white p-6 rounded-3xl border border-slate-200 shadow-sm flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+              <div className="flex items-center gap-4">
+                <div className="w-14 h-14 rounded-2xl bg-emerald-100 text-emerald-700 flex items-center justify-center font-bold text-xl">
+                  {property.host?.company_name ? (
+                    <Building2 className="w-7 h-7 text-emerald-700" />
+                  ) : (
+                    (property.host?.first_name?.[0] || 'I')
+                  )}
+                </div>
+                <div>
+                  <div className="flex items-center gap-2">
+                    <h4 className="font-bold text-slate-800 text-base">
+                      {property.host?.company_name || `${property.host?.first_name || 'Hôte'} ${property.host?.last_name || 'Immobilia'}`}
+                    </h4>
+                    <span className="inline-flex items-center gap-1 text-[11px] font-semibold bg-emerald-50 text-emerald-700 px-2 py-0.5 rounded-full border border-emerald-200">
+                      <CheckCircle2 className="w-3 h-3 text-emerald-600" /> Vérifié
+                    </span>
+                  </div>
+                  <p className="text-xs text-slate-500 mt-0.5">
+                    {property.host?.rccm_number ? `RCCM : ${property.host.rccm_number}` : 'Membre certifié Immobilia'}
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-2 w-full sm:w-auto">
+                {property.host?.phone && (
+                  <a
+                    href={`tel:${property.host.phone}`}
+                    className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border border-slate-200 text-xs font-bold text-slate-700 hover:bg-slate-50 transition"
+                  >
+                    <Phone className="w-3.5 h-3.5" /> Appeler
+                  </a>
+                )}
+                {property.host?.email && (
+                  <a
+                    href={`mailto:${property.host.email}`}
+                    className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-slate-900 text-white text-xs font-bold hover:bg-slate-800 transition"
+                  >
+                    <Mail className="w-3.5 h-3.5" /> Message
+                  </a>
+                )}
+              </div>
+            </div>
+
           </div>
 
-          {/* COLONNE DROITE : CARD TARIF / RÉSERVATION / VISITE */}
+          {/* COLONNE DROITE : CARD RÉSERVATION & ACTIONS */}
           <div className="lg:col-span-1">
-            <div className="sticky top-24 bg-white rounded-3xl p-6 shadow-xl border border-slate-100 space-y-6">
+            <div className="sticky top-24 bg-white rounded-3xl p-6 shadow-sm border border-slate-200 space-y-6">
               <div className="flex items-baseline justify-between border-b border-slate-100 pb-4">
                 <div>
-                  <span className="text-3xl font-extrabold text-slate-800">
+                  <span className="text-2xl sm:text-3xl font-extrabold text-slate-900">
                     {Number(effectivePrice || 0).toLocaleString('fr-FR')} FCFA
                   </span>
-                  <span className="text-slate-400 text-sm ml-1">
+                  <span className="text-slate-400 text-xs ml-1 font-medium">
                     {priceUnitLabel}
                   </span>
                 </div>
-                <span
-                  className={`text-xs font-semibold px-2.5 py-1 rounded-full ${
-                    isLand
-                      ? 'bg-amber-50 text-amber-700 border border-amber-200'
-                      : (isSaleHouse
-                        ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-                        : (isRental ? 'bg-blue-50 text-blue-600' : 'bg-rose-50 text-rose-600'))
-                  }`}
-                >
-                  {isLand ? 'Terrain à Vendre' : (isSaleHouse ? 'Maison à Vendre' : (isRental ? 'Location mensuelle' : 'Résidence meublée'))}
+                <span className="text-xs font-bold px-2.5 py-1 rounded-full bg-slate-100 text-slate-700">
+                  {isLand ? 'Terrain' : (isSaleHouse ? 'Vente' : (isRental ? 'Location' : 'Meublé'))}
                 </span>
               </div>
 
-              {/* SECTION ACTION : BOUTON DE VISITE OU RÉSERVATION */}
+              {/* ACTIONS SELON LE TYPE */}
               {isSale ? (
                 <div className="space-y-4">
-                  <p className="text-slate-500 text-sm leading-relaxed">
-                    {isLand
-                      ? "Ce terrain est disponible à l'achat direct. Vous pouvez enregistrer une date et heure pour planifier une visite du site."
-                      : "Cette propriété est disponible à l'acquisition. Enregistrez une date et heure souhaitées pour visiter la maison."}
+                  <p className="text-slate-500 text-xs leading-relaxed">
+                    Ce bien est disponible à la vente. Réservez une visite pour vérifier le site et consulter les documents fonciers originaux.
                   </p>
                   <button
                     type="button"
                     onClick={() => setIsVisitModalOpen(true)}
-                    className={`w-full font-extrabold py-3.5 rounded-2xl text-white shadow-lg transition active:scale-95 flex items-center justify-center gap-2 ${
-                      isLand
-                        ? 'bg-amber-600 hover:bg-amber-700 shadow-amber-500/25'
-                        : 'bg-emerald-600 hover:bg-emerald-700 shadow-emerald-500/25'
-                    }`}
+                    className="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3.5 rounded-2xl shadow-sm transition active:scale-95 flex items-center justify-center gap-2 text-sm"
                   >
-                    <span>📅</span> {isLand ? 'Planifier une visite du terrain' : 'Planifier une visite de la maison'}
+                    <Calendar className="w-4 h-4" /> Planifier une visite
                   </button>
                 </div>
               ) : isRental ? (
                 <div className="space-y-4">
-                  <p className="text-slate-500 text-sm leading-relaxed">
-                    Ce logement est disponible pour un bail de longue durée. Enregistrez une date et heure de visite avec le propriétaire.
+                  <p className="text-slate-500 text-xs leading-relaxed">
+                    Logement destiné à la location longue durée. Prenez rendez-vous directement avec le gestionnaire pour une visite des lieux.
                   </p>
                   <button
                     type="button"
                     onClick={() => setIsVisitModalOpen(true)}
-                    className="w-full bg-blue-600 hover:bg-blue-700 text-white font-extrabold py-3.5 rounded-2xl shadow-lg hover:shadow-blue-500/25 transition active:scale-95 flex items-center justify-center gap-2"
+                    className="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3.5 rounded-2xl shadow-sm transition active:scale-95 flex items-center justify-center gap-2 text-sm"
                   >
-                    <span><Calendar /></span> Planifier une visite
+                    <Calendar className="w-4 h-4" /> Demander une visite
                   </button>
                 </div>
               ) : (
+                /* Résidence courte durée */
                 <div className="space-y-4">
+                  <div className="grid grid-cols-2 gap-2">
+                    <div>
+                      <label className="block text-[11px] font-bold text-slate-500 uppercase mb-1">Arrivée</label>
+                      <input
+                        type="date"
+                        value={checkIn}
+                        onChange={(e) => setCheckIn(e.target.value)}
+                        className="w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-bold text-slate-500 uppercase mb-1">Départ</label>
+                      <input
+                        type="date"
+                        value={checkOut}
+                        onChange={(e) => setCheckOut(e.target.value)}
+                        className="w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                      />
+                    </div>
+                  </div>
+
                   {nights > 0 && (
-                    <div className="space-y-2 text-sm text-slate-600 border-t border-slate-100 pt-4">
+                    <div className="space-y-2 text-xs text-slate-600 border-t border-slate-100 pt-3">
                       <div className="flex justify-between">
                         <span>{Number(effectivePrice).toLocaleString('fr-FR')} FCFA x {nights} nuit(s)</span>
-                        <span>{Number(totalPrice).toLocaleString('fr-FR')} FCFA</span>
+                        <span className="font-semibold">{Number(totalPrice).toLocaleString('fr-FR')} FCFA</span>
                       </div>
-                      <div className="flex justify-between font-bold text-slate-800 text-base pt-2 border-t border-slate-100">
-                        <span>Total</span>
+                      <div className="flex justify-between font-bold text-slate-900 text-sm pt-2 border-t border-slate-100">
+                        <span>Total estimé</span>
                         <span>{Number(totalPrice).toLocaleString('fr-FR')} FCFA</span>
                       </div>
                     </div>
@@ -475,17 +590,17 @@ export default function PropertyDetailPage() {
 
                   <button
                     onClick={() => setBookingOpen(true)}
-                    className="w-full bg-rose-500 hover:bg-rose-600 text-white font-extrabold py-3.5 rounded-2xl shadow-lg hover:shadow-rose-500/25 transition active:scale-95"
+                    className="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3.5 rounded-2xl shadow-sm transition active:scale-95 text-sm"
                   >
-                    {nights > 0 ? 'Réserver maintenant' : 'Vérifier la disponibilité'}
+                    {nights > 0 ? 'Réserver maintenant' : 'Sélectionner des dates'}
                   </button>
 
                   <button
                     type="button"
                     onClick={() => setIsVisitModalOpen(true)}
-                    className="w-full bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold py-2.5 rounded-2xl text-xs transition flex items-center justify-center gap-1.5"
+                    className="w-full bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold py-2.5 rounded-2xl text-xs transition flex items-center justify-center gap-1.5"
                   >
-                    <span><Calendar/></span> Planifier une visite préalable
+                    <Calendar className="w-3.5 h-3.5" /> Planifier une visite préalable
                   </button>
                 </div>
               )}
@@ -495,7 +610,15 @@ export default function PropertyDetailPage() {
         </div>
       </main>
 
-      {bookingOpen && <BookingModal property={property} onClose={() => setBookingOpen(false)} />}
+      {/* MODALS */}
+      {bookingOpen && (
+        <BookingModal
+          property={property}
+          initialCheckIn={checkIn}
+          initialCheckOut={checkOut}
+          onClose={() => setBookingOpen(false)}
+        />
+      )}
 
       <VisitRequestModal
         isOpen={isVisitModalOpen}
@@ -503,14 +626,13 @@ export default function PropertyDetailPage() {
         property={property}
         isRental={isRental}
       />
-      
+
       <EditPropertyModal
         isOpen={isEditModalOpen}
         onClose={() => setIsEditModalOpen(false)}
         property={property}
         onUpdated={(updatedProp) => setProperty(updatedProp)}
       />
-
 
       <ImageManagerModal
         isOpen={isPhotosModalOpen}
@@ -524,4 +646,3 @@ export default function PropertyDetailPage() {
     </div>
   );
 }
-

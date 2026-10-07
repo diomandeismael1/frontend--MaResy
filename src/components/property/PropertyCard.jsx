@@ -10,6 +10,17 @@ import {
   getPropertyCoverImage,
   DEFAULT_PROPERTY_IMAGES,
 } from '../../utils/propertyHelpers';
+import {
+  Heart,
+  MapPin,
+  Maximize2,
+  Bed,
+  ShowerHead,
+  Zap,
+  Car,
+  CheckCircle2,
+  ImageOff,
+} from 'lucide-react';
 
 export default function PropertyCard({ property, onBook }) {
   const dispatch = useDispatch();
@@ -78,7 +89,7 @@ export default function PropertyCard({ property, onBook }) {
             />
           ) : (
             <div className="w-full h-full flex flex-col items-center justify-center bg-gradient-to-br from-slate-50 to-slate-100 text-slate-400">
-              <span className="text-5xl select-none mb-1">{badgeConfig.emoji}</span>
+              <ImageOff className="w-10 h-10 mb-2 stroke-[1.5]" />
               <span className="text-[11px] font-medium text-slate-400">
                 Photo indisponible
               </span>
@@ -106,11 +117,17 @@ export default function PropertyCard({ property, onBook }) {
             className="
               absolute top-3.5 right-3.5 w-9 h-9 rounded-full
               bg-white/80 hover:bg-white backdrop-blur-md
-              flex items-center justify-center text-lg
+              flex items-center justify-center
               shadow-sm transition active:scale-90 z-10
             "
           >
-            {isFavorite ? '❤️' : '🤍'}
+            <Heart
+              className={`w-4 h-4 transition-colors ${
+                isFavorite
+                  ? 'fill-rose-500 text-rose-500'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
+            />
           </button>
         </div>
 
@@ -118,16 +135,18 @@ export default function PropertyCard({ property, onBook }) {
         <div className="p-5 flex flex-col space-y-3">
           {/* LIGNE LOCALISATION & SPÉCIFICATIONS CLÉS */}
           <div className="flex items-center justify-between text-xs font-semibold text-slate-500 gap-2">
-            <span className="truncate max-w-[170px]" title={shortLocation}>
-              📍 {shortLocation}
+            <span className="inline-flex items-center gap-1 truncate max-w-[170px]" title={shortLocation}>
+              <MapPin className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+              <span className="truncate">{shortLocation}</span>
             </span>
 
             {/* SPÉCIFICITÉS SELON LA CATÉGORIE */}
             {specs.isLand ? (
               <div className="flex items-center gap-1.5 text-slate-700 font-bold shrink-0">
                 {specs.surface && (
-                  <span className="bg-amber-50 text-amber-700 px-2 py-0.5 rounded-lg border border-amber-200/60">
-                    📐 {specs.surface.toLocaleString('fr-FR')} m²
+                  <span className="inline-flex items-center gap-1 bg-amber-50 text-amber-700 px-2 py-0.5 rounded-lg border border-amber-200/60">
+                    <Maximize2 className="w-3 h-3" />
+                    <span>{specs.surface.toLocaleString('fr-FR')} m²</span>
                   </span>
                 )}
                 {specs.titleDeed && (
@@ -139,13 +158,18 @@ export default function PropertyCard({ property, onBook }) {
             ) : (
               <div className="flex items-center gap-1.5 text-slate-600 font-bold shrink-0">
                 {specs.rooms && (
-                  <span>
-                    🛏 {specs.rooms} {isRentalMode ? 'ch.' : 'pièces'}
+                  <span className="inline-flex items-center gap-1">
+                    <Bed className="w-3.5 h-3.5 text-slate-400" />
+                    <span>
+                      {specs.rooms} {isRentalMode ? 'ch.' : 'pièces'}
+                    </span>
                   </span>
                 )}
                 {specs.surface && (
-                  <span className="text-slate-400 font-normal text-[11px]">
-                    • 📐 {specs.surface.toLocaleString('fr-FR')} m²
+                  <span className="inline-flex items-center gap-1 text-slate-400 font-normal text-[11px]">
+                    <span>•</span>
+                    <Maximize2 className="w-3 h-3 text-slate-400" />
+                    <span>{specs.surface.toLocaleString('fr-FR')} m²</span>
                   </span>
                 )}
               </div>
@@ -164,31 +188,41 @@ export default function PropertyCard({ property, onBook }) {
           <div className="flex flex-wrap gap-1.5 pt-1">
             {specs.isLand && property?.is_serviced !== undefined && (
               <span
-                className={`px-2 py-0.5 rounded-lg font-medium text-[11px] ${
+                className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-lg font-medium text-[11px] ${
                   specs.isServiced
                     ? 'bg-emerald-50 text-emerald-700 border border-emerald-200/80'
                     : 'bg-slate-100 text-slate-500'
                 }`}
               >
-                {specs.isServiced ? '⚡ Viabilisé' : 'Non viabilisé'}
+                {specs.isServiced ? (
+                  <>
+                    <Zap className="w-3 h-3 text-emerald-600" />
+                    <span>Viabilisé</span>
+                  </>
+                ) : (
+                  'Non viabilisé'
+                )}
               </span>
             )}
 
             {specs.hasGarage && (
-              <span className="px-2 py-0.5 rounded-lg text-[11px] bg-slate-100 text-slate-600 font-medium">
-                🚗 Garage
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[11px] bg-slate-100 text-slate-600 font-medium">
+                <Car className="w-3 h-3 text-slate-500" />
+                <span>Garage</span>
               </span>
             )}
 
             {specs.bathrooms && (
-              <span className="px-2 py-0.5 rounded-lg text-[11px] bg-slate-100 text-slate-600 font-medium">
-                🚿 {specs.bathrooms} sdb
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[11px] bg-slate-100 text-slate-600 font-medium">
+                <ShowerHead className="w-3 h-3 text-slate-500" />
+                <span>{specs.bathrooms} sdb</span>
               </span>
             )}
 
             {specs.staggeredPayment && (
-              <span className="px-2 py-0.5 rounded-lg text-[11px] bg-emerald-50 text-emerald-700 font-medium border border-emerald-100">
-                ✓ Paiement échelonné
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[11px] bg-emerald-50 text-emerald-700 font-medium border border-emerald-100">
+                <CheckCircle2 className="w-3 h-3 text-emerald-600" />
+                <span>Paiement échelonné</span>
               </span>
             )}
           </div>

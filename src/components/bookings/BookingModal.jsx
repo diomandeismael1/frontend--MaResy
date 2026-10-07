@@ -8,26 +8,30 @@ import {
   clearStatus,
 } from '../../features/bookings/bookingSlice';
 import BookingCalendar from './BookingCalendar';
-import PaymentStep from './PaymentStep';
+import BookingSummaryStep from './BookingSummaryStep';
 import BookingReceiptModal from './BookingReceiptModal';
 
-const BookingModal = ({ property, onClose }) => {
+const BookingModal = ({ property, initialCheckIn = '', initialCheckOut = '', onClose }) => {
   const dispatch = useDispatch();
   const navigate = useNavigate();
 
+  const { user } = useSelector((state) => state.auth);
   const { loading, error, success, availability, receipt, current } = useSelector(
     (state) => state.bookings
   );
   const propertyId = property?.id;
   const pricePerNight = Number(property?.price_per_night || property?.price || 0);
 
-  // Étape courante du Wizard : 1 = Dates, 2 = Paiement, 3 = Confirmation
+  // Étape courante du Wizard : 1 = Dates, 2 = Récapitulatif, 3 = Confirmation
   const [currentStep, setCurrentStep] = useState(1);
 
   // Dates sélectionnées
-  const [checkIn, setCheckIn] = useState('');
-  const [checkOut, setCheckOut] = useState('');
+  const [checkIn, setCheckIn] = useState(initialCheckIn || '');
+  const [checkOut, setCheckOut] = useState(initialCheckOut || '');
   const [dateError, setDateError] = useState(null);
+
+  // Modal de confirmation en 2 étapes
+  const [showConfirmDialog, setShowConfirmDialog] = useState(false);
 
   // Modale de reçu dédiée
   const [showReceiptModal, setShowReceiptModal] = useState(false);
@@ -51,6 +55,7 @@ const BookingModal = ({ property, onClose }) => {
   // Passage automatique à l'étape 3 en cas de succès
   useEffect(() => {
     if (success) {
+      setShowConfirmDialog(false);
       setCurrentStep(3);
     }
   }, [success]);
@@ -58,11 +63,17 @@ const BookingModal = ({ property, onClose }) => {
   // Fermer la modale avec la touche "Échap"
   useEffect(() => {
     const handleKeyDown = (e) => {
-      if (e.key === 'Escape') onClose();
+      if (e.key === 'Escape') {
+        if (showConfirmDialog) {
+          setShowConfirmDialog(false);
+        } else {
+          onClose();
+        }
+      }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [onClose]);
+  }, [onClose, showConfirmDialog]);
 
   // Calcul dynamique du nombre de nuits
   const nights = useMemo(() => {
@@ -84,8 +95,8 @@ const BookingModal = ({ property, onClose }) => {
     setDateError(null);
   };
 
-  // Passage à l'étape 2 (Paiement) après validation des dates
-  const handleProceedToPayment = () => {
+  // Passage à l'étape 2 (Récapitulatif) après validation des dates
+  const handleProceedToSummary = () => {
     if (!checkIn || !checkOut) {
       setDateError("Veuillez sélectionner à la fois une date d'arrivée et une date de départ.");
       return;
@@ -96,7 +107,7 @@ const BookingModal = ({ property, onClose }) => {
       return;
     }
 
-    // Vérification finale des conflits avec les dates réservées
+    // Vérification des conflits avec les dates réservées
     const startDate = new Date(checkIn);
     const endDate = new Date(checkOut);
     const isOverlapping = disabledDates.some((range) => {
@@ -114,20 +125,22 @@ const BookingModal = ({ property, onClose }) => {
     setCurrentStep(2);
   };
 
-  // Déclenchement de l'action Redux de réservation et simulation de paiement
-  const handleExecuteBooking = ({ paymentMethod, paymentOption, amount, paymentDetails }) => {
-    dispatch(
+  // Déclenchement direct de la réservation vers le backend
+  const handleConfirmReservation = async () => {
+    if (loading.create) return;
+
+    await dispatch(
       createBooking({
         propertyId,
         checkIn,
         checkOut,
-        paymentMethod,
-        paymentOption,
-        amount,
-        paymentDetails,
+        paymentMethod: 'direct',
+        amount: totalPrice,
       })
     );
   };
+
+  const isSubmitting = Boolean(loading.create);
 
   return (
     <>
@@ -140,12 +153,12 @@ const BookingModal = ({ property, onClose }) => {
           onClick={(e) => e.stopPropagation()}
         >
           {/* EN-TÊTE DU MODAL AVEC INDICATEUR D'ÉTAPES */}
-          <div className="px-6 pt-5 pb-4 border-b border-slate-100 bg-slate-50/60 sticky top-0 z-20 backdrop-blur-md">
+          <div className="px-6 pt-5 pb-4 border-b border-slate-100 bg-slate-50/75 sticky top-0 z-20 backdrop-blur-md">
             <div className="flex items-center justify-between mb-4">
               <div>
                 <h3 className="text-lg sm:text-xl font-black text-slate-800">
                   {currentStep === 1 && "Choisir vos dates de séjour"}
-                  {currentStep === 2 && "Simulation du paiement"}
+                  {currentStep === 2 && "Récapitulatif de la réservation"}
                   {currentStep === 3 && "Réservation confirmée !"}
                 </h3>
                 {property?.title && (
@@ -166,7 +179,7 @@ const BookingModal = ({ property, onClose }) => {
               </button>
             </div>
 
-            {/* Stepper / Indicateur d'avancement */}
+            {/* Stepper / Indicateur d'avancement clair */}
             <div className="flex items-center gap-2 text-xs font-semibold">
               <div
                 className={`flex-1 py-1.5 px-2 rounded-xl text-center transition-all ${
@@ -186,7 +199,7 @@ const BookingModal = ({ property, onClose }) => {
                     : 'bg-slate-100 text-slate-400'
                 }`}
               >
-                2. Paiement
+                2. Récapitulatif
               </div>
               <div
                 className={`flex-1 py-1.5 px-2 rounded-xl text-center transition-all ${
@@ -195,7 +208,7 @@ const BookingModal = ({ property, onClose }) => {
                     : 'bg-slate-100 text-slate-400'
                 }`}
               >
-                3. Reçu
+                3. Confirmation
               </div>
             </div>
           </div>
@@ -244,7 +257,7 @@ const BookingModal = ({ property, onClose }) => {
                         </span>
                       </div>
                       <div className="flex justify-between items-baseline pt-2 border-t border-slate-200 text-sm font-extrabold text-slate-900">
-                        <span>Total séjour</span>
+                        <span>Total estimé séjour</span>
                         <span className="text-indigo-600 text-base">
                           {totalPrice.toLocaleString('fr-FR')} FCFA
                         </span>
@@ -253,44 +266,45 @@ const BookingModal = ({ property, onClose }) => {
                   )}
                 </div>
 
-                {/* Bouton d'action Étape 1 */}
+                {/* Boutons d'action Étape 1 */}
                 <div className="flex items-center justify-end gap-3 pt-2">
                   <button
                     type="button"
                     onClick={onClose}
-                    className="px-4 py-2.5 text-xs sm:text-sm font-medium text-slate-600 hover:bg-slate-100 rounded-xl transition"
+                    className="px-4 py-2.5 text-xs sm:text-sm font-medium text-slate-600 hover:bg-slate-100 rounded-xl transition cursor-pointer"
                   >
                     Annuler
                   </button>
                   <button
                     type="button"
-                    onClick={handleProceedToPayment}
+                    onClick={handleProceedToSummary}
                     disabled={!checkIn || !checkOut || nights <= 0}
                     className="px-6 py-3 text-xs sm:text-sm font-bold bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl shadow-lg shadow-indigo-600/25 transition duration-200 disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-2 cursor-pointer"
                   >
-                    <span>Passer au paiement</span>
+                    <span>Vérifier le récapitulatif</span>
                     <span>→</span>
                   </button>
                 </div>
               </div>
             )}
 
-            {/* ===================== ÉTAPE 2 : SIMULATION DE PAIEMENT ===================== */}
+            {/* ===================== ÉTAPE 2 : RÉCAPITULATIF & CONFIRMATION ===================== */}
             {currentStep === 2 && (
-              <PaymentStep
+              <BookingSummaryStep
                 property={property}
                 checkIn={checkIn}
                 checkOut={checkOut}
                 nights={nights}
+                pricePerNight={pricePerNight}
                 totalPrice={totalPrice}
+                user={user}
                 onBack={() => setCurrentStep(1)}
-                onSubmitPayment={handleExecuteBooking}
-                isSubmitting={loading.create}
+                onProceedToConfirm={() => setShowConfirmDialog(true)}
                 backendError={error}
               />
             )}
 
-            {/* ===================== ÉTAPE 3 : CONFIRMATION & SUCCÈS ===================== */}
+            {/* ===================== ÉTAPE 3 : CONFIRMATION & SUCCÈS DIRECT ===================== */}
             {currentStep === 3 && (
               <div className="space-y-6 text-center animate-fade-in py-2">
                 <div className="w-16 h-16 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center mx-auto text-3xl shadow-inner">
@@ -302,16 +316,16 @@ const BookingModal = ({ property, onClose }) => {
                     Réservation Confirmée !
                   </h4>
                   <p className="text-xs text-slate-500 mt-1 max-w-sm mx-auto">
-                    Votre paiement simulé a été traité avec succès. La résidence est désormais réservée pour vos dates.
+                    Votre réservation a été validée avec succès. Les détails ont été enregistrés et transmis à l'hôte.
                   </p>
                 </div>
 
-                {/* Synthèse du reçu */}
+                {/* Synthèse du reçu officiel */}
                 <div className="bg-slate-50 border border-slate-200/80 rounded-2xl p-5 text-left space-y-3 text-xs">
                   <div className="flex justify-between items-center pb-2.5 border-b border-slate-200">
-                    <span className="text-slate-500">Référence de transaction</span>
+                    <span className="text-slate-500">Référence de réservation</span>
                     <span className="font-mono font-bold text-indigo-600 text-sm">
-                      {receipt?.reference || receipt?.transaction_ref || current?.payment_reference || 'TXN-CONFIRMED'}
+                      {receipt?.reference || receipt?.transaction_ref || current?.payment_reference || current?.reference || 'TXN-CONFIRMED'}
                     </span>
                   </div>
 
@@ -326,18 +340,15 @@ const BookingModal = ({ property, onClose }) => {
                   </div>
 
                   <div className="flex justify-between">
-                    <span className="text-slate-500">Montant débité (simulé)</span>
+                    <span className="text-slate-500">Total réservation</span>
                     <span className="font-bold text-emerald-600 text-sm">
-                      {Number(receipt?.amount || current?.amount_paid || totalPrice).toLocaleString('fr-FR')} FCFA
+                      {Number(current?.total_price || totalPrice).toLocaleString('fr-FR')} FCFA
                     </span>
                   </div>
 
-                  {current?.remaining_balance > 0 && (
-                    <div className="flex justify-between text-amber-700 bg-amber-50 p-2.5 rounded-xl border border-amber-200">
-                      <span>Solde restant à l'arrivée (75%) :</span>
-                      <span className="font-bold">{Number(current.remaining_balance).toLocaleString('fr-FR')} FCFA</span>
-                    </div>
-                  )}
+                  <div className="p-3 bg-indigo-50/60 rounded-xl border border-indigo-100 text-[11px] text-indigo-900">
+                    ℹ️ Statut : <strong>Confirmé</strong>. L'hôte est informé de votre arrivée prochaine.
+                  </div>
                 </div>
 
                 {/* Actions post-réservation */}
@@ -345,9 +356,9 @@ const BookingModal = ({ property, onClose }) => {
                   <button
                     type="button"
                     onClick={() => setShowReceiptModal(true)}
-                    className="w-full sm:w-auto px-5 py-2.5 border border-slate-200 hover:bg-slate-50 text-slate-700 rounded-xl font-bold text-xs transition flex items-center justify-center gap-1.5"
+                    className="w-full sm:w-auto px-5 py-2.5 border border-slate-200 hover:bg-slate-50 text-slate-700 rounded-xl font-bold text-xs transition flex items-center justify-center gap-1.5 cursor-pointer"
                   >
-                    <span>📄</span> Afficher le reçu détaillé
+                    <span>📄</span> Afficher le reçu officiel
                   </button>
 
                   <button
@@ -356,7 +367,7 @@ const BookingModal = ({ property, onClose }) => {
                       onClose();
                       navigate('/my-bookings');
                     }}
-                    className="w-full sm:w-auto px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl font-bold text-xs transition shadow-md"
+                    className="w-full sm:w-auto px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl font-bold text-xs transition shadow-md cursor-pointer"
                   >
                     Voir mes réservations
                   </button>
@@ -366,6 +377,77 @@ const BookingModal = ({ property, onClose }) => {
           </div>
         </div>
       </div>
+
+      {/* BOÎTE DE DIALOGUE DE CONFIRMATION (MODAL NATIVE TAILWIND) */}
+      {showConfirmDialog && (
+        <div
+          className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-slate-950/65 backdrop-blur-sm animate-fade-in"
+          onClick={() => !isSubmitting && setShowConfirmDialog(false)}
+        >
+          <div
+            className="relative w-full max-w-md bg-white rounded-3xl shadow-2xl border border-slate-100 p-6 space-y-5 animate-scale-in"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center gap-3">
+              <div className="w-12 h-12 rounded-2xl bg-indigo-50 border border-indigo-100 flex items-center justify-center text-2xl text-indigo-600 shrink-0">
+                🛎️
+              </div>
+              <div>
+                <h4 className="text-base sm:text-lg font-black text-slate-900">
+                  Confirmer votre réservation
+                </h4>
+                <p className="text-xs text-slate-500 font-medium">
+                  Validation directe auprès de l'hôte
+                </p>
+              </div>
+            </div>
+
+            <p className="text-xs sm:text-sm text-slate-600 leading-relaxed bg-slate-50 p-4 rounded-2xl border border-slate-100">
+              Êtes-vous sûr de vouloir valider cette réservation pour un montant total de{' '}
+              <strong className="text-indigo-700 font-extrabold">
+                {Number(totalPrice).toLocaleString('fr-FR')} FCFA
+              </strong>{' '}
+              auprès de l'hôte ?
+            </p>
+
+            {error && (
+              <div className="p-3 bg-rose-50 border border-rose-200 text-rose-700 text-xs rounded-xl font-semibold">
+                ⚠️ {error}
+              </div>
+            )}
+
+            <div className="flex items-center justify-end gap-3 pt-2">
+              <button
+                type="button"
+                onClick={() => setShowConfirmDialog(false)}
+                disabled={isSubmitting}
+                className="px-4 py-2.5 text-xs sm:text-sm font-semibold text-slate-600 hover:text-slate-800 hover:bg-slate-100 rounded-xl transition disabled:opacity-50 cursor-pointer"
+              >
+                Annuler
+              </button>
+
+              <button
+                type="button"
+                onClick={handleConfirmReservation}
+                disabled={isSubmitting}
+                className="px-5 py-2.5 text-xs sm:text-sm font-extrabold bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl shadow-md transition disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2 cursor-pointer"
+              >
+                {isSubmitting ? (
+                  <>
+                    <svg className="animate-spin -ml-1 mr-2 h-4 w-4 text-white" fill="none" viewBox="0 0 24 24">
+                      <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                      <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path>
+                    </svg>
+                    <span>Validation en cours...</span>
+                  </>
+                ) : (
+                  <span>Oui, confirmer définitivement</span>
+                )}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* MODALE DE REÇU DÉTAILLÉ IMPRIMABLE */}
       {showReceiptModal && (

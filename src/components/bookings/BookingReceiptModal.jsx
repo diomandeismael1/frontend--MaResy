@@ -77,7 +77,7 @@ const BookingReceiptModal = ({ booking, receipt, onClose }) => {
               <p className="text-sm font-mono font-bold text-emerald-400">{txnRef}</p>
             </div>
             <span className="px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-400 text-xs font-bold border border-emerald-500/30">
-              PAYÉ (SIMULATION)
+              RÉSERVATION CONFIRMÉE
             </span>
           </div>
         </div>
@@ -134,9 +134,9 @@ const BookingReceiptModal = ({ booking, receipt, onClose }) => {
             )}
           </div>
 
-          {/* Mention légale & simulation */}
-          <div className="p-3 bg-slate-50 rounded-xl text-[11px] text-slate-400 text-center leading-relaxed">
-            Reçu électronique émis par la plateforme MaResy. En environnement de test sandbox, aucun montant réel n'a été débité de votre compte.
+          {/* Mention de confirmation de réservation */}
+          <div className="p-3 bg-slate-50 rounded-xl text-[11px] text-slate-500 text-center leading-relaxed">
+            Reçu officiel émis par la plateforme MaResy / Immobilia. Réservation enregistrée et transmise directement à l'hôte.
           </div>
         </div>
 
