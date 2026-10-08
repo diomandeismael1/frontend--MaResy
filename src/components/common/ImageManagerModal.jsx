@@ -10,11 +10,13 @@ import {
   Check,
   AlertCircle,
   Sparkles,
-  ImageIcon
+  ImageIcon,
+  Zap
 } from 'lucide-react';
 import api from '../../services/api';
 import { updatePropertyImagesInState } from '../../features/properties/myPropertiesSlice';
 import { updateRentalImagesInState } from '../../features/properties/myRentalPropertiesSlice';
+import { compressImageToWebP, compressImages } from '../../utils/imageCompressor';
 
 /**
  * ImageManagerModal
@@ -158,8 +160,9 @@ export default function ImageManagerModal({
     setErrorMsg('');
 
     try {
+      const optimizedFiles = await compressImages(pendingFiles);
       const fd = new FormData();
-      pendingFiles.forEach((file) => {
+      optimizedFiles.forEach((file) => {
         fd.append('images', file);
       });
 
@@ -170,7 +173,7 @@ export default function ImageManagerModal({
       setPendingFiles([]);
       setPendingPreviews([]);
 
-      notifySuccess(`${pendingFiles.length} photo(s) ajoutée(s) avec succès !`);
+      notifySuccess(`${pendingFiles.length} photo(s) convertie(s) en WebP et ajoutée(s) avec succès !`);
       await fetchFreshImages();
     } catch (err) {
       console.error('Erreur upload :', err);
@@ -220,8 +223,9 @@ export default function ImageManagerModal({
 
     setActionLoadingId(replacingTargetId);
     try {
+      const optimizedFile = await compressImageToWebP(file);
       const fd = new FormData();
-      fd.append('image', file);
+      fd.append('image', optimizedFile);
 
       const res = await api.put(`${basePath}/${replacingTargetId}`, fd);
 
@@ -232,7 +236,7 @@ export default function ImageManagerModal({
         await fetchFreshImages();
       }
 
-      notifySuccess('Photo remplacée avec succès !');
+      notifySuccess('Photo optimisée en WebP et remplacée avec succès !');
     } catch (err) {
       console.error('Erreur remplacement :', err);
       notifyError(err.response?.data?.error || 'Échec du remplacement de la photo.');
@@ -524,6 +528,10 @@ export default function ImageManagerModal({
                 <p className="text-xs text-slate-400 mt-1">
                   Formats acceptés : PNG, JPG, JPEG, WEBP • Sélection multiple supportée
                 </p>
+                <div className="mt-3 inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">
+                  <Zap className="w-3.5 h-3.5 text-emerald-600" />
+                  <span>Compression WebP automatique active (économise vos données mobiles 3G/4G)</span>
+                </div>
               </div>
 
               {/* PRÉVISUALISATION DES FICHIERS EN ATTENTE D'ENVOI */}

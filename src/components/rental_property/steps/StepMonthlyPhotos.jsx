@@ -110,6 +110,9 @@ export default function StepMonthlyPhotos() {
             <p className="text-slate-500 mt-2">
               Glissez-déposez vos images ou cliquez pour parcourir
             </p>
+            <p className="text-slate-400 text-xs mt-3">
+              Formats : PNG, JPG, WEBP • Compression WebP automatique pour réseaux mobiles 3G/4G
+            </p>
           </label>
         </div>
 

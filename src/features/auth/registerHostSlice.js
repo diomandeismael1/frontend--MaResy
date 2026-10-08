@@ -1,6 +1,7 @@
 // src/features/auth/registerHostSlice.js
 import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
 import api from '../../services/api';
+import { compressImages } from '../../utils/imageCompressor';
 
 
 // Soumission finale : crée compte + logement en une requête
@@ -16,13 +17,14 @@ export const submitHostRegistration = createAsyncThunk(
   }
 );
 
-// Upload des photos après création (étape 4)
+// Upload des photos après création (étape 4, compressées et converties en WebP)
 export const uploadPropertyImages = createAsyncThunk(
   'registerHost/uploadImages',
   async ({ propertyId, files }, { rejectWithValue }) => {
     try {
       const results = [];
-      for (const file of files) {
+      const optimizedFiles = await compressImages(files);
+      for (const file of optimizedFiles) {
         const fd = new FormData();
         fd.append('image', file);
         const res = await api.post(`/properties/${propertyId}/images`, fd, {

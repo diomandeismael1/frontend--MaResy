@@ -1,5 +1,6 @@
 import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
 import api from '../../services/api';
+import { compressImages } from '../../utils/imageCompressor';
 
 // Récupérer mes logements
 export const fetchMyProperties = createAsyncThunk(
@@ -74,13 +75,14 @@ export const deleteProperty = createAsyncThunk(
   }
 );
 
-// Upload des photos après création
+// Upload des photos après création (compressées et converties en WebP)
 export const uploadPropertyImages = createAsyncThunk(
   'registerProperties/uploadImages',
   async ({ propertyId, files }, { rejectWithValue }) => {
     try {
       const results = [];
-      for (const file of files) {
+      const optimizedFiles = await compressImages(files);
+      for (const file of optimizedFiles) {
         const fd = new FormData();
         fd.append('image', file);
         const res = await api.post(`/properties/${propertyId}/images`, fd);

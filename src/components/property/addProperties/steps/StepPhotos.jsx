@@ -196,7 +196,7 @@ export default function StepPhotos() {
             </p>
 
             <p className="text-slate-400 text-sm mt-4">
-              PNG, JPG, WEBP • max 5MB • 8 photos maximum
+              PNG, JPG, WEBP • Compression WebP automatique pour réseaux mobiles 3G/4G • 8 photos max
             </p>
           </label>
         </div>
