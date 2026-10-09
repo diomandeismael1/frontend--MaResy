@@ -279,7 +279,7 @@ const myRentalPropertiesSlice = createSlice({
         state.loading = false;
         state.success = true;
         const index = state.rentalProperties.findIndex(
-          (item) => item.id === action.payload.id
+          (item) => item.id === action.payload.id || item.entity_id === action.payload.entity_id
         );
         if (index !== -1) {
           state.rentalProperties[index] = action.payload;
@@ -299,7 +299,7 @@ const myRentalPropertiesSlice = createSlice({
       .addCase(deleteRentalProperty.fulfilled, (state, action) => {
         state.loading = false;
         state.rentalProperties = state.rentalProperties.filter(
-          (item) => item.id !== action.payload
+          (item) => item.id !== action.payload && item.entity_id !== action.payload
         );
       })
       .addCase(deleteRentalProperty.rejected, (state, action) => {

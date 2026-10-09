@@ -349,13 +349,13 @@ export function getPropertyCoverImage(property) {
   const type = normalizeListingType(property);
   const fallback = DEFAULT_PROPERTY_IMAGES[type] || DEFAULT_PROPERTY_IMAGES.residence;
 
-  const images = property.images || property.photos || [];
+  const images = property.images || property.photos || property.rental_property_images || [];
   if (!Array.isArray(images) || images.length === 0) {
     return fallback;
   }
 
   const primaryObj =
-    images.find((img) => typeof img === 'object' && img?.is_primary) ||
+    images.find((img) => typeof img === 'object' && (img?.is_primary === true || img?.is_primary === 1 || img?.is_primary === 'true')) ||
     images[0];
 
   const rawUrl =
@@ -377,7 +377,7 @@ export function getPropertyImages(property) {
   const type = normalizeListingType(property);
   const fallback = DEFAULT_PROPERTY_IMAGES[type] || DEFAULT_PROPERTY_IMAGES.residence;
 
-  const images = property.images || property.photos || [];
+  const images = property.images || property.photos || property.rental_property_images || [];
   if (!Array.isArray(images) || images.length === 0) {
     return [fallback];
   }

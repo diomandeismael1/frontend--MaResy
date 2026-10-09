@@ -124,8 +124,8 @@ export default function ImageManagerModal({
   // Formatage de l'URL absolue d'une image
   const getFullImageUrl = (rawUrl) => {
     if (!rawUrl) return '';
-    if (rawUrl.startsWith('http')) return rawUrl;
-    return `http://localhost:5000${rawUrl}`;
+    if (rawUrl.startsWith('http') || rawUrl.startsWith('blob:') || rawUrl.startsWith('data:')) return rawUrl;
+    return `http://localhost:5000${rawUrl.startsWith('/') ? '' : '/'}${rawUrl}`;
   };
 
   // ── SELECTION FICHIERS POUR AJOUT ──────────────────────────────────────────

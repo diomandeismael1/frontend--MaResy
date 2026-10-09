@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { updateUserProfile } from '../../features/auth/authSlice';
 import VersionHistoryModal from '../common/VersionHistoryModal';
@@ -8,14 +8,32 @@ export default function EditProfileModal({ isOpen, onClose }) {
   const { user, loading, error } = useSelector((state) => state.auth);
 
   const [formData, setFormData] = useState({
-    first_name: user?.first_name || '',
-    last_name: user?.last_name || '',
-    phone: user?.phone || '',
+    first_name: '',
+    last_name: '',
+    phone: '',
+    company_name: '',
+    company_phone: '',
+    company_address: '',
   });
 
   const [localError, setLocalError] = useState('');
   const [successMsg, setSuccessMsg] = useState('');
   const [showHistory, setShowHistory] = useState(false);
+
+  useEffect(() => {
+    if (user && isOpen) {
+      setFormData({
+        first_name: user.first_name || '',
+        last_name: user.last_name || '',
+        phone: user.phone || '',
+        company_name: user.company_name || '',
+        company_phone: user.company_phone || '',
+        company_address: user.company_address || '',
+      });
+      setLocalError('');
+      setSuccessMsg('');
+    }
+  }, [user, isOpen]);
 
   if (!isOpen || !user) return null;
 
@@ -144,6 +162,50 @@ export default function EditProfileModal({ isOpen, onClose }) {
               />
             </div>
 
+            {user?.account_type === 'company' && (
+              <div className="pt-2 border-t border-slate-100 space-y-4">
+                <h4 className="text-xs font-extrabold uppercase text-slate-500 tracking-wider">
+                  Informations de l'entreprise
+                </h4>
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
+                    Nom de l'entreprise / Agence
+                  </label>
+                  <input
+                    type="text"
+                    name="company_name"
+                    value={formData.company_name}
+                    onChange={handleChange}
+                    className="w-full px-4 py-3 rounded-xl border border-slate-200 focus:border-rose-500 focus:ring-2 focus:ring-rose-200 outline-none text-sm transition"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
+                    Téléphone de l'entreprise
+                  </label>
+                  <input
+                    type="tel"
+                    name="company_phone"
+                    value={formData.company_phone}
+                    onChange={handleChange}
+                    className="w-full px-4 py-3 rounded-xl border border-slate-200 focus:border-rose-500 focus:ring-2 focus:ring-rose-200 outline-none text-sm transition"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
+                    Adresse du siège social
+                  </label>
+                  <input
+                    type="text"
+                    name="company_address"
+                    value={formData.company_address}
+                    onChange={handleChange}
+                    className="w-full px-4 py-3 rounded-xl border border-slate-200 focus:border-rose-500 focus:ring-2 focus:ring-rose-200 outline-none text-sm transition"
+                  />
+                </div>
+              </div>
+            )}
+
             <div className="pt-2 flex items-center justify-end gap-3">
               <button
                 type="button"
@@ -157,7 +219,7 @@ export default function EditProfileModal({ isOpen, onClose }) {
                 disabled={loading}
                 className="px-6 py-2.5 rounded-xl bg-rose-500 hover:bg-rose-600 text-white font-semibold text-sm shadow-md shadow-rose-200 transition disabled:opacity-50"
               >
-                {loading ? 'Enregistrement...' : 'Enregistrer (Nouvelle Version)'}
+                {loading ? 'Enregistrement...' : 'Enregistrer les modifications'}
               </button>
             </div>
           </form>

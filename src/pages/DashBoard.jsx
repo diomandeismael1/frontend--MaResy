@@ -25,6 +25,7 @@ import { fetchMyProperties } from "../features/properties/myPropertiesSlice";
 import { fetchMyRentalProperties } from "../features/properties/myRentalPropertiesSlice";
 import { fetchHostBookings } from "../features/bookings/bookingSlice";
 import { getPropertyCoverImage } from "../utils/propertyHelpers";
+import BoostModal from "../components/property/BoostModal";
 
 // ============================================================
 // HELPERS
@@ -154,6 +155,7 @@ export default function Dashboard() {
   const [loading, setLoading] = useState(true);
   const [actionLoading, setActionLoading] = useState(null);
   const [error, setError] = useState(null);
+  const [boostingProperty, setBoostingProperty] = useState(null);
 
   useEffect(() => {
     fetchDashboardData();
@@ -790,6 +792,12 @@ export default function Dashboard() {
                         >
                           {property.is_available !== false ? "Disponible" : "Désactivé"}
                         </span>
+
+                        {property.is_boosted && (
+                          <span className="absolute right-3 top-3 rounded-lg px-2.5 py-1 text-[10px] font-extrabold bg-gradient-to-r from-amber-500 to-orange-500 text-white shadow-sm flex items-center gap-1 z-10">
+                            ⚡ À la Une
+                          </span>
+                        )}
                       </div>
 
                       <div className="mt-4">
@@ -805,17 +813,36 @@ export default function Dashboard() {
                       </div>
                     </div>
 
-                    <div className="mt-4 flex items-center justify-between pt-3 border-t border-slate-100">
-                      <span className="font-extrabold text-slate-900 text-sm">
+                    <div className="mt-4 flex items-center justify-between pt-3 border-t border-slate-100 gap-2">
+                      <span className="font-extrabold text-slate-900 text-sm truncate">
                         {formatPrice(price)}{" "}
                         <span className="text-[11px] font-medium text-slate-400">
                           FCFA
                         </span>
                       </span>
-                      <span className="inline-flex items-center gap-1 text-xs font-bold text-rose-500">
-                        Voir
-                        <ArrowRight className="h-3.5 w-3.5" />
-                      </span>
+                      <div className="flex items-center gap-2 shrink-0">
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.preventDefault();
+                            e.stopPropagation();
+                            setBoostingProperty(property);
+                          }}
+                          className={`px-2.5 py-1 rounded-xl text-xs font-bold transition flex items-center gap-1 cursor-pointer ${
+                            property.is_boosted
+                              ? "bg-amber-500 hover:bg-amber-600 text-white shadow-xs"
+                              : "bg-amber-50 hover:bg-amber-100 text-amber-700 border border-amber-200"
+                          }`}
+                          title="Mettre en avant cette annonce avec Wave ou Mobile Money"
+                        >
+                          <span>⚡</span>
+                          <span>{property.is_boosted ? "Prolonger" : "Booster"}</span>
+                        </button>
+                        <span className="inline-flex items-center gap-0.5 text-xs font-bold text-rose-500">
+                          Voir
+                          <ArrowRight className="h-3.5 w-3.5" />
+                        </span>
+                      </div>
                     </div>
                   </Link>
                 );
@@ -836,6 +863,17 @@ export default function Dashboard() {
           </button>
         </div>
       </div>
+
+      {boostingProperty && (
+        <BoostModal
+          isOpen={Boolean(boostingProperty)}
+          onClose={() => {
+            setBoostingProperty(null);
+            fetchDashboardData();
+          }}
+          property={boostingProperty}
+        />
+      )}
     </div>
   );
 }

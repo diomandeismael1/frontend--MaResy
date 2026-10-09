@@ -623,7 +623,7 @@ export default function Profile() {
               </Link>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               <Link
                 to="/myprops"
                 className="p-5 rounded-2xl border border-slate-200/90 hover:border-rose-300 hover:shadow-xs transition bg-slate-50/50 flex items-center justify-between"
@@ -632,10 +632,10 @@ export default function Profile() {
                   <h3 className="font-bold text-slate-800 text-sm">Résidences meublées</h3>
                   <p className="text-xs text-slate-400 mt-0.5">
                     {properties.length} bien{properties.length > 1 ? 's' : ''} actif
-                    {properties.length > 1 ? 's' : ''} en courte durée
+                    {properties.length > 1 ? 's' : ''}
                   </p>
                 </div>
-                <span className="text-rose-600 font-bold text-xs">Gérer →</span>
+                <span className="text-rose-600 font-bold text-xs">Gérer & Booster →</span>
               </Link>
 
               <Link
@@ -645,10 +645,25 @@ export default function Profile() {
                 <div>
                   <h3 className="font-bold text-slate-800 text-sm">Locations & Ventes</h3>
                   <p className="text-xs text-slate-400 mt-0.5">
-                    {rentalProperties.length} logement{rentalProperties.length > 1 ? 's' : ''} en longue durée ou vente
+                    {rentalProperties.length} logement{rentalProperties.length > 1 ? 's' : ''}
                   </p>
                 </div>
-                <span className="text-emerald-600 font-bold text-xs">Gérer →</span>
+                <span className="text-emerald-600 font-bold text-xs">Gérer & Booster →</span>
+              </Link>
+
+              <Link
+                to="/dashboard"
+                className="p-5 rounded-2xl border border-amber-200 hover:border-amber-400 hover:shadow-xs transition bg-gradient-to-br from-amber-50/60 to-orange-50/40 flex items-center justify-between"
+              >
+                <div>
+                  <h3 className="font-bold text-amber-900 text-sm flex items-center gap-1.5">
+                    <span>⚡</span> Annonces à la Une
+                  </h3>
+                  <p className="text-xs text-amber-700/80 mt-0.5">
+                    Booster et propulser vos biens
+                  </p>
+                </div>
+                <span className="text-amber-600 font-bold text-xs">Tableau de bord →</span>
               </Link>
             </div>
           </section>

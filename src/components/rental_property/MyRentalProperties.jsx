@@ -8,6 +8,7 @@ import { Link } from "react-router-dom";
 import EditRentalModal from "./EditRentalModal";
 import VersionHistoryModal from "../common/VersionHistoryModal";
 import ImageManagerModal from "../common/ImageManagerModal";
+import BoostModal from "../property/BoostModal";
 
 export default function MyRentalProperties() {
   const dispatch = useDispatch();
@@ -20,6 +21,7 @@ export default function MyRentalProperties() {
   const [editingProperty, setEditingProperty] = useState(null);
   const [historyProperty, setHistoryProperty] = useState(null);
   const [managingPhotosProperty, setManagingPhotosProperty] = useState(null);
+  const [boostingProperty, setBoostingProperty] = useState(null);
 
   useEffect(() => {
     dispatch(fetchMyRentalProperties());
@@ -73,7 +75,32 @@ export default function MyRentalProperties() {
                 <span className="text-xs font-bold px-2.5 py-1 rounded-xl bg-slate-900 text-white">
                   v{property.version || 1}
                 </span>
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-2 flex-wrap justify-end">
+                  {property.is_boosted ? (
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setBoostingProperty(property);
+                      }}
+                      className="text-xs font-bold px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white shadow-sm transition flex items-center gap-1"
+                      title="Annonce déjà en vedette - Cliquez pour prolonger la durée"
+                    >
+                      ⚡ Sponsorisé (Prolonger)
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setBoostingProperty(property);
+                      }}
+                      className="text-xs font-bold px-3 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-700 border border-amber-200 transition flex items-center gap-1"
+                      title="Mettre en avant cette annonce"
+                    >
+                      🚀 Boost
+                    </button>
+                  )}
                   <button
                     type="button"
                     onClick={(e) => {
@@ -137,6 +164,17 @@ export default function MyRentalProperties() {
           onClose={() => setHistoryProperty(null)}
           title={`Historique de : ${historyProperty.title}`}
           historyEndpoint={`/rentals/${historyProperty.entity_id || historyProperty.id}/history`}
+        />
+      )}
+      
+      {boostingProperty && (
+        <BoostModal
+          isOpen={Boolean(boostingProperty)}
+          onClose={() => {
+            setBoostingProperty(null);
+            dispatch(fetchMyRentalProperties());
+          }}
+          property={boostingProperty}
         />
       )}
     </div>

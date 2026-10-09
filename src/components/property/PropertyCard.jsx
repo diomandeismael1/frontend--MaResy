@@ -71,7 +71,7 @@ export default function PropertyCard({ property, onBook }) {
         h-full
         border
         border-slate-100
-        ${badgeConfig.cardBorder}
+        ${property?.is_boosted ? 'ring-2 ring-amber-400/90 shadow-md shadow-amber-500/10' : badgeConfig.cardBorder}
       `}
     >
       <div>
@@ -96,10 +96,20 @@ export default function PropertyCard({ property, onBook }) {
             </div>
           )}
 
+          {/* BADGE BOOST À LA UNE */}
+          {property?.is_boosted && (
+            <span
+              className="absolute top-3.5 left-3.5 text-xs font-extrabold px-3 py-1 rounded-xl shadow-md bg-gradient-to-r from-amber-500 to-orange-500 text-white select-none z-10 flex items-center gap-1 border border-amber-300/40"
+            >
+              <Zap className="w-3 h-3 fill-white" />
+              À la Une
+            </span>
+          )}
+
           {/* BADGE CATÉGORIE D'ANNONCE */}
           <span
             className={`
-              absolute top-3.5 left-3.5 text-xs font-semibold px-3 py-1 rounded-xl shadow-md backdrop-blur-md text-white select-none
+              absolute ${property?.is_boosted ? 'top-12' : 'top-3.5'} left-3.5 text-xs font-semibold px-3 py-1 rounded-xl shadow-md backdrop-blur-md text-white select-none z-10
               ${badgeConfig.bgClass}
             `}
           >

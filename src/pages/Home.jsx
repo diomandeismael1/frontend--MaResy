@@ -183,6 +183,14 @@ export default function Home() {
         return true;
       })
       .sort((a, b) => {
+        // 1. Les annonces boostées/sponsorisées passent toujours en tête
+        const aBoost = a.is_boosted ? 1 : 0;
+        const bBoost = b.is_boosted ? 1 : 0;
+        if (aBoost !== bBoost) {
+          return bBoost - aBoost;
+        }
+
+        // 2. Tri secondaire
         switch (filters.sortBy) {
           case 'price_asc':
             return getPropertyPrice(a) - getPropertyPrice(b);
@@ -351,11 +359,53 @@ export default function Home() {
             </div>
           ) : (
             <>
+              {/* ── SECTION EN VOGUE & À LA UNE ── */}
+              {filteredProperties.filter((p) => p.is_boosted).length > 0 && currentPage === 1 && (
+                <section className="mb-12 p-6 sm:p-8 bg-gradient-to-br from-amber-500/10 via-orange-500/5 to-transparent rounded-3xl border border-amber-200/80 shadow-sm relative overflow-hidden">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6">
+                    <div className="flex items-center gap-3">
+                      <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-amber-500 to-orange-500 text-white flex items-center justify-center font-bold text-lg shadow-md shadow-amber-500/25">
+                        ⚡
+                      </div>
+                      <div>
+                        <h2 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight flex items-center gap-2">
+                          <span>En vogue & À la Une</span>
+                          <span className="text-xs font-extrabold uppercase px-2.5 py-0.5 rounded-full bg-gradient-to-r from-amber-500 to-orange-500 text-white shadow-xs">
+                            Sponsorisé
+                          </span>
+                        </h2>
+                        <p className="text-xs text-slate-500 font-medium">
+                          Les annonces les plus en vue, recommandées et mises en avant par leurs propriétaires
+                        </p>
+                      </div>
+                    </div>
+                    <span className="text-xs font-bold text-amber-800 bg-amber-100/90 px-3 py-1 rounded-xl self-start sm:self-auto border border-amber-200">
+                      {filteredProperties.filter((p) => p.is_boosted).length} bien{filteredProperties.filter((p) => p.is_boosted).length > 1 ? 's' : ''} en vedette
+                    </span>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+                    {filteredProperties
+                      .filter((p) => p.is_boosted)
+                      .map((p) => (
+                        <PropertyCard key={`boosted-${p.id}`} property={p} />
+                      ))}
+                  </div>
+                </section>
+              )}
+
               {/* Grille d'annonces */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-                {paginatedProperties.map((p) => (
-                  <PropertyCard key={p.id} property={p} />
-                ))}
+              <div>
+                <h2 className="text-xl font-bold text-slate-800 mb-4">
+                  {filteredProperties.filter((p) => p.is_boosted).length > 0
+                    ? "Toutes les annonces"
+                    : "Annonces disponibles"}
+                </h2>
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+                  {paginatedProperties.map((p) => (
+                    <PropertyCard key={p.id} property={p} />
+                  ))}
+                </div>
               </div>
 
               {/* ── PAGINATION NUMÉROTÉE ── */}

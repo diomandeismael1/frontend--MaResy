@@ -6,6 +6,7 @@ import VisitRequestModal from '../components/rental_property/VisitRequestModal';
 import EditRentalModal from '../components/rental_property/EditRentalModal';
 import VersionHistoryModal from '../components/common/VersionHistoryModal';
 import ImageManagerModal from '../components/common/ImageManagerModal';
+import BoostModal from '../components/property/BoostModal';
 
 // Mappage des icônes pour les aménagement/équipements de location
 const RENTAL_AMENITY_ICONS = {
@@ -41,6 +42,7 @@ export default function RentalDetailPage() {
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [isHistoryModalOpen, setIsHistoryModalOpen] = useState(false);
   const [isPhotosModalOpen, setIsPhotosModalOpen] = useState(false);
+  const [isBoostModalOpen, setIsBoostModalOpen] = useState(false);
 
   // Auth & Permissions
   const { user } = useSelector((state) => state.auth);
@@ -57,24 +59,24 @@ export default function RentalDetailPage() {
   const favorites = useSelector((state) => state.favorites?.favorites || []);
   const isFavorite = favorites.some((item) => String(item.id) === String(id));
 
-  useEffect(() => {
-    const fetchRental = async () => {
-      try {
-        setLoading(true);
-        const res = await fetch(`http://localhost:5000/api/rentals/${id}`);
-        if (res.ok) {
-          const data = await res.json();
-          setRental(data);
-        } else {
-          console.error("Erreur de chargement de la location");
-        }
-      } catch (err) {
-        console.error("Erreur réseau :", err);
-      } finally {
-        setLoading(false);
+  const fetchRental = async () => {
+    try {
+      setLoading(true);
+      const res = await fetch(`http://localhost:5000/api/rentals/${id}`);
+      if (res.ok) {
+        const data = await res.json();
+        setRental(data);
+      } else {
+        console.error("Erreur de chargement de la location");
       }
-    };
+    } catch (err) {
+      console.error("Erreur réseau :", err);
+    } finally {
+      setLoading(false);
+    }
+  };
 
+  useEffect(() => {
     fetchRental();
   }, [id]);
 
@@ -156,6 +158,19 @@ export default function RentalDetailPage() {
         <div className="flex items-center gap-2">
           {isOwner && (
             <>
+              <button
+                type="button"
+                onClick={() => setIsBoostModalOpen(true)}
+                className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5 shadow-sm ${
+                  rental.is_boosted
+                    ? 'bg-amber-500 hover:bg-amber-600 text-white'
+                    : 'bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white'
+                }`}
+                title="Mettre en avant cette annonce avec Wave ou Mobile Money"
+              >
+                <span>⚡</span>
+                <span>{rental.is_boosted ? 'Sponsorisé (Prolonger)' : 'Sponsoriser / À la Une'}</span>
+              </button>
               <button
                 onClick={() => setIsPhotosModalOpen(true)}
                 className="bg-indigo-50 hover:bg-indigo-100 text-indigo-600 border border-indigo-200 px-3.5 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5"
@@ -416,6 +431,15 @@ export default function RentalDetailPage() {
         onClose={() => setIsHistoryModalOpen(false)}
         title={`Historique de : ${rental.title}`}
         historyEndpoint={`/rentals/${rental.entity_id || rental.id}/history`}
+      />
+
+      <BoostModal
+        isOpen={isBoostModalOpen}
+        onClose={() => {
+          setIsBoostModalOpen(false);
+          fetchRental();
+        }}
+        property={rental}
       />
     </div>
   );

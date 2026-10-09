@@ -6,6 +6,7 @@ import BookingModal from '../components/bookings/BookingModal';
 import EditPropertyModal from '../components/property/EditPropertyModal';
 import ImageManagerModal from '../components/common/ImageManagerModal';
 import VisitRequestModal from '../components/rental_property/VisitRequestModal';
+import BoostModal from '../components/property/BoostModal';
 import { 
   Camera, 
   Pencil, 
@@ -65,6 +66,7 @@ export default function PropertyDetailPage() {
   const [isVisitModalOpen, setIsVisitModalOpen] = useState(false);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [isPhotosModalOpen, setIsPhotosModalOpen] = useState(false);
+  const [isBoostModalOpen, setIsBoostModalOpen] = useState(false);
 
   // Auth & Permissions
   const { user } = useSelector((state) => state.auth);
@@ -82,27 +84,27 @@ export default function PropertyDetailPage() {
   const favorites = useSelector((state) => state.favorites?.favorites || []);
   const isFavorite = favorites.some((item) => String(item.id) === String(id));
 
-  useEffect(() => {
-    const fetchProperty = async () => {
-      try {
-        setLoading(true);
-        let res = await fetch(`http://localhost:5000/api/properties/${id}`);
-        if (!res.ok) {
-          res = await fetch(`http://localhost:5000/api/rentals/${id}`);
-        }
-        if (res.ok) {
-          const data = await res.json();
-          setProperty(data);
-        } else {
-          console.error("Erreur de chargement du logement");
-        }
-      } catch (err) {
-        console.error("Erreur réseau :", err);
-      } finally {
-        setLoading(false);
+  const fetchProperty = async () => {
+    try {
+      setLoading(true);
+      let res = await fetch(`http://localhost:5000/api/properties/${id}`);
+      if (!res.ok) {
+        res = await fetch(`http://localhost:5000/api/rentals/${id}`);
       }
-    };
+      if (res.ok) {
+        const data = await res.json();
+        setProperty(data);
+      } else {
+        console.error("Erreur de chargement du logement");
+      }
+    } catch (err) {
+      console.error("Erreur réseau :", err);
+    } finally {
+      setLoading(false);
+    }
+  };
 
+  useEffect(() => {
     fetchProperty();
   }, [id]);
 
@@ -192,6 +194,19 @@ export default function PropertyDetailPage() {
         <div className="flex items-center gap-2">
           {isOwner && (
             <>
+              <button
+                type="button"
+                onClick={() => setIsBoostModalOpen(true)}
+                className={`px-3 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5 shadow-sm ${
+                  property.is_boosted
+                    ? 'bg-amber-500 hover:bg-amber-600 text-white'
+                    : 'bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white'
+                }`}
+                title="Mettre en avant cette annonce avec Wave ou Mobile Money"
+              >
+                <Zap className="w-3.5 h-3.5 fill-current" />
+                <span>{property.is_boosted ? '⚡ Sponsorisé (Prolonger)' : '🚀 Sponsoriser / À la Une'}</span>
+              </button>
               <button
                 onClick={() => setIsPhotosModalOpen(true)}
                 className="bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 px-3 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5"
@@ -642,6 +657,15 @@ export default function PropertyDetailPage() {
         onImagesUpdated={(updatedImages) => {
           setProperty((prev) => ({ ...prev, images: updatedImages }));
         }}
+      />
+
+      <BoostModal
+        isOpen={isBoostModalOpen}
+        onClose={() => {
+          setIsBoostModalOpen(false);
+          fetchProperty();
+        }}
+        property={property}
       />
     </div>
   );

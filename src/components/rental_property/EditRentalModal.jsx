@@ -29,6 +29,7 @@ export default function EditRentalModal({ isOpen, onClose, property, onUpdated }
   const [successMsg, setSuccessMsg] = useState('');
   const [showHistory, setShowHistory] = useState(false);
   const [showPhotosManager, setShowPhotosManager] = useState(false);
+  const [currentImages, setCurrentImages] = useState([]);
 
   // Mettre à jour l'état du formulaire dès que la propriété (property) change ou que la modale s'ouvre
   useEffect(() => {
@@ -52,6 +53,7 @@ export default function EditRentalModal({ isOpen, onClose, property, onUpdated }
         furnished: Boolean(property?.furnished),
         is_available: property?.is_available !== undefined ? Boolean(property.is_available) : true,
       });
+      setCurrentImages(Array.isArray(property?.images) ? property.images : (property?.rental_property_images || []));
       setLocalError('');
       setSuccessMsg('');
     }
@@ -74,19 +76,28 @@ export default function EditRentalModal({ isOpen, onClose, property, onUpdated }
     setLoading(true);
 
     try {
+      const monthlyRent = formData.price_per_month !== '' ? parseFloat(formData.price_per_month) : 0;
+      const surfaceVal = formData.surface !== '' ? parseFloat(formData.surface) : null;
+      const bedroomsVal = parseInt(formData.num_bedrooms, 10) || 1;
+      const bathroomsVal = parseInt(formData.num_bathrooms, 10) || 1;
+
       const payload = {
-        title: formData.title,
-        description: formData.description,
-        price_per_month: formData.price_per_month !== '' ? parseFloat(formData.price_per_month) : 0,
+        title: formData.title.trim(),
+        description: formData.description.trim(),
+        monthly_rent: monthlyRent,
+        price_per_month: monthlyRent,
         deposit: formData.deposit !== '' ? parseFloat(formData.deposit) : 0,
-        city: formData.city,
-        locality: formData.locality,
-        quarter: formData.quarter,
-        address: formData.address,
-        surface: formData.surface !== '' ? parseFloat(formData.surface) : null,
+        city: formData.city.trim(),
+        locality: formData.locality?.trim() || '',
+        quarter: formData.quarter?.trim() || '',
+        address: formData.address?.trim() || '',
+        total_area: surfaceVal,
+        surface: surfaceVal,
         num_rooms: parseInt(formData.num_rooms, 10) || 1,
-        num_bedrooms: parseInt(formData.num_bedrooms, 10) || 1,
-        num_bathrooms: parseInt(formData.num_bathrooms, 10) || 1,
+        bedrooms: bedroomsVal,
+        num_bedrooms: bedroomsVal,
+        bathrooms: bathroomsVal,
+        num_bathrooms: bathroomsVal,
         furnished: Boolean(formData.furnished),
         is_available: Boolean(formData.is_available),
       };
@@ -176,7 +187,7 @@ export default function EditRentalModal({ isOpen, onClose, property, onUpdated }
                 <div>
                   <h4 className="text-sm font-bold text-slate-800">Photos de la location</h4>
                   <p className="text-xs text-slate-500">
-                    {property.images?.length || 0} photo(s) active(s) • Modifier couverture, remplacer, ajouter
+                    {currentImages?.length || 0} photo(s) active(s) • Modifier couverture, remplacer, ajouter
                   </p>
                 </div>
               </div>
@@ -387,9 +398,10 @@ export default function EditRentalModal({ isOpen, onClose, property, onUpdated }
       <ImageManagerModal
         isOpen={showPhotosManager}
         onClose={() => setShowPhotosManager(false)}
-        property={property}
+        property={{ ...property, images: currentImages }}
         isRental={true}
         onImagesUpdated={(newImages) => {
+          setCurrentImages(newImages);
           if (onUpdated) onUpdated({ ...property, images: newImages });
         }}
       />

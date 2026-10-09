@@ -42,31 +42,65 @@ const CATEGORY_COLORS = {
 /**
  * Création d'icônes SVG Leaflet dynamiques
  */
-function createMarkerIcon(category, isActive = false) {
-  const bg = isActive ? '#f97316' : (CATEGORY_COLORS[category] || '#2563eb');
-  const size = isActive ? 44 : 36;
+function createMarkerIcon(category, isActive = false, isBoosted = false) {
+  let bg = CATEGORY_COLORS[category] || '#2563eb';
+  let border = '3px solid white';
+  let shadow = '0 4px 12px rgba(0,0,0,0.35)';
+
+  if (isBoosted) {
+    bg = 'linear-gradient(135deg, #fbbf24 0%, #f59e0b 50%, #ea580c 100%)'; // Or solaire éclatant dégradé
+    border = '3px solid #fef08a'; // Bordure or clair
+    shadow = '0 0 16px 4px rgba(245, 158, 11, 0.8), 0 4px 12px rgba(0,0,0,0.35)';
+  }
+
+  if (isActive) {
+    bg = '#0f172a'; // slate-900 pour la sélection active
+    border = '3px solid white';
+    shadow = '0 6px 16px rgba(15, 23, 42, 0.5)';
+  }
+  
+  const size = isActive ? 44 : (isBoosted ? 42 : 36);
   const half = size / 2;
-  const fontSize = isActive ? 18 : 14;
+  const fontSize = isActive ? 18 : (isBoosted ? 17 : 14);
+  const iconSymbol = isBoosted ? '⚡' : '⌂';
+
+  const pulseRingHtml = isBoosted ? `
+    <span style="
+      position: absolute;
+      top: -6px;
+      left: -6px;
+      width: ${size + 12}px;
+      height: ${size + 12}px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(245, 158, 11, 0.4) 0%, rgba(245, 158, 11, 0) 70%);
+      pointer-events: none;
+    "></span>
+  ` : '';
 
   return L.divIcon({
     className: 'custom-property-pin',
     html: `
-      <div style="
-        background: ${bg};
-        color: white;
-        border-radius: 50% 50% 50% 0;
-        transform: rotate(-45deg);
-        width: ${size}px;
-        height: ${size}px;
-        border: 3px solid white;
-        box-shadow: 0 4px 12px rgba(0,0,0,0.35);
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        cursor: pointer;
-        transition: transform 0.2s ease;
-      ">
-        <span style="transform: rotate(45deg); font-size: ${fontSize}px; line-height: 1;">⌂</span>
+      <div style="position: relative; width: ${size}px; height: ${size}px;">
+        ${pulseRingHtml}
+        <div style="
+          background: ${bg};
+          color: white;
+          border-radius: 50% 50% 50% 0;
+          transform: rotate(-45deg);
+          width: ${size}px;
+          height: ${size}px;
+          border: ${border};
+          box-shadow: ${shadow};
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          cursor: pointer;
+          transition: transform 0.2s ease;
+          position: relative;
+          z-index: 2;
+        ">
+          <span style="transform: rotate(45deg); font-size: ${fontSize}px; line-height: 1; filter: drop-shadow(0 1px 2px rgba(0,0,0,0.5));">${iconSymbol}</span>
+        </div>
       </div>
     `,
     iconSize: [size, size],
@@ -168,11 +202,19 @@ export default function UnifiedPropertyMap({
       style={{ height }}
     >
       {/* ── Badge compteur supérieur ── */}
-      <div className="absolute top-3.5 left-3.5 z-[1000] bg-white/95 backdrop-blur-md px-3.5 py-1.5 rounded-xl shadow-sm text-xs font-semibold text-slate-700 flex items-center gap-1.5 border border-slate-100">
-        <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-        <span>
-          {mapped.length} bien{mapped.length > 1 ? 's' : ''} géolocalisé{mapped.length > 1 ? 's' : ''}
-        </span>
+      <div className="absolute top-3.5 left-3.5 z-[1000] flex items-center gap-2 flex-wrap">
+        <div className="bg-white/95 backdrop-blur-md px-3.5 py-1.5 rounded-xl shadow-sm text-xs font-semibold text-slate-700 flex items-center gap-1.5 border border-slate-100">
+          <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+          <span>
+            {mapped.length} bien{mapped.length > 1 ? 's' : ''} géolocalisé{mapped.length > 1 ? 's' : ''}
+          </span>
+        </div>
+        {mapped.some((p) => p.is_boosted) && (
+          <div className="bg-gradient-to-r from-amber-500 to-orange-500 text-white px-3 py-1.5 rounded-xl shadow-md text-xs font-extrabold flex items-center gap-1.5 border border-amber-300/40">
+            <span>⚡</span>
+            <span>{mapped.filter((p) => p.is_boosted).length} À la Une</span>
+          </div>
+        )}
       </div>
 
       {/* ── Spinner de chargement ── */}
@@ -203,7 +245,7 @@ export default function UnifiedPropertyMap({
           const coords = parseCoords(property);
           const category = normalizeListingType(property);
           const isSelected = activeId === property.id;
-          const icon = createMarkerIcon(category, isSelected);
+          const icon = createMarkerIcon(category, isSelected, property.is_boosted);
 
           return (
             <Marker
@@ -307,6 +349,29 @@ function PropertyMapPopup({ property, onViewDetail }) {
         >
           {badgeConfig.label}
         </span>
+
+        {/* Badge À la Une / Sponsorisé */}
+        {property.is_boosted && (
+          <span
+            style={{
+              position: 'absolute',
+              top: '8px',
+              right: '8px',
+              background: 'linear-gradient(135deg, #f59e0b, #ea580c)',
+              color: 'white',
+              borderRadius: '8px',
+              padding: '2px 8px',
+              fontSize: '10px',
+              fontWeight: 800,
+              boxShadow: '0 2px 6px rgba(0,0,0,0.25)',
+              display: 'flex',
+              alignItems: 'center',
+              gap: '3px',
+            }}
+          >
+            ⚡ À la Une
+          </span>
+        )}
       </div>
 
       {/* Titre & Localisation */}

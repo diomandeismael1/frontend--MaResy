@@ -136,7 +136,7 @@ function App() {
 
           {/* Routes protégées Bailleur / Propriétaire de Location (rental_owner) */}
           <Route path="/meslogements" element={
-            <RoleBasedRoute allowedRoles={['rental_owner', 'host']}>
+            <RoleBasedRoute allowedRoles={['rental_owner', 'host', 'agency']}>
               <MyRentalProperties />
             </RoleBasedRoute>
           } />
