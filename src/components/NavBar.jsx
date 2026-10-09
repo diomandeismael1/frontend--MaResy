@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
 import { logoutUser } from '../features/auth/authSlice';
-import { House, Building, CircleUser, ClipboardList, Plus, DoorOpen, CalendarCheck, Bookmark  } from 'lucide-react';
+import { House, Building, CircleUser, ClipboardList, Plus, DoorOpen, CalendarCheck, Bookmark, Sparkles } from 'lucide-react';
+
 import logo from '../assets/logo.png';
 
 export default function Navbar() {
@@ -64,6 +65,10 @@ export default function Navbar() {
           <div className="hidden md:flex items-center gap-6 lg:gap-8">
             <Link to="/" className="text-slate-600 hover:text-rose-500 font-medium transition-colors">
               Accueil
+            </Link>
+
+            <Link to="/subscriptions" className="text-slate-600 hover:text-rose-500 font-medium transition-colors">
+              Tarifs
             </Link>
 
             {isAuthenticated && (
@@ -249,7 +254,17 @@ export default function Navbar() {
                     )}
 
 
+                    {/* Lien vers les forfaits et abonnements */}
+                    <Link
+                      to="/subscriptions"
+                      onClick={() => setIsDropdownOpen(false)}
+                      className="flex items-center gap-2 px-4 py-2 text-sm text-indigo-700 hover:bg-indigo-50 font-semibold transition-colors"
+                    >
+                      <Sparkles className="w-4 h-4 text-indigo-600" /> Mon Forfait & Quota
+                    </Link>
+
                     <div className="my-1 border-t border-slate-100"></div>
+
 
                     <button
                       onClick={handleLogout}

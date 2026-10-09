@@ -24,6 +24,7 @@ import {
   prevStep,
   updateFormData,
 } from '../../../features/properties/myPropertiesSlice';
+import UpgradeModal from '../../subscription/UpgradeModal';
 
 export default function WizardStepPhotosReview() {
   const dispatch = useDispatch();
@@ -35,6 +36,8 @@ export default function WizardStepPhotosReview() {
   const [previews, setPreviews] = useState([]);
   const [dragOver, setDragOver] = useState(false);
   const [localError, setLocalError] = useState(null);
+  const [showUpgradeModal, setShowUpgradeModal] = useState(false);
+  const [upgradeInfo, setUpgradeInfo] = useState({});
 
   // Synchronisation des aperçus
   React.useEffect(() => {
@@ -191,12 +194,26 @@ export default function WizardStepPhotosReview() {
     const createResult = await dispatch(addMyProperties(payload));
 
     if (!addMyProperties.fulfilled.match(createResult)) {
+      const errPayload = createResult.payload;
+      if (errPayload?.code === 'LIMIT_REACHED') {
+        setUpgradeInfo({
+          currentPlanName: errPayload.plan?.name || 'Gratuit (Free)',
+          currentMaxListings: errPayload.max_active_listings || 1,
+          currentActiveListings: errPayload.current_active_listings || 1,
+          message: errPayload.message,
+        });
+        setShowUpgradeModal(true);
+        return;
+      }
+
       setLocalError(
-        createResult.payload ||
-          'Une erreur est survenue lors de la création de la propriété.'
+        typeof errPayload === 'string'
+          ? errPayload
+          : (errPayload?.message || errPayload?.error || 'Une erreur est survenue lors de la création de la propriété.')
       );
       return;
     }
+
 
     const createdProp = createResult.payload;
 
@@ -582,6 +599,14 @@ export default function WizardStepPhotosReview() {
           )}
         </button>
       </div>
+
+      {/* Modal d'alerte de dépassement de quota QuotaGuard */}
+      <UpgradeModal
+        isOpen={showUpgradeModal}
+        onClose={() => setShowUpgradeModal(false)}
+        {...upgradeInfo}
+      />
     </div>
   );
 }
+

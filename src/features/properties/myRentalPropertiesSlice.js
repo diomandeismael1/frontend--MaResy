@@ -79,6 +79,24 @@ export const updateRentalProperty = createAsyncThunk(
 );
 
 /**
+ * Modifier le statut d'un logement en location (rented, archived, published, sold)
+ * PATCH /api/properties/:id/status
+ */
+export const updateRentalPropertyStatus = createAsyncThunk(
+  'myRentalProperties/updateStatus',
+  async ({ id, status }, { rejectWithValue }) => {
+    try {
+      const res = await api.patch(`/properties/${id}/status`, { status });
+      return res.data;
+    } catch (err) {
+      return rejectWithValue(
+        err.response?.data || { error: 'Erreur lors du changement de statut' }
+      );
+    }
+  }
+);
+
+/**
  * Supprimer un logement en location
  * DELETE /api/rentals/:id
  */
@@ -347,6 +365,19 @@ const myRentalPropertiesSlice = createSlice({
       .addCase(activateProperty.rejected, (state, action) => {
         state.loading = false;
         state.error = action.payload;
+      })
+
+      // --- Update Rental Property Status ---
+      .addCase(updateRentalPropertyStatus.fulfilled, (state, action) => {
+        const updated = action.payload?.property;
+        if (updated) {
+          const index = state.rentalProperties.findIndex(
+            (item) => item.id === updated.id || item.entity_id === updated.entity_id
+          );
+          if (index !== -1) {
+            state.rentalProperties[index] = { ...state.rentalProperties[index], ...updated };
+          }
+        }
       });
   },
 });

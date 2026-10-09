@@ -233,6 +233,49 @@ export default function PropertyDetailPage() {
         </div>
       </nav>
 
+      {/* BANNIÈRE STATUT DU BIEN (VENDU OU ARCHIVÉ) */}
+      {property.status === 'sold' && (
+        <div className="bg-rose-50 border-b border-rose-200 px-4 py-3">
+          <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3 text-rose-800 text-sm font-bold">
+            <div className="flex items-center gap-2">
+              <span className="bg-rose-600 text-white text-xs px-2.5 py-0.5 rounded-lg font-black uppercase tracking-wider shrink-0">
+                🏷️ VENDU
+              </span>
+              <span>Ce bien a été marqué comme vendu et n'est plus disponible sur le marché.</span>
+            </div>
+            {isOwner && (
+              <button
+                onClick={() => navigate('/myproperties')}
+                className="text-xs bg-white text-rose-700 font-extrabold px-3 py-1.5 rounded-xl border border-rose-200 hover:bg-rose-100 transition shrink-0"
+              >
+                Gérer dans Mes Annonces
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+
+      {property.status === 'archived' && (
+        <div className="bg-slate-100 border-b border-slate-200 px-4 py-3">
+          <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3 text-slate-800 text-sm font-bold">
+            <div className="flex items-center gap-2">
+              <span className="bg-slate-700 text-white text-xs px-2.5 py-0.5 rounded-lg font-black uppercase tracking-wider shrink-0">
+                📦 ARCHIVÉE
+              </span>
+              <span>Cette annonce a été archivée par son propriétaire.</span>
+            </div>
+            {isOwner && (
+              <button
+                onClick={() => navigate('/myproperties')}
+                className="text-xs bg-white text-slate-700 font-extrabold px-3 py-1.5 rounded-xl border border-slate-200 hover:bg-slate-50 transition shrink-0"
+              >
+                Gérer dans Mes Annonces
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+
       <main className="max-w-7xl mx-auto px-4 md:px-8 pt-6">
         {/* GALERIE D'IMAGES */}
         <section className="mb-8">
@@ -539,8 +582,50 @@ export default function PropertyDetailPage() {
                 </span>
               </div>
 
-              {/* ACTIONS SELON LE TYPE */}
-              {isSale ? (
+              {/* ACTIONS SELON LE STATUT ET LE TYPE */}
+              {property.status === 'sold' ? (
+                <div className="space-y-4 text-center p-5 bg-rose-50/70 rounded-2xl border border-rose-200/80">
+                  <div className="w-12 h-12 bg-rose-100 text-rose-600 rounded-2xl flex items-center justify-center mx-auto text-xl shadow-xs">
+                    🏷️
+                  </div>
+                  <div>
+                    <h3 className="font-black text-rose-950 text-sm">Bien Déjà Vendu</h3>
+                    <p className="text-slate-500 text-xs mt-1.5 leading-relaxed">
+                      Cette annonce n'est plus disponible sur le marché. Les demandes de visite et réservations sont désactivées.
+                    </p>
+                  </div>
+                  <div className="pt-2">
+                    <button
+                      type="button"
+                      disabled
+                      className="w-full bg-slate-200 text-slate-500 font-bold py-3 rounded-2xl cursor-not-allowed text-xs"
+                    >
+                      Annonce non disponible
+                    </button>
+                  </div>
+                </div>
+              ) : property.status === 'archived' ? (
+                <div className="space-y-4 text-center p-5 bg-slate-100/80 rounded-2xl border border-slate-200">
+                  <div className="w-12 h-12 bg-slate-200 text-slate-600 rounded-2xl flex items-center justify-center mx-auto text-xl shadow-xs">
+                    📦
+                  </div>
+                  <div>
+                    <h3 className="font-black text-slate-900 text-sm">Annonce Archivée</h3>
+                    <p className="text-slate-500 text-xs mt-1.5 leading-relaxed">
+                      Ce bien est actuellement hors ligne. Seul le propriétaire peut le republier.
+                    </p>
+                  </div>
+                  <div className="pt-2">
+                    <button
+                      type="button"
+                      disabled
+                      className="w-full bg-slate-200 text-slate-500 font-bold py-3 rounded-2xl cursor-not-allowed text-xs"
+                    >
+                      Annonce archivée
+                    </button>
+                  </div>
+                </div>
+              ) : isSale ? (
                 <div className="space-y-4">
                   <p className="text-slate-500 text-xs leading-relaxed">
                     Ce bien est disponible à la vente. Réservez une visite pour vérifier le site et consulter les documents fonciers originaux.

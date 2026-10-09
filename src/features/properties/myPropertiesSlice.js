@@ -2,17 +2,81 @@ import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
 import api from '../../services/api';
 import { compressImages } from '../../utils/imageCompressor';
 
-// Récupérer mes logements
+// Récupérer mes logements (supporte un filtre optionnel ?status=sold|archived|published)
 export const fetchMyProperties = createAsyncThunk(
   'properties/myProperties',
-  async (_, { rejectWithValue }) => {
+  async (statusFilter, { rejectWithValue }) => {
     try {
-      const res = await api.get('/properties/my');
+      const url = statusFilter && statusFilter !== 'all' 
+        ? `/properties/my?status=${statusFilter}` 
+        : '/properties/my';
+      const res = await api.get(url);
       return res.data;
     } catch (err) {
       return rejectWithValue(
         err.response?.data?.error || "Erreur lors du chargement des données de vos logements"
       );
+    }
+  }
+);
+
+// Modifier le statut d'une annonce (published, sold, archived, rented)
+export const updatePropertyStatus = createAsyncThunk(
+  'properties/updateStatus',
+  async ({ id, status }, { rejectWithValue }) => {
+    try {
+      const res = await api.patch(`/properties/${id}/status`, { status });
+      return res.data;
+    } catch (err) {
+      // Fallback avec POST si PATCH est restreint par un proxy/firewall
+      try {
+        const fallbackRes = await api.post(`/properties/${id}/status`, { status });
+        return fallbackRes.data;
+      } catch (fallbackErr) {
+        return rejectWithValue(
+          err.response?.data || fallbackErr.response?.data || { error: 'Erreur lors de la modification du statut' }
+        );
+      }
+    }
+  }
+);
+
+// Marquer une annonce comme vendue
+export const markPropertySold = createAsyncThunk(
+  'properties/markSold',
+  async (id, { rejectWithValue }) => {
+    try {
+      const res = await api.patch(`/properties/${id}/sold`);
+      return res.data;
+    } catch (err) {
+      try {
+        const fallbackRes = await api.post(`/properties/${id}/sold`);
+        return fallbackRes.data;
+      } catch (fallbackErr) {
+        return rejectWithValue(
+          err.response?.data || fallbackErr.response?.data || { error: 'Erreur lors du marquage comme vendu' }
+        );
+      }
+    }
+  }
+);
+
+// Archiver une annonce
+export const archiveProperty = createAsyncThunk(
+  'properties/archive',
+  async (id, { rejectWithValue }) => {
+    try {
+      const res = await api.patch(`/properties/${id}/archive`);
+      return res.data;
+    } catch (err) {
+      try {
+        const fallbackRes = await api.post(`/properties/${id}/archive`);
+        return fallbackRes.data;
+      } catch (fallbackErr) {
+        return rejectWithValue(
+          err.response?.data || fallbackErr.response?.data || { error: "Erreur lors de l'archivage" }
+        );
+      }
     }
   }
 );
@@ -26,11 +90,12 @@ export const addMyProperties = createAsyncThunk(
       return res.data;
     } catch (err) {
       return rejectWithValue(
-        err.response?.data?.error || "Erreur lors de la création de la propriété"
+        err.response?.data || { error: "Erreur lors de la création de la propriété" }
       );
     }
   }
 );
+
 
 // Active le logement une fois les photos uploadées
 export const activateProperty = createAsyncThunk(
@@ -237,8 +302,11 @@ const myPropertiesSlice = createSlice({
       .addCase(addMyProperties.rejected, (state, action) => {
         state.loading = false;
         state.submitting = false;
-        state.error = action.payload;
+        state.error = typeof action.payload === 'string'
+          ? action.payload
+          : (action.payload?.message || action.payload?.error || 'Erreur lors de la création');
       })
+
 
       // Upload Images
       .addCase(uploadPropertyImages.pending, (state) => {
@@ -293,6 +361,45 @@ const myPropertiesSlice = createSlice({
       // Activation
       .addCase(activateProperty.fulfilled, (state) => {
         state.done = true;
+      })
+
+      // Update Status (sold, archived, published...)
+      .addCase(updatePropertyStatus.fulfilled, (state, action) => {
+        const updated = action.payload?.property;
+        if (updated) {
+          const index = state.properties.findIndex(
+            (item) => item.id === updated.id || item.entity_id === updated.entity_id
+          );
+          if (index !== -1) {
+            state.properties[index] = { ...state.properties[index], ...updated };
+          }
+        }
+      })
+
+      // Mark as Sold
+      .addCase(markPropertySold.fulfilled, (state, action) => {
+        const updated = action.payload?.property;
+        if (updated) {
+          const index = state.properties.findIndex(
+            (item) => item.id === updated.id || item.entity_id === updated.entity_id
+          );
+          if (index !== -1) {
+            state.properties[index] = { ...state.properties[index], ...updated };
+          }
+        }
+      })
+
+      // Archive Property
+      .addCase(archiveProperty.fulfilled, (state, action) => {
+        const updated = action.payload?.property;
+        if (updated) {
+          const index = state.properties.findIndex(
+            (item) => item.id === updated.id || item.entity_id === updated.entity_id
+          );
+          if (index !== -1) {
+            state.properties[index] = { ...state.properties[index], ...updated };
+          }
+        }
       });
   },
 });

@@ -15,10 +15,14 @@ import {
   Phone,
   ShieldCheck,
   CheckCircle2,
+  Check,
+  Sparkles,
+  Flame,
   ArrowRight,
   Plus,
   Compass,
 } from 'lucide-react';
+
 
 import { logoutUser } from '../features/auth/authSlice';
 import { fetchMyProperties } from '../features/properties/myPropertiesSlice';
@@ -123,9 +127,11 @@ export default function Profile() {
   const [bookingLoading, setBookingLoading] = useState(false);
   const [bookingError, setBookingError] = useState('');
   const [visitsCount, setVisitsCount] = useState(0);
+  const [quotaInfo, setQuotaInfo] = useState(null);
 
   // Modales
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
+
   const [isHistoryModalOpen, setIsHistoryModalOpen] = useState(false);
 
   // Identification du rôle
@@ -186,6 +192,16 @@ export default function Profile() {
       dispatch(fetchMyRentalProperties());
     }
   }, [dispatch, user, isHost]);
+
+  // Chargement du statut d'abonnement et de quota
+  useEffect(() => {
+    if (user) {
+      api.get('/subscriptions/current')
+        .then(({ data }) => setQuotaInfo(data))
+        .catch(() => setQuotaInfo(null));
+    }
+  }, [user]);
+
 
   const handleLogout = async () => {
     await dispatch(logoutUser());
@@ -258,6 +274,30 @@ export default function Profile() {
                       {getRoleLabel(role)}
                     </span>
 
+                    {/* Badge Forfait selon la grille tarifaire */}
+                    {(() => {
+                      const pCode = quotaInfo?.plan?.code || user?.subscription?.plan?.code || 'free';
+                      if (pCode === 'pro') {
+                        return (
+                          <span className="inline-flex items-center text-xs font-bold px-2.5 py-1 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200">
+                            <ShieldCheck className="w-3.5 h-3.5 mr-1 text-emerald-600" /> Agence Pro Recommandée
+                          </span>
+                        );
+                      }
+                      if (pCode === 'starter') {
+                        return (
+                          <span className="inline-flex items-center text-xs font-bold px-2.5 py-1 rounded-xl bg-blue-50 text-blue-700 border border-blue-200">
+                            <Sparkles className="w-3.5 h-3.5 mr-1 text-blue-600" /> Vendeur / Bailleur Actif
+                          </span>
+                        );
+                      }
+                      return (
+                        <span className="inline-flex items-center text-xs font-semibold px-2.5 py-1 rounded-xl bg-slate-100 text-slate-700 border border-slate-200">
+                          <Check className="w-3.5 h-3.5 mr-1 text-slate-500" /> Compte Particulier
+                        </span>
+                      );
+                    })()}
+
                     {/* Badge Version avec lien vers l'historique */}
                     <button
                       type="button"
@@ -268,6 +308,7 @@ export default function Profile() {
                       <History className="w-3 h-3 text-slate-300 group-hover:rotate-45 transition-transform" />
                       <span>v{user.version || 1}</span>
                     </button>
+
                   </div>
 
                   {/* Coordonnées & vérification */}
@@ -313,11 +354,20 @@ export default function Profile() {
                     <span>Modifier profil</span>
                   </button>
 
+                  <Link
+                    to="/subscriptions"
+                    className="bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 px-4 py-2.5 rounded-xl font-bold text-xs sm:text-sm transition flex items-center gap-2 shadow-xs cursor-pointer"
+                  >
+                    <Sparkles className="w-4 h-4 text-indigo-600" />
+                    <span>Mon Forfait & Quota</span>
+                  </Link>
+
                   <button
                     type="button"
                     onClick={() => setIsHistoryModalOpen(true)}
                     className="bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 px-4 py-2.5 rounded-xl font-bold text-xs sm:text-sm transition flex items-center gap-2 shadow-xs cursor-pointer"
                   >
+
                     <History className="w-4 h-4 text-slate-400" />
                     <span>Historique</span>
                   </button>

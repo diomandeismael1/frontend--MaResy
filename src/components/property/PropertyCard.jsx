@@ -116,6 +116,23 @@ export default function PropertyCard({ property, onBook }) {
             {badgeConfig.label}
           </span>
 
+          {/* OVERLAY STATUT VENDU OU ARCHIVÉ */}
+          {property?.status === 'sold' && (
+            <div className="absolute inset-0 bg-slate-950/45 backdrop-blur-[1px] z-10 flex items-center justify-center pointer-events-none">
+              <span className="bg-red-600 text-white font-black text-xs sm:text-sm tracking-widest uppercase px-4 py-1.5 rounded-2xl shadow-2xl border border-white/30 flex items-center gap-1.5 rotate-[-5deg]">
+                🏷️ VENDU
+              </span>
+            </div>
+          )}
+
+          {property?.status === 'archived' && (
+            <div className="absolute inset-0 bg-slate-950/50 backdrop-blur-[1px] z-10 flex items-center justify-center pointer-events-none">
+              <span className="bg-slate-800 text-slate-200 font-bold text-xs tracking-wider uppercase px-3 py-1 rounded-xl shadow-lg border border-slate-700 flex items-center gap-1">
+                📦 ARCHIVÉ
+              </span>
+            </div>
+          )}
+
           {/* BOUTON FAVORI */}
           <button
             type="button"
@@ -253,8 +270,10 @@ export default function PropertyCard({ property, onBook }) {
 
           <button
             type="button"
+            disabled={property?.status === 'sold' || property?.status === 'archived'}
             onClick={(e) => {
               e.stopPropagation();
+              if (property?.status === 'sold' || property?.status === 'archived') return;
               if (onBook) {
                 onBook(property);
               } else {
@@ -264,10 +283,18 @@ export default function PropertyCard({ property, onBook }) {
             className={`
               px-4 py-2.5 rounded-2xl text-xs font-extrabold text-white
               shadow-sm transition active:scale-95 whitespace-nowrap
-              ${badgeConfig.btnClass}
+              ${property?.status === 'sold'
+                ? 'bg-slate-400 cursor-not-allowed opacity-90'
+                : property?.status === 'archived'
+                ? 'bg-slate-400 cursor-not-allowed opacity-80'
+                : badgeConfig.btnClass}
             `}
           >
-            {badgeConfig.btnText}
+            {property?.status === 'sold'
+              ? '🏷️ Vendu'
+              : property?.status === 'archived'
+              ? '📦 Archivé'
+              : badgeConfig.btnText}
           </button>
         </div>
       </div>

@@ -208,8 +208,9 @@ export default function Dashboard() {
   // ------------------ STATISTIQUES ET CALCULS ------------------
   const stats = useMemo(() => {
     const totalProperties = allProperties.length;
+    const soldProperties = allProperties.filter((p) => p.status === "sold").length;
     const activeProperties = allProperties.filter(
-      (p) => p.is_available === true || p.is_active === true
+      (p) => (p.status === "published" || (!p.status && p.is_available !== false)) && p.status !== "sold" && p.status !== "archived"
     ).length;
     const inactiveProperties = totalProperties - activeProperties;
 
@@ -407,12 +408,17 @@ export default function Dashboard() {
             value={stats.totalProperties}
             icon={isCompany ? <Building2 className="h-5 w-5 text-indigo-600" /> : <Home className="h-5 w-5 text-rose-500" />}
             footer={
-              <div className="flex gap-3">
+              <div className="flex gap-2.5 flex-wrap">
                 <span className="font-bold text-emerald-600">
                   {stats.activeProperties} actives
                 </span>
+                {stats.soldProperties > 0 && (
+                  <span className="font-bold text-rose-600">
+                    • {stats.soldProperties} vendue(s)
+                  </span>
+                )}
                 <span className="text-slate-400">
-                  {stats.inactiveProperties} inactives
+                  • {stats.inactiveProperties} inactives
                 </span>
               </div>
             }
@@ -758,10 +764,7 @@ export default function Dashboard() {
                   property.monthly_rent ??
                   property.price_per_month;
 
-                const detailRoute =
-                  property.listing_type === "rental" || property.is_rental
-                    ? `/rentals/${property.id}`
-                    : `/properties/${property.id}`;
+                const detailRoute = `/properties/${property.id}`;
 
                 return (
                   <Link
@@ -785,12 +788,27 @@ export default function Dashboard() {
                         )}
 
                         <span
-                          className={`absolute left-3 top-3 rounded-lg px-2.5 py-1 text-[10px] font-extrabold backdrop-blur ${property.is_available !== false
+                          className={`absolute left-3 top-3 rounded-lg px-2.5 py-1 text-[10px] font-extrabold backdrop-blur ${
+                            property.status === "sold"
+                              ? "bg-rose-600 text-white shadow-sm"
+                              : property.status === "archived"
+                              ? "bg-slate-700 text-white"
+                              : property.status === "rented"
+                              ? "bg-blue-600 text-white"
+                              : property.is_available !== false
                               ? "bg-emerald-500/90 text-white"
                               : "bg-slate-700/90 text-white"
-                            }`}
+                          }`}
                         >
-                          {property.is_available !== false ? "Disponible" : "Désactivé"}
+                          {property.status === "sold"
+                            ? "🏷️ Vendu"
+                            : property.status === "archived"
+                            ? "📦 Archivé"
+                            : property.status === "rented"
+                            ? "🔑 Loué"
+                            : property.is_available !== false
+                            ? "Disponible"
+                            : "Désactivé"}
                         </span>
 
                         {property.is_boosted && (

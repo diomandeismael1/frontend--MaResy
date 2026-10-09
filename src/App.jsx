@@ -33,6 +33,7 @@ import HostBookings from './components/bookings/BookingHost'
 import PrivacyPolicy from './pages/PrivacyPolicy'
 import TermsOfService from './pages/TermsOfService'
 import HowItWorksPage from './pages/HowItWorksPage'
+import SubscriptionsPage from './pages/SubscriptionsPage'
 import './App.css'
 
 function App() {
@@ -77,6 +78,8 @@ function App() {
           <Route path='/rentals/:id' element={<RentalDetailPage />} />
           <Route path='/terms' element={<TermsOfService />} />
           <Route path='/privacy' element={<PrivacyPolicy />} />
+          <Route path='/subscriptions' element={<SubscriptionsPage />} />
+          <Route path='/pricing' element={<SubscriptionsPage />} />
 
           {/* Routes protégées générales */} 
           <Route path="/dashboard" element={
@@ -111,9 +114,9 @@ function App() {
             </RoleBasedRoute>
           } />
 
-          {/* Routes protégées Propriétaire de Résidence (residence_owner) */}
+          {/* Routes protégées Propriétaires & Hôtes */}
           <Route path="/myprops" element={
-            <RoleBasedRoute allowedRoles={['residence_owner', 'host']}>
+            <RoleBasedRoute allowedRoles={['residence_owner', 'host', 'rental_owner', 'agency', 'real_estate_company', 'seller', 'individual_host']}>
               <MyProperties />
             </RoleBasedRoute>
           } />
