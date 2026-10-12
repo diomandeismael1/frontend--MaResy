@@ -118,17 +118,7 @@ export default function PropertyDetailPage() {
 
   if (!property) {
     return (
-      <div className="min-h-screen flex flex-col items-center justify-center bg-slate-50 p-4">
-        <h2 className="text-2xl font-bold text-slate-800 mb-2">Bien introuvable</h2>
-        <p className="text-slate-500 mb-6">Cette annonce n'existe pas ou a été retirée.</p>
-        <button
-          onClick={() => navigate('/')}
-          className="bg-emerald-600 hover:bg-emerald-700 text-white px-6 py-2.5 rounded-2xl transition font-semibold"
-        >
-          Retour à l'accueil
-        </button>
-      </div>
-    );
+      navigate("*"))
   }
 
   // Détection du type
@@ -654,26 +644,6 @@ export default function PropertyDetailPage() {
               ) : (
                 /* Résidence courte durée */
                 <div className="space-y-4">
-                  <div className="grid grid-cols-2 gap-2">
-                    <div>
-                      <label className="block text-[11px] font-bold text-slate-500 uppercase mb-1">Arrivée</label>
-                      <input
-                        type="date"
-                        value={checkIn}
-                        onChange={(e) => setCheckIn(e.target.value)}
-                        className="w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-emerald-500"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-[11px] font-bold text-slate-500 uppercase mb-1">Départ</label>
-                      <input
-                        type="date"
-                        value={checkOut}
-                        onChange={(e) => setCheckOut(e.target.value)}
-                        className="w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-emerald-500"
-                      />
-                    </div>
-                  </div>
 
                   {nights > 0 && (
                     <div className="space-y-2 text-xs text-slate-600 border-t border-slate-100 pt-3">
@@ -692,7 +662,7 @@ export default function PropertyDetailPage() {
                     onClick={() => setBookingOpen(true)}
                     className="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3.5 rounded-2xl shadow-sm transition active:scale-95 text-sm"
                   >
-                    {nights > 0 ? 'Réserver maintenant' : 'Sélectionner des dates'}
+                    {nights > 0 ? 'Réserver maintenant' : 'Reservé votre séjour'}
                   </button>
 
                   <button

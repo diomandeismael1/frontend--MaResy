@@ -1,9 +1,9 @@
-import {useDispatch, useSelector} from 'react-redux'
+import { useDispatch } from 'react-redux'
 
 
 
 import ProtectedRoute, { RoleBasedRoute } from './components/ProtectedRoute'
-import {useEffect} from 'react'
+import { useEffect } from 'react'
 import Login from './pages/Login'
 import Register from './pages/Register'
 import ForgotPassword from './pages/ForgotPassword'
@@ -14,7 +14,6 @@ import Profile from './pages/Profile'
 import NavBar from './components/NavBar'
 import Footer from './components/layout/Footer'
 import MyProperties from './components/property/MyProperties'
-import AddProperty from './components/property/AddProperty'
 import HostRegisterPropertyWizard from './components/property/HostRegisterPropertyWizard'
 import AddMonthlyProperty from './components/rental_property/AddMonthlyProperty'
 import { fetchMe, logout } from './features/auth/authSlice'
@@ -34,6 +33,8 @@ import PrivacyPolicy from './pages/PrivacyPolicy'
 import TermsOfService from './pages/TermsOfService'
 import HowItWorksPage from './pages/HowItWorksPage'
 import SubscriptionsPage from './pages/SubscriptionsPage'
+import AdminDashboard from './pages/AdminDashboard'
+import NotFound from './pages/NotFound'
 import './App.css'
 
 function App() {
@@ -60,7 +61,7 @@ function App() {
   return (
     <>
       <BrowserRouter>
-      <NavBar />
+        <NavBar />
         <Routes>
 
           {/* Routes publiques */}
@@ -81,10 +82,10 @@ function App() {
           <Route path='/subscriptions' element={<SubscriptionsPage />} />
           <Route path='/pricing' element={<SubscriptionsPage />} />
 
-          {/* Routes protégées générales */} 
+          {/* Routes protégées générales */}
           <Route path="/dashboard" element={
             <ProtectedRoute>
-              <DashBoard/>
+              <DashBoard />
             </ProtectedRoute>
           } />
           <Route path="/profile" element={
@@ -161,9 +162,19 @@ function App() {
             </RoleBasedRoute>
           } />
 
+          {/* Back-office Super Administration */}
+          <Route path="/admin" element={
+            <RoleBasedRoute allowedRoles={['admin']}>
+              <AdminDashboard />
+            </RoleBasedRoute>
+          } />
+
+          {/* Page 404 introuvable */}
+          <Route path="*" element={<NotFound />} />
+
         </Routes>
         <Footer />
-    </BrowserRouter>
+      </BrowserRouter>
     </>
   )
 }

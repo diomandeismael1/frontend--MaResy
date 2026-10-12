@@ -15,12 +15,12 @@ import {
   Phone,
   ShieldCheck,
   CheckCircle2,
-  Check,
   Sparkles,
-  Flame,
   ArrowRight,
   Plus,
   Compass,
+  Zap,
+  Rocket,
 } from 'lucide-react';
 
 
@@ -128,6 +128,7 @@ export default function Profile() {
   const [bookingError, setBookingError] = useState('');
   const [visitsCount, setVisitsCount] = useState(0);
   const [quotaInfo, setQuotaInfo] = useState(null);
+  const [boostCredits, setBoostCredits] = useState(user?.boost_credits ?? 0);
 
   // Modales
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
@@ -193,12 +194,16 @@ export default function Profile() {
     }
   }, [dispatch, user, isHost]);
 
-  // Chargement du statut d'abonnement et de quota
+  // Chargement du statut d'abonnement, de quota et des crédits de boost
   useEffect(() => {
     if (user) {
       api.get('/subscriptions/current')
         .then(({ data }) => setQuotaInfo(data))
         .catch(() => setQuotaInfo(null));
+
+      api.get('/user/boost-credits')
+        .then(({ data }) => setBoostCredits(data?.credits ?? data?.boost_credits ?? 0))
+        .catch(() => setBoostCredits(user?.boost_credits ?? 0));
     }
   }, [user]);
 
@@ -291,23 +296,8 @@ export default function Profile() {
                           </span>
                         );
                       }
-                      return (
-                        <span className="inline-flex items-center text-xs font-semibold px-2.5 py-1 rounded-xl bg-slate-100 text-slate-700 border border-slate-200">
-                          <Check className="w-3.5 h-3.5 mr-1 text-slate-500" /> Compte Particulier
-                        </span>
-                      );
+                      
                     })()}
-
-                    {/* Badge Version avec lien vers l'historique */}
-                    <button
-                      type="button"
-                      onClick={() => setIsHistoryModalOpen(true)}
-                      className="group inline-flex items-center gap-1.5 text-xs font-bold px-2.5 py-1 rounded-xl bg-slate-900 hover:bg-slate-800 text-white shadow-xs transition cursor-pointer"
-                      title="Voir l'historique des versions du compte"
-                    >
-                      <History className="w-3 h-3 text-slate-300 group-hover:rotate-45 transition-transform" />
-                      <span>v{user.version || 1}</span>
-                    </button>
 
                   </div>
 
@@ -443,7 +433,7 @@ export default function Profile() {
                 </span>
               </div>
               <p className="text-slate-500 text-xs font-semibold uppercase tracking-wider">
-                Mes résidences
+                Mes annonces
               </p>
               <h2 className="text-3xl font-black mt-1 text-slate-900">{properties.length}</h2>
             </Link>
@@ -501,6 +491,38 @@ export default function Profile() {
             </Link>
           )}
         </div>
+
+        {/* BANDEAU BOOSTERS DE PROFIL POUR LES HÔTES */}
+        {isHost && (
+          <div className="bg-gradient-to-r from-amber-500/10 via-orange-500/10 to-amber-500/15 border border-amber-300/80 rounded-3xl p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 shadow-xs">
+            <div className="flex items-center gap-3.5">
+              <div className="w-12 h-12 rounded-2xl bg-amber-500 text-slate-950 flex items-center justify-center font-black shadow-md shadow-amber-500/20 shrink-0">
+                <Rocket className="w-6 h-6 text-slate-950" />
+              </div>
+              <div>
+                <div className="flex items-center gap-2">
+                  <span className="text-xs font-black uppercase tracking-wider text-amber-900 bg-amber-100 px-2.5 py-0.5 rounded-lg border border-amber-300">
+                    Boosters Inclus
+                  </span>
+                  <span className="text-xs font-bold text-slate-800">
+                    {boostCredits} crédit{boostCredits > 1 ? 's' : ''} disponible{boostCredits > 1 ? 's' : ''}
+                  </span>
+                </div>
+                <p className="text-xs text-slate-600 mt-1">
+                  Propulsez vos annonces en tête des résultats de recherche pendant 7 jours depuis votre tableau de bord.
+                </p>
+              </div>
+            </div>
+
+            <Link
+              to="/myprops"
+              className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs shadow-sm transition hover:scale-105 shrink-0"
+            >
+              <Zap className="w-3.5 h-3.5 fill-slate-950" />
+              <span>Gérer mes annonces</span>
+            </Link>
+          </div>
+        )}
 
         {/* ========================================================= */}
         {/* 3. SECTION RÉSERVATIONS RÉCENTES                          */}

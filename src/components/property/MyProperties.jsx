@@ -3,10 +3,9 @@ import { useDispatch, useSelector } from "react-redux";
 import {
   fetchMyProperties,
   updatePropertyStatus,
-  markPropertySold,
-  archiveProperty,
 } from "../../features/properties/myPropertiesSlice";
-import PropertyCard from "./PropertyCard";
+import ListingCardManager from "./ListingCardManager";
+import UserBoostCreditsHeader from "./UserBoostCreditsHeader";
 import { Link } from "react-router-dom";
 import EditPropertyModal from "./EditPropertyModal";
 import VersionHistoryModal from "../common/VersionHistoryModal";
@@ -17,15 +16,12 @@ import api from "../../services/api";
 import {
   Tag,
   Archive,
-  RefreshCw,
   Plus,
   CheckCircle2,
   AlertCircle,
   Sparkles,
-  Zap,
   Building,
   Layers,
-  ArrowUpRight,
   Info,
 } from "lucide-react";
 
@@ -58,21 +54,35 @@ export default function MyProperties() {
   // Notifications inline (Toast éphémère)
   const [feedbackMessage, setFeedbackMessage] = useState(null);
   const [actionLoadingId, setActionLoadingId] = useState(null);
+  const [boostCredits, setBoostCredits] = useState(0);
 
-  // Charger les propriétés et le quota actuel
+  const fetchSubscriptionQuota = () => {
+    api.get("/subscriptions/current")
+      .then((res) => {
+        setQuotaInfo(res.data);
+      })
+      .catch((err) => {
+        console.warn("Impossible de charger les quotas d'abonnement", err);
+      });
+  };
+
+  const fetchBoostCredits = () => {
+    api.get("/user/boost-credits")
+      .then((res) => {
+        const credits = res.data?.credits ?? res.data?.boost_credits ?? 0;
+        setBoostCredits(credits);
+      })
+      .catch((err) => {
+        console.warn("Impossible de charger les crédits de boost", err);
+      });
+  };
+
+  // Charger les propriétés, le quota actuel et les crédits de boost
   useEffect(() => {
     dispatch(fetchMyProperties());
     fetchSubscriptionQuota();
+    fetchBoostCredits();
   }, [dispatch]);
-
-  const fetchSubscriptionQuota = async () => {
-    try {
-      const res = await api.get("/subscriptions/current");
-      setQuotaInfo(res.data);
-    } catch (err) {
-      console.warn("Impossible de charger les quotas d'abonnement", err);
-    }
-  };
 
   const showToast = (type, text) => {
     setFeedbackMessage({ type, text });
@@ -234,6 +244,13 @@ export default function MyProperties() {
             </Link>
           </div>
         </div>
+
+        {/* BANNIÈRE BOOSTERS D'ANNONCES INCLUS DANS L'ABONNEMENT */}
+        <UserBoostCreditsHeader
+          credits={boostCredits}
+          onRefresh={fetchBoostCredits}
+          quotaInfo={quotaInfo}
+        />
 
         {/* BANDEAU RECAPITULATIF QUOTA & ABONNEMENT */}
         {quotaInfo && (
@@ -424,155 +441,26 @@ export default function MyProperties() {
       {/* LISTE DES ANNONCES */}
       {!loading && filteredProperties.length > 0 && (
         <div className="max-w-6xl mx-auto px-4 grid gap-6 grid-cols-1 sm:grid-cols-2 md:grid-cols-3">
-          {filteredProperties.map((property) => {
-            const isSold = property.status === "sold";
-            const isArchived = property.status === "archived";
-            const isPublished = property.status === "published" || (!property.status && property.is_available !== false);
-            const isActionLoading = actionLoadingId === property.id;
-
-            return (
-              <div key={property.id} className="relative group/card flex flex-col">
-                <PropertyCard property={property} isRental={false} />
-
-                {/* PANNEAU DE CONTRÔLE DU PROPRIÉTAIRE */}
-                <div className="mt-2.5 bg-white p-3 rounded-2xl border border-slate-200/80 shadow-xs space-y-2.5">
-                  {/* Ligne 1 : Statut du bien & Version */}
-                  <div className="flex items-center justify-between gap-2 border-b border-slate-100 pb-2">
-                    <div className="flex items-center gap-1.5">
-                      {isSold ? (
-                        <span className="inline-flex items-center gap-1 text-[11px] font-black text-rose-700 bg-rose-50 px-2.5 py-0.5 rounded-lg border border-rose-200">
-                          <Tag className="w-3 h-3 text-rose-600" />
-                          Vendu
-                        </span>
-                      ) : isArchived ? (
-                        <span className="inline-flex items-center gap-1 text-[11px] font-bold text-slate-700 bg-slate-100 px-2.5 py-0.5 rounded-lg">
-                          <Archive className="w-3 h-3 text-slate-500" />
-                          Archivé
-                        </span>
-                      ) : isPublished ? (
-                        <span className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-lg border border-emerald-200">
-                          <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
-                          En ligne
-                        </span>
-                      ) : (
-                        <span className="inline-flex items-center gap-1 text-[11px] font-bold text-slate-500 bg-slate-50 px-2 py-0.5 rounded-lg">
-                          {property.status}
-                        </span>
-                      )}
-
-                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-lg bg-slate-900 text-white">
-                        v{property.version || 1}
-                      </span>
-                    </div>
-
-                    {/* Actions de statut directes */}
-                    <div className="flex items-center gap-1.5">
-                      {!isSold && (
-                        <button
-                          type="button"
-                          disabled={isActionLoading}
-                          onClick={() => promptStatusChange(property, "sold")}
-                          className="text-[11px] font-extrabold px-2.5 py-1 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200/80 transition flex items-center gap-1 disabled:opacity-50"
-                          title="Marquer comme vendu (libère votre quota d'annonces actives)"
-                        >
-                          <Tag className="w-3 h-3" />
-                          <span>Marquer vendu</span>
-                        </button>
-                      )}
-
-                      {isPublished && (
-                        <button
-                          type="button"
-                          disabled={isActionLoading}
-                          onClick={() => promptStatusChange(property, "archived")}
-                          className="text-[11px] font-bold px-2 py-1 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 transition flex items-center gap-1 disabled:opacity-50"
-                          title="Archiver pour libérer un créneau de quota"
-                        >
-                          <Archive className="w-3 h-3" />
-                          <span>Archiver</span>
-                        </button>
-                      )}
-
-                      {(isSold || isArchived) && (
-                        <button
-                          type="button"
-                          disabled={isActionLoading}
-                          onClick={() => promptStatusChange(property, "published")}
-                          className="text-[11px] font-bold px-2.5 py-1 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 transition flex items-center gap-1 disabled:opacity-50"
-                          title="Remettre en ligne (vérifie la disponibilité du quota)"
-                        >
-                          <RefreshCw className="w-3 h-3" />
-                          <span>Remettre en ligne</span>
-                        </button>
-                      )}
-                    </div>
-                  </div>
-
-                  {/* Ligne 2 : Outils d'édition, Boost & Photos */}
-                  <div className="flex items-center justify-between gap-1.5 flex-wrap pt-0.5">
-                    {property.is_boosted ? (
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          setBoostingProperty(property);
-                        }}
-                        className="text-[11px] font-bold px-2.5 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white shadow-xs transition flex items-center gap-1"
-                      >
-                        ⚡ Sponsorisé
-                      </button>
-                    ) : (
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          setBoostingProperty(property);
-                        }}
-                        className="text-[11px] font-bold px-2.5 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-700 border border-amber-200 transition flex items-center gap-1"
-                      >
-                        <Zap className="w-3 h-3" /> Boost
-                      </button>
-                    )}
-
-                    <div className="flex items-center gap-1.5">
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          setManagingPhotosProperty(property);
-                        }}
-                        className="text-[11px] font-bold px-2.5 py-1.5 rounded-xl bg-pink-50 hover:bg-pink-100 text-pink-600 border border-pink-200 transition flex items-center gap-1"
-                      >
-                        📸 Photos {property.images?.length > 0 && `(${property.images.length})`}
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          setHistoryProperty(property);
-                        }}
-                        className="text-[11px] font-semibold px-2 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 transition"
-                      >
-                        📜 Versions
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          setEditingProperty(property);
-                        }}
-                        className="text-[11px] font-bold px-2.5 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 transition"
-                      >
-                        ✏️ Éditer
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            );
-          })}
+          {filteredProperties.map((property) => (
+            <ListingCardManager
+              key={property.id}
+              property={property}
+              userCredits={boostCredits}
+              isActionLoading={actionLoadingId === property.id}
+              onBoostSuccess={(updatedListing, remainingCredits) => {
+                setBoostCredits(remainingCredits);
+                dispatch(fetchMyProperties());
+                showToast(
+                  "success",
+                  `🚀 L'annonce "${updatedListing.title}" a été propulsée pour 7 jours avec succès ! Il vous reste ${remainingCredits} crédit(s).`
+                );
+              }}
+              onStatusChange={promptStatusChange}
+              onEdit={(p) => setEditingProperty(p)}
+              onManagePhotos={(p) => setManagingPhotosProperty(p)}
+              onViewHistory={(p) => setHistoryProperty(p)}
+            />
+          ))}
         </div>
       )}
 

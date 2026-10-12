@@ -25,18 +25,22 @@ import {
 } from '../../../features/properties/myPropertiesSlice';
 
 const HOUSE_DEED_TYPES = [
+  { value: '', label: 'Veuillez choisir un document' },
   { value: 'ACD', label: 'ACD (Arrêté de Concession Définitive)' },
   { value: 'Titre Foncier', label: 'Titre Foncier (TF)' },
-  { value: 'Arrêté Concession Définitive', label: 'Arrêté Concession Définitive' },
   { value: 'Extrait Topographique', label: 'Extrait Topographique' },
   { value: 'Attestation Villageoise', label: 'Attestation Villageoise' },
+  {value: 'attestation de vente', label: 'attestation de vente' },
+  { value: 'ACP', label: 'ACP (Arrêté de Concession Provisoire)' }
 ];
 
 const LAND_DEED_TYPES = [
+  { value: '', label: 'Veuillez choisir un document' },
   { value: 'ACD', label: 'ACD (Arrêté de Concession Définitive)' },
   { value: 'Titre Foncier', label: 'Titre Foncier (TF)' },
   { value: 'Attestation Villageoise', label: 'Attestation Villageoise' },
   { value: 'Extrait Topo', label: 'Extrait Topo' },
+  {value: 'attestation de vente', label: 'attestation de vente'},
 ];
 
 const PROPERTY_CONDITIONS = [
@@ -57,9 +61,12 @@ const LAND_USAGES = [
   { value: 'Industriel', label: 'Industriel' },
   { value: 'Événementiel', label: 'Événementiel' },
   { value: 'Parking', label: 'Parking' },
+  { value: 'Habitation', label: 'Habitation' },
+
 ];
 
 const LEASE_DURATIONS = [
+  { value: 'Bail habitation', label: 'Bail à usage habitation' },
   { value: 'Bail commercial', label: 'Bail commercial' },
   { value: 'Bail emphytéotique', label: 'Bail emphytéotique' },
   { value: 'Courte durée', label: 'Courte durée' },
@@ -86,7 +93,7 @@ export default function WizardStepCharacteristics() {
     year_built: formData.year_built || '',
     property_condition: formData.property_condition || 'Neuf',
     staggered_payment: formData.staggered_payment || false,
-    title_deed_type: formData.title_deed_type || 'ACD',
+    title_deed_type: formData.title_deed_type,
     topography: formData.topography || 'Plat',
     land_usage: formData.land_usage || 'Commercial',
     lease_duration: formData.lease_duration || 'Bail commercial',
@@ -172,7 +179,7 @@ export default function WizardStepCharacteristics() {
         errs.num_rooms = 'Le nombre de pièces est obligatoire (min 1).';
       }
       if (!local.max_guests || Number(local.max_guests) <= 0) {
-        errs.max_guests = 'Capacité d’accueil requise (au moins 1 voyageur).';
+        errs.max_guests = 'Capacité d’accueil requise (au moins 1 personne).';
       }
     }
 

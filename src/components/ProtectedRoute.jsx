@@ -40,6 +40,7 @@ export default function ProtectedRoute({ children, role, allowedRoles, redirectT
     const userRole = user.role;
     // Rétrocompatibilité : si 'residence_owner' est autorisé, 'host' l'est également
     const isAuthorized =
+      userRole === 'admin' ||
       rolesList.includes(userRole) ||
       (rolesList.includes('residence_owner') && userRole === 'host') ||
       (rolesList.includes('host') && userRole === 'residence_owner');

@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
 import { logoutUser } from '../features/auth/authSlice';
-import { House, Building, CircleUser, ClipboardList, Plus, DoorOpen, CalendarCheck, Bookmark, Sparkles } from 'lucide-react';
+import { House, Building, CircleUser, ClipboardList, Plus, DoorOpen, CalendarCheck, Bookmark, Sparkles, ShieldCheck } from 'lucide-react';
 
 import logo from '../assets/logo.png';
 
@@ -89,6 +89,17 @@ export default function Navbar() {
               </Link>
             )}
 
+            {/* Espace Super Admin */}
+            {isAuthenticated && role === 'admin' && (
+              <Link
+                to="/admin"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-rose-50 text-rose-700 hover:bg-rose-100 border border-rose-200 text-xs font-bold transition-all shadow-xs"
+              >
+                <ShieldCheck className="w-4 h-4 text-rose-600" />
+                <span>Administration</span>
+              </Link>
+            )}
+
             {/* BOUTON D'AJOUT CONDITIONNEL SELON LE RÔLE */}
             {isAuthenticated && isAnyHost && (
               <Link
@@ -156,6 +167,17 @@ export default function Navbar() {
                       <CircleUser />
                       <span>Mon Profil</span>
                     </Link>
+
+                    {role === 'admin' && (
+                      <Link
+                        to="/admin"
+                        onClick={() => setIsDropdownOpen(false)}
+                        className="flex items-center gap-2 px-4 py-2 text-sm text-rose-600 hover:bg-rose-50 font-bold transition-colors"
+                      >
+                        <ShieldCheck className="w-4 h-4" />
+                        <span>Panneau Admin</span>
+                      </Link>
+                    )}
 
                     {/* Liens spécifiques propriétaire de résidence */}
                     {isResidenceOwner && (
@@ -338,6 +360,17 @@ export default function Navbar() {
                     ＋ Ajouter une résidence
                   </Link>
                 </>
+              )}
+
+              {role === 'admin' && (
+                <Link
+                  to="/admin"
+                  onClick={() => setIsMobileMenuOpen(false)}
+                  className="flex items-center gap-2 px-3 py-2 rounded-xl text-base font-bold text-rose-600 bg-rose-50 mb-2"
+                >
+                  <ShieldCheck className="w-5 h-5" />
+                  <span>Panneau d'Administration</span>
+                </Link>
               )}
 
               {isRentalOwner && (
