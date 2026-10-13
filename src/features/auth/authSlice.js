@@ -81,9 +81,19 @@ export const logoutUser = createAsyncThunk(
   }
 );
 
+const savedUser = (() => {
+  try {
+    const raw = localStorage.getItem('user');
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
+})();
+const savedToken = localStorage.getItem('token');
+
 const initialState = {
-  user: null,
-  isAuthenticated: false,
+  user: savedUser,
+  isAuthenticated: Boolean(savedUser || savedToken),
   isCheckingAuth: true, // Vérification initiale de la session au démarrage de l'application
   loading: false,
   error: null,
@@ -119,6 +129,12 @@ const authSlice = createSlice({
         state.user = action.payload.user;
         state.isAuthenticated = true;
         state.isCheckingAuth = false;
+        if (action.payload.user) {
+          localStorage.setItem('user', JSON.stringify(action.payload.user));
+        }
+        if (action.payload.token) {
+          localStorage.setItem('token', action.payload.token);
+        }
       })
       .addCase(loginUser.rejected, (state, action) => {
         state.loading = false;
@@ -151,11 +167,16 @@ const authSlice = createSlice({
         state.isCheckingAuth = false;
         state.user = action.payload;
         state.isAuthenticated = true;
+        if (action.payload) {
+          localStorage.setItem('user', JSON.stringify(action.payload));
+        }
       })
       .addCase(fetchMe.rejected, (state) => {
         state.isCheckingAuth = false;
         state.user = null;
         state.isAuthenticated = false;
+        localStorage.removeItem('user');
+        localStorage.removeItem('token');
       })
 
       // UPDATE USER PROFILE
@@ -165,8 +186,12 @@ const authSlice = createSlice({
       })
       .addCase(updateUserProfile.fulfilled, (state, action) => {
         state.loading = false;
-        state.user = action.payload?.user || action.payload;
+        const updated = action.payload?.user || action.payload;
+        state.user = updated;
         state.error = null;
+        if (updated) {
+          localStorage.setItem('user', JSON.stringify(updated));
+        }
       })
       .addCase(updateUserProfile.rejected, (state, action) => {
         state.loading = false;

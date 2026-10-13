@@ -565,8 +565,18 @@ export default function MyProperties() {
           onClose={() => {
             setBoostingProperty(null);
             dispatch(fetchMyProperties());
+            fetchBoostCredits();
           }}
           property={boostingProperty}
+          userCredits={boostCredits}
+          onBoostSuccess={(updatedListing, remainingCredits) => {
+            setBoostCredits(remainingCredits);
+            dispatch(fetchMyProperties());
+            showToast(
+              "success",
+              `🚀 L'annonce "${updatedListing.title}" a été propulsée pour 7 jours avec succès ! Il vous reste ${remainingCredits} crédit(s).`
+            );
+          }}
         />
       )}
 

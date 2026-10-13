@@ -1,17 +1,21 @@
 import { useState, useEffect } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { loginUser, clearAuthError } from '../features/auth/authSlice';
 
 export default function Login() {
 
   const dispatch = useDispatch();
   const navigate = useNavigate();
+  const location = useLocation();
   const {
     loading,
     error,
     isAuthenticated,
   } = useSelector((state) => state.auth);
+
+  const searchParams = new URLSearchParams(location.search);
+  const redirectTarget = searchParams.get('redirect') || location.state?.from?.pathname || '/';
 
   const [formData, setFormData] = useState({
     email: '',
@@ -31,9 +35,9 @@ export default function Login() {
   // Redirection automatique si connecté
   useEffect(() => {
     if (isAuthenticated) {
-      navigate('/');
+      navigate(redirectTarget, { replace: true });
     }
-  }, [isAuthenticated, navigate]);
+  }, [isAuthenticated, navigate, redirectTarget]);
 
   // Gestion des inputs
 

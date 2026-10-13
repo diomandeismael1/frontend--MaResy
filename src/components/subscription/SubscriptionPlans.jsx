@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useSelector } from 'react-redux';
+import { useSelector, useDispatch } from 'react-redux';
+import { fetchMe } from '../../features/auth/authSlice';
 import {
   User,
   Sparkles,
@@ -21,7 +22,8 @@ import api from '../../services/api';
 
 export default function SubscriptionPlans({ onSubscriptionChange, showEnterpriseToggle = true }) {
   const navigate = useNavigate();
-  const { user } = useSelector((state) => state.auth);
+  const dispatch = useDispatch();
+  const { user, isCheckingAuth } = useSelector((state) => state.auth);
 
   const [currentQuota, setCurrentQuota] = useState(null);
   const [plans, setPlans] = useState([]);
@@ -60,7 +62,7 @@ export default function SubscriptionPlans({ onSubscriptionChange, showEnterprise
 
   useEffect(() => {
     fetchSubscriptionData();
-  }, [user]);
+  }, [user?.id]);
 
   const currentPlanCode = currentQuota?.plan?.code || 'free';
 
@@ -188,6 +190,9 @@ export default function SubscriptionPlans({ onSubscriptionChange, showEnterprise
 
   // Lancement de la procédure de souscription
   const handleSelectPlan = (plan) => {
+    if (isCheckingAuth) {
+      return;
+    }
     if (!user) {
       navigate('/login?redirect=/subscriptions');
       return;
@@ -228,12 +233,14 @@ export default function SubscriptionPlans({ onSubscriptionChange, showEnterprise
 
       if (simResponse.status === 200) {
         setPaymentSuccess(true);
+        // Rafraîchir immédiatement l'utilisateur dans Redux (crédits de boost et rôle)
+        dispatch(fetchMe());
         setTimeout(async () => {
           setIsProcessing(false);
           setSelectedPlanForPayment(null);
           await fetchSubscriptionData();
           if (onSubscriptionChange) {
-            onSubscriptionChange(selectedPlanForPayment);
+            onSubscriptionChange(selectedPlanForPayment, simResponse.data);
           }
         }, 1500);
       }
@@ -375,11 +382,12 @@ export default function SubscriptionPlans({ onSubscriptionChange, showEnterprise
                     <button
                       type="button"
                       onClick={() => handleSelectPlan(plan)}
+                      disabled={isCheckingAuth}
                       className={`w-full py-3 px-4 rounded-xl font-bold text-xs sm:text-sm transition-all duration-200 flex items-center justify-center gap-2 shadow-md cursor-pointer ${
                         plan.btnStyle || 'bg-slate-900 hover:bg-slate-800 text-white'
-                      }`}
+                      } ${isCheckingAuth ? 'opacity-70 cursor-wait' : ''}`}
                     >
-                      <span>{plan.ctaLabel}</span>
+                      <span>{isCheckingAuth ? 'Vérification...' : plan.ctaLabel}</span>
                       <ArrowRight className="w-4 h-4" />
                     </button>
                   )}

@@ -6,6 +6,18 @@ const api = axios.create({
   withCredentials: true, // Envoi et réception automatiques des cookies HTTP-Only de session
 });
 
+// Intercepteur requête : injecte l'en-tête Authorization en fallback si token dans localStorage
+api.interceptors.request.use(
+  (config) => {
+    const token = localStorage.getItem('token');
+    if (token && !config.headers.Authorization) {
+      config.headers.Authorization = `Bearer ${token}`;
+    }
+    return config;
+  },
+  (error) => Promise.reject(error)
+);
+
 // Intercepteur réponse : gère le rafraîchissement transparent du token sur code 401
 api.interceptors.response.use(
   (response) => response,
@@ -25,12 +37,17 @@ api.interceptors.response.use(
 
       try {
         // Tente de rafraîchir le token d'accès via le cookie refresh_token_cookie
-        await api.post('/auth/refresh');
-        // Le cookie access_token_cookie est renouvelé directement par le backend
-        // Rejoue la requête originale avec le nouveau cookie
+        const refreshRes = await api.post('/auth/refresh');
+        if (refreshRes.data?.token) {
+          localStorage.setItem('token', refreshRes.data.token);
+          originalRequest.headers.Authorization = `Bearer ${refreshRes.data.token}`;
+        }
+        // Rejoue la requête originale avec le nouveau cookie et en-tête
         return api(originalRequest);
       } catch (refreshError) {
         // En cas d'échec du rafraîchissement, la session est expirée
+        localStorage.removeItem('token');
+        localStorage.removeItem('user');
         window.dispatchEvent(new Event('auth:session_expired'));
         return Promise.reject(refreshError);
       }

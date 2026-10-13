@@ -12,6 +12,7 @@ import EditRentalModal from "./EditRentalModal";
 import VersionHistoryModal from "../common/VersionHistoryModal";
 import ImageManagerModal from "../common/ImageManagerModal";
 import BoostModal from "../property/BoostModal";
+import UserBoostCreditsHeader from "../property/UserBoostCreditsHeader";
 import UpgradeModal from "../subscription/UpgradeModal";
 import api from "../../services/api";
 import {
@@ -43,6 +44,7 @@ export default function MyRentalProperties() {
   const [historyProperty, setHistoryProperty] = useState(null);
   const [managingPhotosProperty, setManagingPhotosProperty] = useState(null);
   const [boostingProperty, setBoostingProperty] = useState(null);
+  const [boostCredits, setBoostCredits] = useState(0);
 
   // Modale Upgrade / Quota
   const [isUpgradeModalOpen, setIsUpgradeModalOpen] = useState(false);
@@ -52,9 +54,19 @@ export default function MyRentalProperties() {
   const [feedbackMessage, setFeedbackMessage] = useState(null);
   const [actionLoadingId, setActionLoadingId] = useState(null);
 
+  const fetchBoostCredits = () => {
+    api.get("/user/boost-credits")
+      .then((res) => {
+        const credits = res.data?.credits ?? res.data?.boost_credits ?? 0;
+        setBoostCredits(credits);
+      })
+      .catch(() => setBoostCredits(0));
+  };
+
   useEffect(() => {
     dispatch(fetchMyRentalProperties());
     fetchSubscriptionQuota();
+    fetchBoostCredits();
   }, [dispatch]);
 
   const fetchSubscriptionQuota = async () => {
@@ -232,6 +244,13 @@ export default function MyRentalProperties() {
             </div>
           </div>
         )}
+
+        {/* BANDEAU CRÉDITS DE BOOST DU PACK */}
+        <UserBoostCreditsHeader
+          credits={boostCredits}
+          onRefresh={fetchBoostCredits}
+          quotaInfo={quotaInfo}
+        />
 
         {/* ONGLETS */}
         <div className="flex items-center gap-2 overflow-x-auto pb-2 scrollbar-none border-b border-slate-200 mb-6">
@@ -455,9 +474,11 @@ export default function MyRentalProperties() {
                           e.stopPropagation();
                           setBoostingProperty(property);
                         }}
-                        className="text-[11px] font-bold px-2.5 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white shadow-xs transition flex items-center gap-1"
+                        className="text-[11px] font-black px-2.5 py-1.5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white shadow-xs transition flex items-center gap-1 cursor-pointer"
+                        title="Boost actif ! Cliquez pour voir ou prolonger"
                       >
-                        ⚡ Sponsorisé
+                        <Zap className="w-3 h-3 fill-white" />
+                        <span>⚡ Boost Actif</span>
                       </button>
                     ) : (
                       <button
@@ -466,9 +487,15 @@ export default function MyRentalProperties() {
                           e.stopPropagation();
                           setBoostingProperty(property);
                         }}
-                        className="text-[11px] font-bold px-2.5 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-700 border border-amber-200 transition flex items-center gap-1"
+                        className={`text-[11px] font-bold px-2.5 py-1.5 rounded-xl transition flex items-center gap-1 cursor-pointer ${
+                          boostCredits > 0
+                            ? "bg-amber-500 hover:bg-amber-400 text-slate-950 font-black shadow-xs"
+                            : "bg-amber-50 hover:bg-amber-100 text-amber-700 border border-amber-200"
+                        }`}
+                        title={boostCredits > 0 ? "Booster ce logement avec 1 crédit inclus" : "Booster ce logement"}
                       >
-                        <Zap className="w-3 h-3" /> Boost
+                        <Zap className={`w-3 h-3 ${boostCredits > 0 ? "fill-slate-950" : ""}`} />
+                        <span>{boostCredits > 0 ? "Booster (1 crédit)" : "Boost"}</span>
                       </button>
                     )}
 
@@ -549,8 +576,18 @@ export default function MyRentalProperties() {
           onClose={() => {
             setBoostingProperty(null);
             dispatch(fetchMyRentalProperties());
+            fetchBoostCredits();
           }}
           property={boostingProperty}
+          userCredits={boostCredits}
+          onBoostSuccess={(updatedListing, remainingCredits) => {
+            setBoostCredits(remainingCredits);
+            dispatch(fetchMyRentalProperties());
+            showToast(
+              "success",
+              `🚀 Le logement "${updatedListing.title}" a été propulsé pour 7 jours avec succès !`
+            );
+          }}
         />
       )}
 

@@ -63,14 +63,12 @@ export default function VisitRequestModal({ isOpen, onClose, property, isRental 
       Boolean(property?.price_per_month) ||
       property?.listing_type === 'rental';
 
-    // Les locations historiques viennent de RentalProperty (financials imbriqués).
-    // Les annonces unifiées, y compris listing_type="rental", viennent de Property.
-    const isLegacyRental = isRentalProperty && Boolean(property?.financials);
     const payload = {
       ...formData,
-      rental_property_id: isLegacyRental ? property?.id : null,
-      property_id: !isLegacyRental ? property?.id : null,
+      rental_property_id: isRentalProperty ? property?.id : null,
+      property_id: !isRentalProperty ? property?.id : null,
     };
+    console.log('Payload de la demande de visite:', payload);
 
     try {
       await api.post('/visit-requests', payload);

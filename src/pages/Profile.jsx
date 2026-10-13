@@ -21,16 +21,17 @@ import {
   Compass,
   Zap,
   Rocket,
+  X,
 } from 'lucide-react';
 
-
-import { logoutUser } from '../features/auth/authSlice';
+import { logoutUser, fetchMe } from '../features/auth/authSlice';
 import { fetchMyProperties } from '../features/properties/myPropertiesSlice';
 import { fetchMyRentalProperties } from '../features/properties/myRentalPropertiesSlice';
 import PropertyCard from '../components/property/PropertyCard';
 import RentalPropertyCard from '../components/rental_property/RentalPropertyCard';
 import EditProfileModal from '../components/profile/EditProfileModal';
 import VersionHistoryModal from '../components/common/VersionHistoryModal';
+import BoostModal from '../components/property/BoostModal';
 import api from '../services/api';
 
 // Générateur d'initiales pour l'avatar par défaut
@@ -132,8 +133,10 @@ export default function Profile() {
 
   // Modales
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
-
   const [isHistoryModalOpen, setIsHistoryModalOpen] = useState(false);
+  const [selectedPropertyToBoost, setSelectedPropertyToBoost] = useState(null);
+  const [isBoostModalOpen, setIsBoostModalOpen] = useState(false);
+  const [isPropertyPickerOpen, setIsPropertyPickerOpen] = useState(false);
 
   // Identification du rôle
   const role = user?.role;
@@ -147,6 +150,12 @@ export default function Profile() {
     'seller',
   ].includes(role);
   const isClient = role === 'client' || !isHost;
+
+  // Liste consolidée des biens de l'utilisateur
+  const allUserProperties = [
+    ...properties.map((p) => ({ ...p, _listingType: 'residence' })),
+    ...rentalProperties.map((p) => ({ ...p, _listingType: 'rental' })),
+  ];
 
   // Chargement des réservations réelles
   useEffect(() => {
@@ -186,26 +195,64 @@ export default function Profile() {
       });
   }, [user, isClient]);
 
-  // Chargement des logements si l'utilisateur est hôte/propriétaire
+  // Chargement des logements de l'utilisateur
   useEffect(() => {
-    if (user && isHost) {
+    if (user) {
       dispatch(fetchMyProperties());
       dispatch(fetchMyRentalProperties());
     }
-  }, [dispatch, user, isHost]);
+  }, [dispatch, user]);
+
+  // Synchronisation du solde de boost quand user change
+  useEffect(() => {
+    if (user?.boost_credits !== undefined) {
+      setBoostCredits(user.boost_credits);
+    }
+  }, [user?.boost_credits]);
 
   // Chargement du statut d'abonnement, de quota et des crédits de boost
   useEffect(() => {
     if (user) {
       api.get('/subscriptions/current')
-        .then(({ data }) => setQuotaInfo(data))
+        .then(({ data }) => {
+          setQuotaInfo(data);
+          if (data?.boost_credits !== undefined || data?.credits !== undefined) {
+            setBoostCredits(data?.boost_credits ?? data?.credits ?? user?.boost_credits ?? 0);
+          }
+        })
         .catch(() => setQuotaInfo(null));
 
       api.get('/user/boost-credits')
         .then(({ data }) => setBoostCredits(data?.credits ?? data?.boost_credits ?? 0))
         .catch(() => setBoostCredits(user?.boost_credits ?? 0));
     }
-  }, [user]);
+  }, [user?.id]);
+
+  // Déclencheur du boost d'un bien
+  const handleOpenBoostSelector = () => {
+    if (allUserProperties.length === 0) {
+      navigate('/addproperty');
+      return;
+    }
+    if (allUserProperties.length === 1) {
+      setSelectedPropertyToBoost(allUserProperties[0]);
+      setIsBoostModalOpen(true);
+      return;
+    }
+    setIsPropertyPickerOpen(true);
+  };
+
+  // Callback de succès après activation du boost
+  const handleBoostSuccess = (updatedProp, remainingCredits) => {
+    if (typeof remainingCredits === 'number') {
+      setBoostCredits(remainingCredits);
+    } else {
+      setBoostCredits((prev) => Math.max(0, prev - 1));
+    }
+    dispatch(fetchMe());
+    dispatch(fetchMyProperties());
+    dispatch(fetchMyRentalProperties());
+  };
 
 
   const handleLogout = async () => {
@@ -492,35 +539,67 @@ export default function Profile() {
           )}
         </div>
 
-        {/* BANDEAU BOOSTERS DE PROFIL POUR LES HÔTES */}
-        {isHost && (
-          <div className="bg-gradient-to-r from-amber-500/10 via-orange-500/10 to-amber-500/15 border border-amber-300/80 rounded-3xl p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 shadow-xs">
-            <div className="flex items-center gap-3.5">
-              <div className="w-12 h-12 rounded-2xl bg-amber-500 text-slate-950 flex items-center justify-center font-black shadow-md shadow-amber-500/20 shrink-0">
+        {/* BANDEAU BOOSTERS DE PROFIL */}
+        {(isHost || boostCredits > 0 || (quotaInfo?.plan?.code && quotaInfo?.plan?.code !== 'free')) && (
+          <div className="bg-gradient-to-r from-amber-500/10 via-orange-500/10 to-amber-500/15 border border-amber-300/80 rounded-3xl p-5 sm:p-6 flex flex-col md:flex-row items-start md:items-center justify-between gap-5 shadow-xs">
+            <div className="flex items-start sm:items-center gap-4">
+              <div className="w-13 h-13 rounded-2xl bg-gradient-to-br from-amber-500 to-orange-500 text-slate-950 flex items-center justify-center font-black shadow-md shadow-amber-500/20 shrink-0">
                 <Rocket className="w-6 h-6 text-slate-950" />
               </div>
               <div>
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                   <span className="text-xs font-black uppercase tracking-wider text-amber-900 bg-amber-100 px-2.5 py-0.5 rounded-lg border border-amber-300">
                     Boosters Inclus
                   </span>
-                  <span className="text-xs font-bold text-slate-800">
+                  <span className="text-xs font-black text-slate-900 bg-white/90 px-2.5 py-0.5 rounded-lg border border-amber-200 shadow-2xs">
                     {boostCredits} crédit{boostCredits > 1 ? 's' : ''} disponible{boostCredits > 1 ? 's' : ''}
                   </span>
+                  {boostCredits > 0 ? (
+                    <span className="text-[11px] font-bold text-emerald-700 bg-emerald-100/90 px-2 py-0.5 rounded-md border border-emerald-300">
+                      Prêt à activer (7 jours)
+                    </span>
+                  ) : (
+                    <span className="text-[11px] font-medium text-slate-500">
+                      Inclus avec les packs
+                    </span>
+                  )}
                 </div>
-                <p className="text-xs text-slate-600 mt-1">
-                  Propulsez vos annonces en tête des résultats de recherche pendant 7 jours depuis votre tableau de bord.
+                <p className="text-xs text-slate-600 mt-1 max-w-xl">
+                  {boostCredits > 0
+                    ? "Activez vos crédits booster offerts pour propulser directement l'une de vos annonces (résidence meublée ou bail/location) en tête de recherche pendant 7 jours."
+                    : "Propulsez vos annonces en tête des résultats de recherche pendant 7 jours grâce aux crédits booster inclus à l'achat de vos packs d'abonnement."}
                 </p>
               </div>
             </div>
 
-            <Link
-              to="/myprops"
-              className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs shadow-sm transition hover:scale-105 shrink-0"
-            >
-              <Zap className="w-3.5 h-3.5 fill-slate-950" />
-              <span>Gérer mes annonces</span>
-            </Link>
+            <div className="flex flex-wrap items-center gap-2.5 w-full md:w-auto">
+              {boostCredits > 0 ? (
+                <button
+                  type="button"
+                  onClick={handleOpenBoostSelector}
+                  className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs shadow-md shadow-amber-500/20 transition hover:scale-105 cursor-pointer"
+                >
+                  <Zap className="w-4 h-4 fill-slate-950" />
+                  <span>Booster une annonce ({boostCredits})</span>
+                </button>
+              ) : (
+                <Link
+                  to="/subscriptions"
+                  className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs shadow-sm transition hover:scale-105"
+                >
+                  <Sparkles className="w-3.5 h-3.5 text-amber-400" />
+                  <span>Découvrir les packs</span>
+                </Link>
+              )}
+
+              <Link
+                to="/myprops"
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-white hover:bg-slate-100 text-slate-700 font-bold text-xs border border-slate-200 transition"
+              >
+                <span>Mes annonces</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </Link>
+            </div>
           </div>
         )}
 
@@ -813,6 +892,133 @@ export default function Profile() {
         title="Historique des versions de mon profil"
         historyEndpoint="/auth/me/history"
       />
+
+      {/* Modale de sélection d'une propriété à booster */}
+      {isPropertyPickerOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 animate-in fade-in duration-150">
+          <div className="bg-white rounded-3xl shadow-2xl w-full max-w-xl overflow-hidden flex flex-col max-h-[85vh] border border-slate-100">
+            <div className="flex items-center justify-between p-6 border-b border-slate-100 bg-slate-50/50">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-xl bg-amber-500 text-slate-950 flex items-center justify-center shadow-sm">
+                  <Zap className="w-5 h-5 fill-slate-950" />
+                </div>
+                <div>
+                  <h3 className="text-base sm:text-lg font-black text-slate-900">
+                    Sélectionner un bien à booster
+                  </h3>
+                  <p className="text-xs text-slate-500">
+                    Solde : <strong className="text-amber-600 font-bold">{boostCredits} crédit{boostCredits > 1 ? 's' : ''}</strong> (1 crédit = 7 jours)
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsPropertyPickerOpen(false)}
+                className="text-slate-400 hover:text-slate-600 p-2 rounded-xl hover:bg-slate-100 transition cursor-pointer"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="p-6 overflow-y-auto space-y-3 divide-y divide-slate-100">
+              {allUserProperties.length === 0 ? (
+                <div className="text-center py-8">
+                  <p className="text-sm text-slate-500">Aucune annonce trouvée sur votre compte.</p>
+                  <Link
+                    to="/addproperty"
+                    className="mt-3 inline-block bg-rose-500 text-white font-bold text-xs px-4 py-2 rounded-xl"
+                  >
+                    Créer une annonce
+                  </Link>
+                </div>
+              ) : (
+                allUserProperties.map((prop) => {
+                  const title = prop.title || 'Annonce sans titre';
+                  const city = prop.city || prop.location || 'Localisation non renseignée';
+                  const isBoosted = Boolean(prop.is_boosted);
+                  const isRental = prop._listingType === 'rental';
+                  const imageSrc =
+                    (Array.isArray(prop.images) && prop.images[0]) ||
+                    (Array.isArray(prop.photos) && prop.photos[0]) ||
+                    (typeof prop.cover_image === 'string' && prop.cover_image) ||
+                    null;
+
+                  return (
+                    <div
+                      key={`${prop._listingType}-${prop.id}`}
+                      className="pt-3 first:pt-0 flex items-center justify-between gap-4"
+                    >
+                      <div className="flex items-center gap-3 min-w-0">
+                        <div className="w-14 h-14 rounded-2xl bg-slate-100 overflow-hidden shrink-0 border border-slate-200/80 flex items-center justify-center">
+                          {imageSrc ? (
+                            <img
+                              src={imageSrc}
+                              alt={title}
+                              className="w-full h-full object-cover"
+                            />
+                          ) : (
+                            <span className="text-xl">{isRental ? '🏢' : '🏡'}</span>
+                          )}
+                        </div>
+                        <div className="min-w-0">
+                          <h4 className="text-sm font-extrabold text-slate-900 truncate">
+                            {title}
+                          </h4>
+                          <div className="flex items-center gap-2 mt-0.5">
+                            <span className="text-[11px] text-slate-500 truncate">
+                              📍 {city}
+                            </span>
+                            <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-100 text-slate-600">
+                              {isRental ? 'Bail / Location' : 'Résidence'}
+                            </span>
+                          </div>
+                          {isBoosted && (
+                            <span className="inline-flex items-center gap-1 text-[10px] font-bold text-amber-700 bg-amber-50 px-1.5 py-0.5 rounded border border-amber-200 mt-1">
+                              <Zap className="w-2.5 h-2.5 fill-amber-600" />
+                              Boost actif
+                            </span>
+                          )}
+                        </div>
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSelectedPropertyToBoost(prop);
+                          setIsPropertyPickerOpen(false);
+                          setIsBoostModalOpen(true);
+                        }}
+                        className={`shrink-0 px-3.5 py-2 rounded-xl text-xs font-bold transition flex items-center gap-1.5 cursor-pointer ${
+                          isBoosted
+                            ? 'bg-slate-100 hover:bg-amber-50 text-slate-700 hover:text-amber-800 border border-slate-200 hover:border-amber-300'
+                            : 'bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold shadow-sm hover:scale-105'
+                        }`}
+                      >
+                        <Zap className="w-3.5 h-3.5 fill-current" />
+                        <span>{isBoosted ? 'Prolonger' : 'Booster'}</span>
+                      </button>
+                    </div>
+                  );
+                })
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* BoostModal */}
+      {selectedPropertyToBoost && (
+        <BoostModal
+          isOpen={isBoostModalOpen}
+          onClose={() => {
+            setIsBoostModalOpen(false);
+            setSelectedPropertyToBoost(null);
+          }}
+          property={selectedPropertyToBoost}
+          userCredits={boostCredits}
+          onBoostSuccess={handleBoostSuccess}
+        />
+      )}
     </div>
   );
 }

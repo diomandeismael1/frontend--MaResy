@@ -1,6 +1,9 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
+import { useSelector, useDispatch } from 'react-redux';
+import { Link } from 'react-router-dom';
 import api from '../../services/api';
-import { TrendingUp, X, CheckCircle, Zap, Clock } from "lucide-react";
+import { fetchMe } from '../../features/auth/authSlice';
+import { TrendingUp, X, CheckCircle, Zap, Clock, Rocket, Sparkles, ArrowRight } from "lucide-react";
 
 const PACKAGES = [
   { id: 'express', name: 'Express', days: 3, price: 2500, description: 'Idéal pour un week-end' },
@@ -8,14 +11,37 @@ const PACKAGES = [
   { id: 'month', name: 'Mois', days: 30, price: 15000, description: 'Visibilité maximale continue' },
 ];
 
-export default function BoostModal({ isOpen, onClose, property }) {
+export default function BoostModal({ isOpen, onClose, property, userCredits, onBoostSuccess }) {
+  const dispatch = useDispatch();
+  const { user } = useSelector((state) => state.auth);
+
   const [selectedPackage, setSelectedPackage] = useState('week');
   const [isLoading, setIsLoading] = useState(false);
+  const [isApplyingCredit, setIsApplyingCredit] = useState(false);
   const [isSuccess, setIsSuccess] = useState(false);
+  const [successMessage, setSuccessMessage] = useState('');
   const [error, setError] = useState(null);
+  const [internalCredits, setInternalCredits] = useState(userCredits ?? user?.boost_credits ?? 0);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    if (typeof userCredits === 'number') {
+      setInternalCredits(userCredits);
+    } else {
+      api.get('/user/boost-credits')
+        .then((res) => {
+          const bal = res.data?.credits ?? res.data?.boost_credits ?? 0;
+          setInternalCredits(bal);
+        })
+        .catch(() => {
+          setInternalCredits(user?.boost_credits ?? 0);
+        });
+    }
+  }, [isOpen, userCredits, user]);
 
   if (!isOpen || !property) return null;
 
+  const creditsCount = typeof userCredits === 'number' ? userCredits : internalCredits;
   const isAlreadyBoosted = Boolean(property.is_boosted);
   const formattedExpiry = property.boost_expires_at
     ? new Date(property.boost_expires_at).toLocaleDateString('fr-FR', {
@@ -26,6 +52,44 @@ export default function BoostModal({ isOpen, onClose, property }) {
         minute: '2-digit'
       })
     : null;
+
+  // Activation du Boost avec 1 crédit inclus dans l'abonnement
+  const handleApplyCreditBoost = async () => {
+    if (creditsCount <= 0) return;
+    setIsApplyingCredit(true);
+    setError(null);
+    try {
+      const targetId = property.entity_id || property.id;
+      const res = await api.post(`/listings/${targetId}/apply-boost`);
+      const data = res.data;
+
+      setInternalCredits(data.remaining_credits ?? Math.max(0, creditsCount - 1));
+      dispatch(fetchMe());
+
+      setSuccessMessage(
+        data.message || '🚀 Boost de 7 jours activé avec succès avec votre crédit inclus !'
+      );
+      setIsSuccess(true);
+
+      if (onBoostSuccess) {
+        onBoostSuccess(data.listing || data.property || property, data.remaining_credits);
+      }
+
+      setTimeout(() => {
+        setIsSuccess(false);
+        onClose();
+      }, 2000);
+    } catch (err) {
+      console.error('Erreur application boost par crédit:', err);
+      setError(
+        err.response?.data?.error ||
+        err.response?.data?.message ||
+        "Impossible d'activer le boost avec votre crédit. Veuillez réessayer."
+      );
+    } finally {
+      setIsApplyingCredit(false);
+    }
+  };
 
   const handleBoost = async () => {
     setIsLoading(true);
@@ -41,8 +105,15 @@ export default function BoostModal({ isOpen, onClose, property }) {
         window.location.href = response.data.checkout_url;
       } else {
         // En mode test / validation immédiate
+        dispatch(fetchMe());
         setIsLoading(false);
+        setSuccessMessage(
+          isAlreadyBoosted ? 'Boost prolongé avec succès !' : 'Annonce sponsorisée avec succès !'
+        );
         setIsSuccess(true);
+        if (onBoostSuccess) {
+          onBoostSuccess({ ...property, is_boosted: true }, creditsCount);
+        }
         setTimeout(() => {
           setIsSuccess(false);
           onClose();
@@ -122,6 +193,73 @@ export default function BoostModal({ isOpen, onClose, property }) {
                   {error}
                 </div>
               )}
+
+              {/* OPTION 1 : UTILISER UN CRÉDIT DE BOOST DU PACK */}
+              {creditsCount > 0 ? (
+                <div className="mb-6 p-4 sm:p-5 bg-gradient-to-br from-amber-500/15 via-orange-500/10 to-amber-500/20 border-2 border-amber-400 rounded-2xl shadow-sm space-y-3">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div className="flex items-center gap-3">
+                      <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-amber-400 to-orange-500 text-slate-950 flex items-center justify-center font-black shadow-md shadow-amber-500/25 shrink-0">
+                        <Rocket className="w-6 h-6 text-slate-950" />
+                      </div>
+                      <div>
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <span className="text-xs font-black uppercase tracking-wider text-amber-900 bg-amber-200/80 px-2.5 py-0.5 rounded-md border border-amber-300">
+                            Inclus avec votre pack
+                          </span>
+                          <span className="text-xs font-black text-slate-900 bg-white px-2 py-0.5 rounded-md shadow-2xs border border-amber-200">
+                            {creditsCount} crédit{creditsCount > 1 ? 's' : ''} disponible{creditsCount > 1 ? 's' : ''}
+                          </span>
+                        </div>
+                        <p className="text-xs text-slate-700 mt-1">
+                          Utilisez 1 crédit pour propulser cette annonce en tête des résultats pendant <strong>7 jours</strong>.
+                        </p>
+                      </div>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={handleApplyCreditBoost}
+                      disabled={isApplyingCredit}
+                      className="w-full sm:w-auto px-5 py-3 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white font-black text-xs shadow-md shadow-amber-500/20 hover:scale-[1.02] active:scale-[0.98] transition flex items-center justify-center gap-2 shrink-0 cursor-pointer disabled:opacity-50"
+                    >
+                      {isApplyingCredit ? (
+                        <>
+                          <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                          <span>Activation en cours...</span>
+                        </>
+                      ) : (
+                        <>
+                          <Zap className="w-4 h-4 fill-white" />
+                          <span>Activer le Boost (1 crédit)</span>
+                        </>
+                      )}
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <div className="mb-6 p-3.5 bg-slate-50 border border-slate-200/80 rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-slate-600">
+                  <div className="flex items-center gap-2">
+                    <Zap className="w-4 h-4 text-amber-500 shrink-0" />
+                    <span>Vous avez <strong>0 crédit de boost</strong> disponible ce mois-ci.</span>
+                  </div>
+                  <Link
+                    to="/subscriptions"
+                    className="font-bold text-amber-700 hover:underline flex items-center gap-1 shrink-0"
+                  >
+                    <span>Recharger avec un pack</span>
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </Link>
+                </div>
+              )}
+
+              <div className="relative flex py-2 items-center mb-4">
+                <div className="flex-grow border-t border-slate-200"></div>
+                <span className="flex-shrink mx-4 text-xs font-bold text-slate-400 uppercase tracking-wider">
+                  {creditsCount > 0 ? "Ou acheter un forfait supplémentaire" : "Forfaits disponibles"}
+                </span>
+                <div className="flex-grow border-t border-slate-200"></div>
+              </div>
 
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 {PACKAGES.map((pkg) => (

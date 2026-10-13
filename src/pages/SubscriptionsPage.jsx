@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { useSelector } from 'react-redux';
+import { useSelector, useDispatch } from 'react-redux';
 import { Link } from 'react-router-dom';
 import {
   Sparkles,
@@ -13,12 +13,15 @@ import {
   CreditCard,
   Building2,
   User,
-  AlertCircle
+  AlertCircle,
+  Rocket
 } from 'lucide-react';
 import SubscriptionPlans from '../components/subscription/SubscriptionPlans';
 import api from '../services/api';
+import { fetchMe } from '../features/auth/authSlice';
 
 export default function SubscriptionsPage() {
+  const dispatch = useDispatch();
   const { user } = useSelector((state) => state.auth);
   const [currentQuota, setCurrentQuota] = useState(null);
   const [loadingQuota, setLoadingQuota] = useState(false);
@@ -37,8 +40,10 @@ export default function SubscriptionsPage() {
   };
 
   useEffect(() => {
-    fetchQuota();
-  }, [user]);
+    if (user?.id) {
+      fetchQuota();
+    }
+  }, [user?.id]);
 
   const activeCount = currentQuota?.current_active_listings || 0;
   const maxListings = currentQuota?.max_active_listings || 1;
@@ -158,6 +163,38 @@ export default function SubscriptionsPage() {
                 </span>
                 <Link to="/properties/new" className="text-blue-600 font-bold hover:underline">
                   Publier une annonce →
+                </Link>
+              </div>
+            </div>
+
+            {/* Bandeau Solde Crédit Booster Inclus */}
+            <div className="mt-6 pt-5 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-gradient-to-r from-amber-50 to-orange-50/50 p-4 rounded-2xl border border-amber-200/70">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-500 to-orange-500 text-white flex items-center justify-center shadow-md shadow-amber-500/20 shrink-0">
+                  <Zap className="w-5 h-5 fill-white" />
+                </div>
+                <div>
+                  <div className="flex items-center gap-2">
+                    <span className="text-xs font-black uppercase tracking-wider text-amber-900">
+                      Crédits Booster Disponibles
+                    </span>
+                    <span className="text-xs font-black text-amber-700 bg-amber-100/90 px-2.5 py-0.5 rounded-md border border-amber-300">
+                      {currentQuota?.boost_credits ?? user?.boost_credits ?? 0} crédit{(currentQuota?.boost_credits ?? user?.boost_credits ?? 0) > 1 ? 's' : ''}
+                    </span>
+                  </div>
+                  <p className="text-[11px] text-slate-600 mt-0.5">
+                    Inclus avec votre pack. Chaque crédit propulse une annonce en tête des résultats pendant 7 jours.
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-2 shrink-0">
+                <Link
+                  to="/myprops"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs shadow-xs transition hover:scale-105"
+                >
+                  <Rocket className="w-3.5 h-3.5" />
+                  <span>Booster une annonce</span>
                 </Link>
               </div>
             </div>
