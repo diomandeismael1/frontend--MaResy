@@ -201,7 +201,7 @@ export const initialPropertyFormData = {
   staggered_payment: false,
 
   // Spécifique Terrains & Titres fonciers (sale_land, rent_land, sale_house)
-  title_deed_type: 'ACD', // 'ACD', 'Titre Foncier', 'Arrêté Concession Définitive', 'Extrait Topographique', 'Attestation Villageoise'
+  title_deed_type: [], // Aucun document par défaut pour les terrains et maisons en vente (tableau de documents)
   is_serviced: false,
   serviced_water: false,
   serviced_electricity: false,

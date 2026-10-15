@@ -67,9 +67,11 @@ export default function Navbar() {
               Accueil
             </Link>
 
-            <Link to="/subscriptions" className="text-slate-600 hover:text-rose-500 font-medium transition-colors">
-              Tarifs
-            </Link>
+            {(!isAuthenticated || role !== 'client') && (
+              <Link to="/subscriptions" className="text-slate-600 hover:text-rose-500 font-medium transition-colors">
+                Tarifs
+              </Link>
+            )}
 
             {isAuthenticated && (
               <>
@@ -263,7 +265,7 @@ export default function Navbar() {
                           onClick={() => setIsDropdownOpen(false)}
                           className="flex items-center gap-2 px-4 py-2 text-sm text-slate-700 hover:bg-slate-50 font-medium transition-colors"
                         >
-                         <Bookmark /> Mes Réservations
+                        <Bookmark /> Mes Réservations
                         </Link>
                         <Link
                           to="/my-visits"
@@ -274,16 +276,17 @@ export default function Navbar() {
                         </Link>
                       </>
                     )}
-
-
-                    {/* Lien vers les forfaits et abonnements */}
-                    <Link
-                      to="/subscriptions"
-                      onClick={() => setIsDropdownOpen(false)}
-                      className="flex items-center gap-2 px-4 py-2 text-sm text-indigo-700 hover:bg-indigo-50 font-semibold transition-colors"
-                    >
-                      <Sparkles className="w-4 h-4 text-indigo-600" /> Mon Forfait & Quota
-                    </Link>
+                    
+                    {/* Lien vers les forfaits et abonnements (réservé aux propriétaires et hôtes) */}
+                    {isOwner && (
+                      <Link
+                        to="/subscriptions"
+                        onClick={() => setIsDropdownOpen(false)}
+                        className="flex items-center gap-2 px-4 py-2 text-sm text-indigo-700 hover:bg-indigo-50 font-semibold transition-colors"
+                      >
+                        <Sparkles className="w-4 h-4 text-indigo-600" /> Mon Forfait & Quota
+                      </Link>
+                    )}
 
                     <div className="my-1 border-t border-slate-100"></div>
 
@@ -323,16 +326,35 @@ export default function Navbar() {
             Accueil
           </Link>
 
+          {(!isAuthenticated || role !== 'client') && (
+            <Link
+              to="/subscriptions"
+              onClick={() => setIsMobileMenuOpen(false)}
+              className="block px-3 py-2 rounded-xl text-base font-medium text-slate-700 hover:bg-slate-50"
+            >
+              Tarifs
+            </Link>
+          )}
+
           {isAuthenticated ? (
             <>
               {isOwner && (
-                <Link
-                  to="/dashboard"
-                  onClick={() => setIsMobileMenuOpen(false)}
-                  className="block px-3 py-2 rounded-xl text-base font-medium text-slate-700 hover:bg-slate-50"
-                >
-                  📊 Tableau de bord
-                </Link>
+                <>
+                  <Link
+                    to="/dashboard"
+                    onClick={() => setIsMobileMenuOpen(false)}
+                    className="block px-3 py-2 rounded-xl text-base font-medium text-slate-700 hover:bg-slate-50"
+                  >
+                   Tableau de bord
+                  </Link>
+                  <Link
+                    to="/subscriptions"
+                    onClick={() => setIsMobileMenuOpen(false)}
+                    className="block px-3 py-2 rounded-xl text-base font-medium text-indigo-700 hover:bg-indigo-50"
+                  >
+                    Mon Forfait & Quota
+                  </Link>
+                </>
               )}
 
               {/* Actions mobiles conditionnelles */}
@@ -343,14 +365,14 @@ export default function Navbar() {
                     onClick={() => setIsMobileMenuOpen(false)}
                     className="block px-3 py-2 rounded-xl text-base font-medium text-slate-700 hover:bg-slate-50"
                   >
-                    🏢 Mes Résidences
+                    Mes Résidences
                   </Link>
                   <Link
                     to="/host-bookings"
                     onClick={() => setIsMobileMenuOpen(false)}
                     className="block px-3 py-2 rounded-xl text-base font-medium text-slate-700 hover:bg-slate-50"
                   >
-                    📋 Réservations reçues
+                    Réservations reçues
                   </Link>
                   <Link
                     to="/addproperty"
@@ -380,7 +402,7 @@ export default function Navbar() {
                     onClick={() => setIsMobileMenuOpen(false)}
                     className="block px-3 py-2 rounded-xl text-base font-medium text-slate-700 hover:bg-slate-50"
                   >
-                    🏠 Mes Logements
+                    Mes Logements
                   </Link>
                   <Link
                     to="/add-monthly-property"
@@ -394,7 +416,7 @@ export default function Navbar() {
                     onClick={() => setIsMobileMenuOpen(false)}
                     className="block px-3 py-2 rounded-xl text-base font-medium text-slate-700 hover:bg-slate-50"
                   >
-                    📅 Demandes de visite
+                   Demandes de visite
                   </Link>
                 </>
               )}
@@ -406,14 +428,14 @@ export default function Navbar() {
                     onClick={() => setIsMobileMenuOpen(false)}
                     className="block px-3 py-2 rounded-xl text-base font-medium text-slate-700 hover:bg-slate-50"
                   >
-                    🧳 Mes Réservations
+                    Mes Réservations
                   </Link>
                   <Link
                     to="/my-visits"
                     onClick={() => setIsMobileMenuOpen(false)}
                     className="block px-3 py-2 rounded-xl text-base font-medium text-slate-700 hover:bg-slate-50"
                   >
-                    🗓️ Mes Visites
+                    Mes Visites
                   </Link>
                 </>
               )}
@@ -424,7 +446,7 @@ export default function Navbar() {
                 onClick={() => setIsMobileMenuOpen(false)}
                 className="block px-3 py-2 rounded-xl text-base font-medium text-slate-700 hover:bg-slate-50"
               >
-                👤 Mon Profil
+                Mon Profil
               </Link>
 
               <button
@@ -434,7 +456,7 @@ export default function Navbar() {
                 }}
                 className="w-full text-left px-3 py-2 rounded-xl text-base font-semibold text-rose-600 hover:bg-rose-50 cursor-pointer"
               >
-                🚪 Déconnexion
+                Déconnexion
               </button>
             </>
           ) : (

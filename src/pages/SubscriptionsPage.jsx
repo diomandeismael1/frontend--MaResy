@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useSelector, useDispatch } from 'react-redux';
-import { Link } from 'react-router-dom';
+import { Link, Navigate } from 'react-router-dom';
 import {
   Sparkles,
   ShieldCheck,
@@ -23,6 +23,12 @@ import { fetchMe } from '../features/auth/authSlice';
 export default function SubscriptionsPage() {
   const dispatch = useDispatch();
   const { user } = useSelector((state) => state.auth);
+
+  // Les tarifs et abonnements ne concernent pas les clients (locataires/voyageurs)
+  if (user?.role === 'client') {
+    return <Navigate to="/" replace />;
+  }
+
   const [currentQuota, setCurrentQuota] = useState(null);
   const [loadingQuota, setLoadingQuota] = useState(false);
 

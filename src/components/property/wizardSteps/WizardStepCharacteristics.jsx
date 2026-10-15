@@ -18,6 +18,7 @@ import {
   Compass,
 } from 'lucide-react';
 import AmenitiesPicker from '../AmenitiesPicker';
+import PropertyDocumentsPicker from '../PropertyDocumentsPicker';
 import {
   updateFormData,
   nextStep,
@@ -82,6 +83,13 @@ export default function WizardStepCharacteristics() {
   const isRental = listingType === 'rental';
   const isResidence = listingType === 'residence';
 
+  const parseDocs = (v) => {
+    if (!v) return [];
+    if (Array.isArray(v)) return v.filter(Boolean);
+    if (typeof v === 'string') return v.split(',').map((s) => s.trim()).filter(Boolean);
+    return [];
+  };
+
   const [local, setLocal] = useState({
     surface_area: formData.surface_area || '',
     land_surface_area: formData.land_surface_area || '',
@@ -93,7 +101,7 @@ export default function WizardStepCharacteristics() {
     year_built: formData.year_built || '',
     property_condition: formData.property_condition || 'Neuf',
     staggered_payment: formData.staggered_payment || false,
-    title_deed_type: formData.title_deed_type,
+    title_deed_type: parseDocs(formData.title_deed_type),
     topography: formData.topography || 'Plat',
     land_usage: formData.land_usage || 'Commercial',
     lease_duration: formData.lease_duration || 'Bail commercial',
@@ -105,6 +113,13 @@ export default function WizardStepCharacteristics() {
   });
 
   const [errors, setErrors] = useState({});
+
+  const handleDocumentsChange = (newDocs) => {
+    setLocal((prev) => ({ ...prev, title_deed_type: newDocs }));
+    if (errors.title_deed_type) {
+      setErrors((prev) => ({ ...prev, title_deed_type: null }));
+    }
+  };
 
   const handleChange = (field) => (e) => {
     const val = e.target.type === 'checkbox' ? e.target.checked : e.target.value;
@@ -139,8 +154,11 @@ export default function WizardStepCharacteristics() {
       if (!local.num_rooms || Number(local.num_rooms) <= 0) {
         errs.num_rooms = 'Le nombre de pièces est obligatoire (min 1).';
       }
-      if (!local.title_deed_type) {
-        errs.title_deed_type = 'Le type de document de propriété est obligatoire.';
+      const docs = Array.isArray(local.title_deed_type)
+        ? local.title_deed_type
+        : (local.title_deed_type ? [local.title_deed_type] : []);
+      if (docs.length === 0) {
+        errs.title_deed_type = 'Veuillez sélectionner au moins un document de propriété.';
       }
       if (!local.property_condition) {
         errs.property_condition = "L'état du bien est obligatoire.";
@@ -152,8 +170,11 @@ export default function WizardStepCharacteristics() {
       if (!local.surface_area || Number(local.surface_area) <= 0) {
         errs.surface_area = 'La superficie totale (m²) est obligatoire (> 0 m²).';
       }
-      if (!local.title_deed_type) {
-        errs.title_deed_type = 'Le type de document foncier est obligatoire.';
+      const docs = Array.isArray(local.title_deed_type)
+        ? local.title_deed_type
+        : (local.title_deed_type ? [local.title_deed_type] : []);
+      if (docs.length === 0) {
+        errs.title_deed_type = 'Veuillez sélectionner au moins un document / titre foncier.';
       }
       if (!local.topography) {
         errs.topography = 'Le relief / topographie est obligatoire.';
@@ -374,35 +395,19 @@ export default function WizardStepCharacteristics() {
             Titre juridique, état & modalités de vente
           </h3>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-            {/* Titre de propriété */}
-            <div>
-              <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">
-                Type de document de propriété *
-              </label>
-              <select
-                value={local.title_deed_type}
-                onChange={handleChange('title_deed_type')}
-                className={`w-full px-4 py-3.5 rounded-2xl border text-sm focus:outline-none focus:ring-2 bg-white ${
-                  errors.title_deed_type
-                    ? 'border-rose-400 bg-rose-50/30 focus:ring-rose-200'
-                    : 'border-slate-200 focus:ring-emerald-200 focus:border-emerald-500'
-                }`}
-              >
-                {HOUSE_DEED_TYPES.map((t) => (
-                  <option key={t.value} value={t.value}>
-                    {t.label}
-                  </option>
-                ))}
-              </select>
-              {errors.title_deed_type && (
-                <p className="text-rose-500 text-xs font-medium mt-1 flex items-center gap-1">
-                  <AlertCircle className="w-3.5 h-3.5" />
-                  {errors.title_deed_type}
-                </p>
-              )}
-            </div>
+          {/* Bloc multi-documents pour vente de maison */}
+          <div className="pt-1">
+            <PropertyDocumentsPicker
+              selectedDocuments={local.title_deed_type}
+              onChange={handleDocumentsChange}
+              error={errors.title_deed_type}
+              required
+              label="Documents & Titres de propriété"
+              helperText="Sélectionnez un ou plusieurs titres légaux attestant de la propriété (aucun document par défaut)."
+            />
+          </div>
 
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-5 mt-4">
             {/* État du bien */}
             <div>
               <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">
@@ -446,6 +451,7 @@ export default function WizardStepCharacteristics() {
                 className="w-full px-4 py-3.5 rounded-2xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-100 focus:border-emerald-500"
               />
             </div>
+          </div>
 
             {/* Paiement échelonné */}
             <div className="flex items-center justify-between p-4 rounded-2xl border border-slate-200 bg-slate-50">
@@ -479,7 +485,6 @@ export default function WizardStepCharacteristics() {
               </div>
             </div>
           </div>
-        </div>
       )}
 
       {/* CAS C & D : TERRAINS (sale_land / rent_land) */}
@@ -515,36 +520,6 @@ export default function WizardStepCharacteristics() {
                 </p>
               )}
             </div>
-
-            {/* Document foncier (pour vente de terrain) */}
-            {listingType === 'sale_land' && (
-              <div>
-                <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">
-                  Document / Titre foncier légal *
-                </label>
-                <select
-                  value={local.title_deed_type}
-                  onChange={handleChange('title_deed_type')}
-                  className={`w-full px-4 py-3.5 rounded-2xl border text-sm focus:outline-none focus:ring-2 bg-white ${
-                    errors.title_deed_type
-                      ? 'border-rose-400 bg-rose-50/30 focus:ring-rose-200'
-                      : 'border-slate-200 focus:ring-amber-200 focus:border-amber-500'
-                  }`}
-                >
-                  {LAND_DEED_TYPES.map((t) => (
-                    <option key={t.value} value={t.value}>
-                      {t.label}
-                    </option>
-                  ))}
-                </select>
-                {errors.title_deed_type && (
-                  <p className="text-rose-500 text-xs font-medium mt-1 flex items-center gap-1">
-                    <AlertCircle className="w-3.5 h-3.5" />
-                    {errors.title_deed_type}
-                  </p>
-                )}
-              </div>
-            )}
 
             {/* Relief / Topographie (pour vente de terrain) */}
             {listingType === 'sale_land' && (
@@ -635,6 +610,22 @@ export default function WizardStepCharacteristics() {
                 )}
               </div>
             )}
+          </div>
+
+          {/* Bloc multi-documents pour terrains */}
+          <div className="pt-2">
+            <PropertyDocumentsPicker
+              selectedDocuments={local.title_deed_type}
+              onChange={handleDocumentsChange}
+              error={errors.title_deed_type}
+              required={listingType === 'sale_land'}
+              label="Documents & Titres fonciers légaux"
+              helperText={
+                listingType === 'sale_land'
+                  ? 'Sélectionnez un ou plusieurs titres attestant du statut foncier de la parcelle (aucun document par défaut).'
+                  : 'Sélectionnez les titres ou documents disponibles pour ce terrain en location (optionnel).'
+              }
+            />
           </div>
 
           {/* Cases à cocher Viabilisation & Aménagements */}

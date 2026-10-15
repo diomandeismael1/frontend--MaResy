@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { useSelector } from 'react-redux';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   Home,
@@ -19,6 +20,7 @@ import {
 
 export default function NotFound() {
   const navigate = useNavigate();
+  const { user } = useSelector((state) => state.auth);
 
   // Scroll to top on load
   useEffect(() => {
@@ -126,13 +128,15 @@ export default function NotFound() {
               <span>Comment ça marche</span>
             </Link>
 
-            <Link
-              to="/subscriptions"
-              className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold bg-white hover:bg-slate-50 text-slate-700 px-4 py-2 rounded-xl border border-slate-200/80 shadow-xs hover:border-slate-300 transition-all"
-            >
-              <CreditCard className="w-4 h-4 text-emerald-500" />
-              <span>Nos Formules & Tarifs</span>
-            </Link>
+            {user?.role !== 'client' && (
+              <Link
+                to="/subscriptions"
+                className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold bg-white hover:bg-slate-50 text-slate-700 px-4 py-2 rounded-xl border border-slate-200/80 shadow-xs hover:border-slate-300 transition-all"
+              >
+                <CreditCard className="w-4 h-4 text-emerald-500" />
+                <span>Nos Formules & Tarifs</span>
+              </Link>
+            )}
 
             <Link
               to="/login"

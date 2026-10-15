@@ -15,6 +15,7 @@ import {
   AlertCircle,
   ArrowLeft,
   Sparkles,
+  FileText,
 } from 'lucide-react';
 import {
   addMyProperties,
@@ -175,7 +176,9 @@ export default function WizardStepPhotosReview() {
       year_built: formData.year_built ? parseInt(formData.year_built, 10) : null,
       property_condition: formData.property_condition,
       staggered_payment: Boolean(formData.staggered_payment),
-      title_deed_type: formData.title_deed_type,
+      title_deed_type: Array.isArray(formData.title_deed_type)
+        ? (formData.title_deed_type.length > 0 ? formData.title_deed_type.join(', ') : null)
+        : (formData.title_deed_type ? String(formData.title_deed_type).trim() : null),
       topography: formData.topography,
       land_usage: formData.land_usage,
       lease_duration: formData.lease_duration,
@@ -503,12 +506,6 @@ export default function WizardStepPhotosReview() {
               </span>
             )}
 
-            {formData.title_deed_type && (
-              <span className="px-3 py-1 rounded-xl bg-white border border-slate-200 font-bold text-slate-700">
-                📜 Document : {formData.title_deed_type}
-              </span>
-            )}
-
             {formData.property_condition && (
               <span className="px-3 py-1 rounded-xl bg-white border border-slate-200 font-bold text-slate-700">
                 🔨 État : {formData.property_condition}
@@ -545,6 +542,44 @@ export default function WizardStepPhotosReview() {
               </span>
             )}
           </div>
+
+          {/* Section dédiée des documents & titres légaux dans la revue */}
+          {(() => {
+            const reviewDocs = Array.isArray(formData.title_deed_type)
+              ? formData.title_deed_type.filter(Boolean)
+              : (formData.title_deed_type
+                  ? String(formData.title_deed_type).split(',').map((d) => d.trim()).filter(Boolean)
+                  : []);
+            if (reviewDocs.length === 0) return null;
+            return (
+              <div className="pt-3 border-t border-slate-200">
+                <div className="flex items-center justify-between mb-2">
+                  <p className="text-xs text-slate-500 font-bold flex items-center gap-1.5">
+                    <FileText className="w-3.5 h-3.5 text-blue-600" />
+                    <span>Documents & Titres légaux déclarés ({reviewDocs.length}) :</span>
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => dispatch(goToStep(3))}
+                    className="text-[11px] text-blue-600 hover:text-blue-700 font-bold hover:underline"
+                  >
+                    Modifier →
+                  </button>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  {reviewDocs.map((doc, idx) => (
+                    <span
+                      key={idx}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-blue-50 border border-blue-200 text-xs font-bold text-blue-900 shadow-2xs"
+                    >
+                      <FileText className="w-3.5 h-3.5 text-blue-600" />
+                      <span>{doc}</span>
+                    </span>
+                  ))}
+                </div>
+              </div>
+            );
+          })()}
 
           {/* Équipements */}
           {formData.amenities && formData.amenities.length > 0 && (

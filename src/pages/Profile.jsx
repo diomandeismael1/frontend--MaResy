@@ -210,9 +210,9 @@ export default function Profile() {
     }
   }, [user?.boost_credits]);
 
-  // Chargement du statut d'abonnement, de quota et des crédits de boost
+  // Chargement du statut d'abonnement, de quota et des crédits de boost (réservé aux hôtes)
   useEffect(() => {
-    if (user) {
+    if (user && isHost) {
       api.get('/subscriptions/current')
         .then(({ data }) => {
           setQuotaInfo(data);
@@ -226,7 +226,7 @@ export default function Profile() {
         .then(({ data }) => setBoostCredits(data?.credits ?? data?.boost_credits ?? 0))
         .catch(() => setBoostCredits(user?.boost_credits ?? 0));
     }
-  }, [user?.id]);
+  }, [user?.id, isHost]);
 
   // Déclencheur du boost d'un bien
   const handleOpenBoostSelector = () => {
@@ -391,13 +391,15 @@ export default function Profile() {
                     <span>Modifier profil</span>
                   </button>
 
-                  <Link
-                    to="/subscriptions"
-                    className="bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 px-4 py-2.5 rounded-xl font-bold text-xs sm:text-sm transition flex items-center gap-2 shadow-xs cursor-pointer"
-                  >
-                    <Sparkles className="w-4 h-4 text-indigo-600" />
-                    <span>Mon Forfait & Quota</span>
-                  </Link>
+                  {isHost && (
+                    <Link
+                      to="/subscriptions"
+                      className="bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 px-4 py-2.5 rounded-xl font-bold text-xs sm:text-sm transition flex items-center gap-2 shadow-xs cursor-pointer"
+                    >
+                      <Sparkles className="w-4 h-4 text-indigo-600" />
+                      <span>Mon Forfait & Quota</span>
+                    </Link>
+                  )}
 
                   <button
                     type="button"
@@ -539,8 +541,8 @@ export default function Profile() {
           )}
         </div>
 
-        {/* BANDEAU BOOSTERS DE PROFIL */}
-        {(isHost || boostCredits > 0 || (quotaInfo?.plan?.code && quotaInfo?.plan?.code !== 'free')) && (
+        {/* BANDEAU BOOSTERS DE PROFIL (RÉSERVÉ AUX HÔTES ET PROPRIÉTAIRES) */}
+        {isHost && !isClient && (
           <div className="bg-gradient-to-r from-amber-500/10 via-orange-500/10 to-amber-500/15 border border-amber-300/80 rounded-3xl p-5 sm:p-6 flex flex-col md:flex-row items-start md:items-center justify-between gap-5 shadow-xs">
             <div className="flex items-start sm:items-center gap-4">
               <div className="w-13 h-13 rounded-2xl bg-gradient-to-br from-amber-500 to-orange-500 text-slate-950 flex items-center justify-center font-black shadow-md shadow-amber-500/20 shrink-0">
@@ -894,7 +896,7 @@ export default function Profile() {
       />
 
       {/* Modale de sélection d'une propriété à booster */}
-      {isPropertyPickerOpen && (
+      {isHost && isPropertyPickerOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 animate-in fade-in duration-150">
           <div className="bg-white rounded-3xl shadow-2xl w-full max-w-xl overflow-hidden flex flex-col max-h-[85vh] border border-slate-100">
             <div className="flex items-center justify-between p-6 border-b border-slate-100 bg-slate-50/50">
@@ -1007,7 +1009,7 @@ export default function Profile() {
       )}
 
       {/* BoostModal */}
-      {selectedPropertyToBoost && (
+      {isHost && selectedPropertyToBoost && (
         <BoostModal
           isOpen={isBoostModalOpen}
           onClose={() => {

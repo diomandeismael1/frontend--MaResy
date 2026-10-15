@@ -341,10 +341,12 @@ export default function PropertyDetailPage() {
                     </div>
                   </div>
                   <div className="bg-white p-3 rounded-2xl border border-slate-200 shadow-sm flex items-center gap-2.5">
-                    <FileText className="w-5 h-5 text-blue-600" />
-                    <div>
-                      <p className="text-[11px] text-slate-400 uppercase font-semibold">Titre</p>
-                      <p className="font-bold text-slate-800 text-sm">{property.title_deed_type || 'Non spécifié'}</p>
+                    <FileText className="w-5 h-5 text-blue-600 shrink-0" />
+                    <div className="min-w-0">
+                      <p className="text-[11px] text-slate-400 uppercase font-semibold">Titre(s) / Documents</p>
+                      <p className="font-bold text-slate-800 text-sm truncate" title={property.title_deed_type}>
+                        {property.title_deed_type || 'Non spécifié'}
+                      </p>
                     </div>
                   </div>
                   <div className="bg-white p-3 rounded-2xl border border-slate-200 shadow-sm flex items-center gap-2.5">
@@ -425,8 +427,22 @@ export default function PropertyDetailPage() {
                       <span className="font-bold text-slate-800">~ 7% à 10%</span>
                     </div>
                     <div className="bg-white p-3 rounded-xl border border-slate-200">
-                      <span className="text-slate-400 block mb-0.5">Type de cession :</span>
-                      <span className="font-bold text-slate-800">{property.title_deed_type || 'Vente directe'}</span>
+                      <span className="text-slate-400 block mb-1">Documents & Titres légaux :</span>
+                      {property.title_deed_type ? (
+                        <div className="flex flex-wrap gap-1">
+                          {property.title_deed_type.split(',').map((doc, idx) => (
+                            <span
+                              key={idx}
+                              className="inline-flex items-center gap-1 bg-blue-50 text-blue-700 border border-blue-200 px-2 py-0.5 rounded-md text-xs font-bold"
+                            >
+                              <FileText className="w-3 h-3 text-blue-600" />
+                              <span>{doc.trim()}</span>
+                            </span>
+                          ))}
+                        </div>
+                      ) : (
+                        <span className="font-bold text-slate-800">Vente directe</span>
+                      )}
                     </div>
                     <div className="bg-white p-3 rounded-xl border border-slate-200">
                       <span className="text-slate-400 block mb-0.5">Paiement échelonné :</span>
