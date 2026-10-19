@@ -20,10 +20,12 @@ import {
   Shield,
   Layers,
   Check,
-  AlertTriangle
+  AlertTriangle,
+  Tag
 } from 'lucide-react';
 import api from '../services/api';
 import { formatPropertyPrice, getListingBadge, getPropertyCoverImage } from '../utils/propertyHelpers';
+import AdminPlansPage from './admin/AdminPlansPage';
 
 const ROLES_MAP = {
   client: { label: 'Client', color: 'bg-blue-50 text-blue-700 border-blue-200' },
@@ -351,7 +353,8 @@ export default function AdminDashboard() {
               { id: 'users', label: 'Utilisateurs', icon: Users, count: stats?.users?.total },
               { id: 'properties', label: 'Annonces & Modération', icon: Building, count: stats?.properties?.total },
               { id: 'bookings', label: 'Réservations', icon: Calendar, count: stats?.bookings?.total },
-              { id: 'visits', label: 'Demandes de Visite', icon: Clock, count: stats?.visits?.total }
+              { id: 'visits', label: 'Demandes de Visite', icon: Clock, count: stats?.visits?.total },
+              { id: 'plans', label: 'Plans & Tarifs', icon: Tag, count: stats?.subscriptions?.active }
             ].map((tab) => {
               const Icon = tab.icon;
               const isActive = activeTab === tab.id;
@@ -1006,6 +1009,11 @@ export default function AdminDashboard() {
               )}
             </div>
           </div>
+        )}
+
+        {/* 6. ONGLET GESTION DES PLANS & TARIFS */}
+        {activeTab === 'plans' && (
+          <AdminPlansPage embedded={true} />
         )}
 
       </main>

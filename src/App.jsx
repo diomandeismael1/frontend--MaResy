@@ -34,6 +34,7 @@ import TermsOfService from './pages/TermsOfService'
 import HowItWorksPage from './pages/HowItWorksPage'
 import SubscriptionsPage from './pages/SubscriptionsPage'
 import AdminDashboard from './pages/AdminDashboard'
+import AdminPlansPage from './pages/admin/AdminPlansPage'
 import NotFound from './pages/NotFound'
 import './App.css'
 
@@ -166,6 +167,11 @@ function App() {
           <Route path="/admin" element={
             <RoleBasedRoute allowedRoles={['admin']}>
               <AdminDashboard />
+            </RoleBasedRoute>
+          } />
+          <Route path="/admin/plans" element={
+            <RoleBasedRoute allowedRoles={['admin']}>
+              <AdminPlansPage />
             </RoleBasedRoute>
           } />
 

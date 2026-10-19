@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useSelector, useDispatch } from 'react-redux';
 import { fetchMe } from '../../features/auth/authSlice';
@@ -16,7 +16,9 @@ import {
   Loader2,
   CheckCircle2,
   AlertCircle,
-  HelpCircle
+  HelpCircle,
+  Percent,
+  Tag
 } from 'lucide-react';
 import api from '../../services/api';
 
@@ -184,9 +186,73 @@ export default function SubscriptionPlans({ onSubscriptionChange, showEnterprise
     btnStyle: 'bg-slate-900 hover:bg-slate-800 text-white shadow-slate-300',
   };
 
-  const displayedPlans = showEnterprise
-    ? [...staticPlansConfig, enterprisePlanConfig]
-    : staticPlansConfig;
+  // Fusion dynamique entre les données temps réel reçues de l'API et la configuration visuelle
+  const displayedPlans = useMemo(() => {
+    const baseConfigs = showEnterprise
+      ? [...staticPlansConfig, enterprisePlanConfig]
+      : staticPlansConfig;
+
+    return baseConfigs
+      .map((cfg) => {
+        const dynamic = plans.find((p) => p.code === cfg.code);
+        if (!dynamic) {
+          return {
+            ...cfg,
+            basePrice: cfg.priceCFA,
+            finalPrice: cfg.priceCFA,
+            basePriceFormatted: cfg.priceFormatted,
+            savings: 0,
+            savingsFormatted: '0 FCFA',
+            discountPercentage: 0,
+            isDiscountActive: false,
+            is_active: true,
+          };
+        }
+
+        const basePrice = dynamic.base_price !== undefined ? Number(dynamic.base_price) : Number(dynamic.price_cfa || 0);
+        const finalPrice = dynamic.final_price !== undefined ? Number(dynamic.final_price) : basePrice;
+        const discountPct = Number(dynamic.discount_percentage) || 0;
+        const isDiscountActive = Boolean(dynamic.is_discount_active) && discountPct > 0;
+        const savings = dynamic.savings_cfa !== undefined ? Number(dynamic.savings_cfa) : Math.max(0, basePrice - finalPrice);
+
+        const period =
+          dynamic.billing_cycle === 'yearly'
+            ? '/ an'
+            : dynamic.billing_cycle === 'quarterly'
+            ? '/ trimestre'
+            : '/ mois';
+
+        let quotaText = cfg.quota;
+        if (dynamic.max_listings !== undefined) {
+          if (Number(dynamic.max_listings) >= 999999) {
+            quotaText = 'Annonces actives ILLIMITÉES';
+          } else if (Number(dynamic.max_listings) === 1) {
+            quotaText = '1 seule annonce active simultanée';
+          } else {
+            quotaText = `Jusqu'à ${dynamic.max_listings} annonces actives simultanées`;
+          }
+        }
+
+        return {
+          ...cfg,
+          name: dynamic.name || cfg.name,
+          target: dynamic.description || cfg.target,
+          basePrice,
+          finalPrice,
+          priceCFA: finalPrice, // Transmis pour le paiement Mobile Money
+          basePriceFormatted: basePrice.toLocaleString('fr-FR') + ' FCFA',
+          priceFormatted: finalPrice.toLocaleString('fr-FR') + ' FCFA',
+          savings,
+          savingsFormatted: savings.toLocaleString('fr-FR') + ' FCFA',
+          discountPercentage: discountPct,
+          isDiscountActive,
+          period,
+          quota: quotaText,
+          is_active: dynamic.is_active !== undefined ? Boolean(dynamic.is_active) : true,
+        };
+      })
+      .filter((plan) => plan.is_active !== false);
+  }, [plans, showEnterprise]);
 
   // Lancement de la procédure de souscription
   const handleSelectPlan = (plan) => {
@@ -334,12 +400,32 @@ export default function SubscriptionPlans({ onSubscriptionChange, showEnterprise
                   {plan.target}
                 </p>
 
-                {/* Tarif */}
-                <div className="flex items-baseline gap-1 mt-2 mb-2">
-                  <span className="text-3xl sm:text-4xl font-extrabold text-slate-950 tracking-tight">
-                    {plan.priceFormatted}
-                  </span>
-                  <span className="text-xs font-semibold text-slate-400">{plan.period}</span>
+                {/* Tarif & Promotion */}
+                <div className="mt-2 mb-2 space-y-1">
+                  {plan.isDiscountActive && (
+                    <div className="flex items-center gap-2">
+                      <span className="text-xs text-slate-400 line-through font-semibold decoration-rose-500/70">
+                        {plan.basePriceFormatted}
+                      </span>
+                      <span className="inline-flex items-center gap-1 bg-gradient-to-r from-rose-500 to-pink-500 text-white font-black text-[10px] uppercase tracking-wider px-2 py-0.5 rounded-full shadow-xs">
+                        <Percent className="w-2.5 h-2.5" />
+                        -{plan.discountPercentage}%
+                      </span>
+                    </div>
+                  )}
+
+                  <div className="flex items-baseline gap-1">
+                    <span className="text-3xl sm:text-4xl font-extrabold text-slate-950 tracking-tight">
+                      {plan.priceFormatted}
+                    </span>
+                    <span className="text-xs font-semibold text-slate-400">{plan.period}</span>
+                  </div>
+
+                  {plan.isDiscountActive && plan.savings > 0 && (
+                    <p className="text-[11px] font-bold text-emerald-600 flex items-center gap-1">
+                      <span>Économisez {plan.savingsFormatted}</span>
+                    </p>
+                  )}
                 </div>
 
                 {/* Quota d'annonces mis en avant */}
@@ -428,8 +514,27 @@ export default function SubscriptionPlans({ onSubscriptionChange, showEnterprise
               {/* Récapitulatif montant */}
               <div className="bg-slate-900 text-white p-4 rounded-2xl flex items-center justify-between">
                 <div>
-                  <p className="text-xs text-slate-400">Montant mensuel à régler</p>
-                  <p className="text-xl font-black">{selectedPlanForPayment.priceFormatted}</p>
+                  <p className="text-xs text-slate-400">
+                    Montant à régler ({selectedPlanForPayment.period?.replace('/', '').trim() || 'mensuel'})
+                  </p>
+                  <div className="flex items-baseline gap-2 mt-0.5">
+                    {selectedPlanForPayment.isDiscountActive && (
+                      <span className="text-xs text-slate-400 line-through font-semibold">
+                        {selectedPlanForPayment.basePriceFormatted}
+                      </span>
+                    )}
+                    <p className="text-xl font-black text-white">{selectedPlanForPayment.priceFormatted}</p>
+                    {selectedPlanForPayment.isDiscountActive && (
+                      <span className="text-[10px] font-black text-rose-300 bg-rose-500/20 px-2 py-0.5 rounded-md border border-rose-500/30">
+                        -{selectedPlanForPayment.discountPercentage}%
+                      </span>
+                    )}
+                  </div>
+                  {selectedPlanForPayment.isDiscountActive && selectedPlanForPayment.savings > 0 && (
+                    <p className="text-[11px] text-emerald-400 font-semibold mt-1">
+                      Remise appliquée : économie de {selectedPlanForPayment.savingsFormatted}
+                    </p>
+                  )}
                 </div>
                 <div className="text-right">
                   <span className="text-xs font-semibold text-emerald-400 bg-emerald-950/60 border border-emerald-800 px-2.5 py-1 rounded-lg">
