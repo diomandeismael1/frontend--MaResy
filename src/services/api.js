@@ -41,7 +41,6 @@ api.interceptors.response.use(
       !originalRequest.url?.includes('/auth/refresh')
     ) {
       originalRequest._retry = true;
-
       try {
         // Tente de rafraîchir le token d'accès via le cookie refresh_token_cookie
         const refreshRes = await api.post('/auth/refresh');
