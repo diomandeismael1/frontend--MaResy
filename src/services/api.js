@@ -2,7 +2,7 @@
 import axios from 'axios';
 
 const api = axios.create({
-  baseURL: 'http://localhost:5000/api' || "https://backend-oaes.onrender.com", // URL de base de l'API
+  baseURL: "https://backend-preprod-ylth.onrender.com/"||'http://localhost:5000/api' , // URL de base de l'API
   withCredentials: true, // Envoi et réception automatiques des cookies HTTP-Only de session
 });
 
