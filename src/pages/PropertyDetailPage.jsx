@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
+import api from '../services/api';
 import { toggleFavorite } from '../features/favorites/favoriteSlice';
 import BookingModal from '../components/bookings/BookingModal';
 import EditPropertyModal from '../components/property/EditPropertyModal';
@@ -87,18 +88,17 @@ export default function PropertyDetailPage() {
   const fetchProperty = async () => {
     try {
       setLoading(true);
-      let res = await fetch(`http://localhost:5000/api/properties/${id}`);
-      if (!res.ok) {
-        res = await fetch(`http://localhost:5000/api/rentals/${id}`);
+      let data;
+      try {
+        const res = await api.get(`/properties/${id}`);
+        data = res.data;
+      } catch (firstErr) {
+        const res = await api.get(`/rentals/${id}`);
+        data = res.data;
       }
-      if (res.ok) {
-        const data = await res.json();
-        setProperty(data);
-      } else {
-        console.error("Erreur de chargement du logement");
-      }
+      setProperty(data);
     } catch (err) {
-      console.error("Erreur réseau :", err);
+      console.error("Erreur de chargement du logement :", err);
     } finally {
       setLoading(false);
     }

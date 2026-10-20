@@ -1,3 +1,5 @@
+import { BACKEND_URL } from '../services/api';
+
 /**
  * propertyHelpers.js
  * Utilitaires unifiés et fonctions métier pour l'affichage et le traitement
@@ -334,7 +336,7 @@ export function formatImageUrl(rawUrl, fallbackType = 'residence') {
   ) {
     return clean;
   }
-  return `http://localhost:5000${clean.startsWith('/') ? '' : '/'}${clean}`;
+  return `${BACKEND_URL}${clean.startsWith('/') ? '' : '/'}${clean}`;
 }
 
 /**

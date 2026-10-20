@@ -13,7 +13,7 @@ import {
   ImageIcon,
   Zap
 } from 'lucide-react';
-import api from '../../services/api';
+import api, { BACKEND_URL } from '../../services/api';
 import { updatePropertyImagesInState } from '../../features/properties/myPropertiesSlice';
 import { updateRentalImagesInState } from '../../features/properties/myRentalPropertiesSlice';
 import { compressImageToWebP, compressImages } from '../../utils/imageCompressor';
@@ -125,7 +125,7 @@ export default function ImageManagerModal({
   const getFullImageUrl = (rawUrl) => {
     if (!rawUrl) return '';
     if (rawUrl.startsWith('http') || rawUrl.startsWith('blob:') || rawUrl.startsWith('data:')) return rawUrl;
-    return `http://localhost:5000${rawUrl.startsWith('/') ? '' : '/'}${rawUrl}`;
+    return `${BACKEND_URL}${rawUrl.startsWith('/') ? '' : '/'}${rawUrl}`;
   };
 
   // ── SELECTION FICHIERS POUR AJOUT ──────────────────────────────────────────

@@ -1,8 +1,15 @@
 // src/services/api.js
 import axios from 'axios';
 
+export const API_BASE_URL =
+  import.meta.env.VITE_API_URL ||
+  'https://backend-preprod-ylth.onrender.com/api';
+
+// Base backend URL without trailing /api for static assets / uploads
+export const BACKEND_URL = API_BASE_URL.replace(/\/api\/?$/, '');
+
 const api = axios.create({
-  baseURL: "https://backend-preprod-ylth.onrender.com/api", // URL de base de l'API
+  baseURL: API_BASE_URL,
   withCredentials: true, // Envoi et réception automatiques des cookies HTTP-Only de session
 });
 

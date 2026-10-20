@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
+import api, { BACKEND_URL } from '../services/api';
 import { toggleFavorite } from '../features/favorites/favoriteSlice';
 import VisitRequestModal from '../components/rental_property/VisitRequestModal';
 import EditRentalModal from '../components/rental_property/EditRentalModal';
@@ -62,15 +63,10 @@ export default function RentalDetailPage() {
   const fetchRental = async () => {
     try {
       setLoading(true);
-      const res = await fetch(`http://localhost:5000/api/rentals/${id}`);
-      if (res.ok) {
-        const data = await res.json();
-        setRental(data);
-      } else {
-        console.error("Erreur de chargement de la location");
-      }
+      const res = await api.get(`/rentals/${id}`);
+      setRental(res.data);
     } catch (err) {
-      console.error("Erreur réseau :", err);
+      console.error("Erreur de chargement de la location :", err);
     } finally {
       setLoading(false);
     }
@@ -107,7 +103,7 @@ export default function RentalDetailPage() {
   const images = rental.images && rental.images.length > 0
     ? rental.images.map((img) => {
         const url = typeof img === 'string' ? img : (img.url || img.image_url);
-        return url?.startsWith('http') ? url : `http://localhost:5000${url}`;
+        return url?.startsWith('http') ? url : `${BACKEND_URL}${url?.startsWith('/') ? '' : '/'}${url}`;
       })
     : ['https://images.unsplash.com/photo-1560448204-e02f11c3d0e2?auto=format&fit=crop&w=1200&q=80'];
 
