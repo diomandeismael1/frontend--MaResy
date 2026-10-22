@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
+import { Link } from 'react-router-dom';
 import {
   updateFormData,
   nextStep,
@@ -20,6 +21,7 @@ export default function StepPersonal() {
     email: formData.email || '',
     password: formData.password || '',
     phone: formData.phone || '',
+    agree_terms: formData.agree_terms || false,
 
     // Société
     company_name: formData.company_name || '',
@@ -72,6 +74,10 @@ export default function StepPersonal() {
       if (!local.manager_email.trim()) e.manager_email = 'Email du gérant requis';
       if (!local.manager_phone.trim()) e.manager_phone = 'Téléphone du gérant requis';
       if (!local.manager_id_card_number.trim()) e.manager_id_card_number = 'N° CNI/Passeport du gérant requis';
+    }
+
+    if (!local.agree_terms) {
+      e.agree_terms = "Veuillez accepter les conditions d'utilisation";
     }
 
     return e;
@@ -245,8 +251,51 @@ export default function StepPersonal() {
           )}
         </div>
 
+        {/* CGU CHECKBOX */}
+        <div className="mt-6">
+          <label className="flex items-start gap-3 cursor-pointer select-none group text-left">
+            <input
+              type="checkbox"
+              checked={Boolean(local.agree_terms)}
+              onChange={(e) => {
+                setLocal({ ...local, agree_terms: e.target.checked });
+                if (errors.agree_terms) {
+                  setErrors({ ...errors, agree_terms: null });
+                }
+              }}
+              className="mt-1 h-4 w-4 rounded border-slate-300 text-rose-600 focus:ring-rose-500 cursor-pointer accent-rose-600 shrink-0"
+            />
+            <span className="text-xs text-slate-600 leading-relaxed group-hover:text-slate-800 transition">
+              J'accepte les{' '}
+              <Link
+                to="/terms"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-rose-600 font-semibold hover:underline"
+                onClick={(e) => e.stopPropagation()}
+              >
+                Conditions Générales d'Utilisation
+              </Link>{' '}
+              et la{' '}
+              <Link
+                to="/privacy"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-rose-600 font-semibold hover:underline"
+                onClick={(e) => e.stopPropagation()}
+              >
+                Politique de Confidentialité
+              </Link>
+              . <span className="text-rose-500">*</span>
+            </span>
+          </label>
+          {errors.agree_terms && (
+            <p className="text-xs text-red-500 mt-1.5 font-medium">{errors.agree_terms}</p>
+          )}
+        </div>
+
         {/* FOOTER */}
-        <div className="mt-8">
+        <div className="mt-6">
           <button
             type="button"
             onClick={handleNext}

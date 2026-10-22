@@ -5,7 +5,7 @@ export const API_BASE_URL =
   import.meta.env.VITE_API_URL ||
   'https://backend-preprod-ylth.onrender.com/api';
 
-// Base backend URL without trailing /api for static assets / uploads
+// Base backend URL without trailing /api for static assets / uploads 
 export const BACKEND_URL = API_BASE_URL.replace(/\/api\/?$/, '');
 
 const api = axios.create({

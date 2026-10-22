@@ -16,25 +16,35 @@ export default function RegisterClient() {
     first_name: '',
     last_name: '',
     email: '',
-    password: ''
+    password: '',
+    phone: '',
   });
 
+  const [agreeTerms, setAgreeTerms] = useState(false);
+  const [clientError, setClientError] = useState(null);
 
   const set = (field) => (e) => {
+    setClientError(null);
     setForm({
       ...form,
       [field]: e.target.value
     });
   };
 
-
   const handleSubmit = async (e) => {
     e.preventDefault();
+    setClientError(null);
+
+    if (!agreeTerms) {
+      setClientError("Veuillez accepter les conditions d'utilisation et la politique de confidentialité pour continuer.");
+      return;
+    }
 
     const res = await dispatch(
       registerUser({
         ...form,
-        role: 'client'
+        role: 'client',
+        terms_accepted: true,
       })
     );
 
@@ -109,7 +119,7 @@ export default function RegisterClient() {
 
 
         {
-          error && (
+          (clientError || error) && (
             <div className="
               bg-red-50
               text-red-600
@@ -118,7 +128,7 @@ export default function RegisterClient() {
               p-3
               mb-5
             ">
-              {error}
+              {clientError || error}
             </div>
           )
         }
@@ -237,7 +247,44 @@ export default function RegisterClient() {
             onChange={set('phone')}
           />
 
-
+          <div className="pt-2">
+            <label className="flex items-start gap-3 cursor-pointer select-none group text-left">
+              <input
+                id="agree_terms_client"
+                type="checkbox"
+                required
+                checked={agreeTerms}
+                onChange={(e) => {
+                  setClientError(null);
+                  setAgreeTerms(e.target.checked);
+                }}
+                className="mt-1 h-4 w-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500 cursor-pointer accent-blue-600 shrink-0"
+              />
+              <span className="text-xs text-gray-600 leading-relaxed group-hover:text-gray-800 transition">
+                J'accepte les{' '}
+                <Link
+                  to="/terms"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-blue-600 font-semibold hover:underline"
+                  onClick={(e) => e.stopPropagation()}
+                >
+                  Conditions Générales d'Utilisation
+                </Link>{' '}
+                et la{' '}
+                <Link
+                  to="/privacy"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-blue-600 font-semibold hover:underline"
+                  onClick={(e) => e.stopPropagation()}
+                >
+                  Politique de Confidentialité
+                </Link>
+                . <span className="text-blue-600">*</span>
+              </span>
+            </label>
+          </div>
 
           <button
             type="submit"

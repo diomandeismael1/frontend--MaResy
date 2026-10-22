@@ -20,6 +20,7 @@ export default function RegisterClient() {
 
   const [showPassword, setShowPassword] = useState(false);
   const [clientError, setClientError] = useState(null);
+  const [agreeTerms, setAgreeTerms] = useState(false);
 
   useEffect(() => {
     if (isAuthenticated && user) {
@@ -52,6 +53,11 @@ export default function RegisterClient() {
       return;
     }
 
+    if (!agreeTerms) {
+      setClientError("Veuillez accepter les conditions d'utilisation et la politique de confidentialité pour continuer.");
+      return;
+    }
+
     const payload = {
       first_name: form.first_name.trim(),
       last_name: form.last_name.trim(),
@@ -59,6 +65,7 @@ export default function RegisterClient() {
       phone: form.phone.trim(),
       password: form.password,
       role: 'client',
+      terms_accepted: true,
     };
 
     const res = await dispatch(registerUser(payload));
@@ -201,11 +208,50 @@ export default function RegisterClient() {
               </div>
             </div>
 
-            <div className="pt-4">
+            <div className="pt-2">
+              <label className="flex items-start gap-3 cursor-pointer select-none group">
+                <input
+                  id="agree_terms"
+                  type="checkbox"
+                  required
+                  checked={agreeTerms}
+                  onChange={(e) => {
+                    setClientError(null);
+                    setAgreeTerms(e.target.checked);
+                  }}
+                  className="mt-1 h-4 w-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500 cursor-pointer accent-emerald-600 shrink-0"
+                />
+                <span className="text-xs text-slate-600 leading-relaxed group-hover:text-slate-800 transition">
+                  J'accepte les{' '}
+                  <Link
+                    to="/terms"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-emerald-600 font-semibold hover:underline"
+                    onClick={(e) => e.stopPropagation()}
+                  >
+                    Conditions Générales d'Utilisation
+                  </Link>{' '}
+                  et la{' '}
+                  <Link
+                    to="/privacy"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-emerald-600 font-semibold hover:underline"
+                    onClick={(e) => e.stopPropagation()}
+                  >
+                    Politique de Confidentialité
+                  </Link>
+                  . <span className="text-emerald-600">*</span>
+                </span>
+              </label>
+            </div>
+
+            <div className="pt-2">
               <button
                 type="submit"
                 disabled={loading}
-                className="w-full py-3 px-6 rounded-xl font-bold text-sm text-white bg-emerald-600 hover:bg-emerald-700 shadow-md shadow-emerald-200 transition active:scale-[0.99] disabled:opacity-50"
+                className="w-full py-3 px-6 rounded-xl font-bold text-sm text-white bg-emerald-600 hover:bg-emerald-700 shadow-md shadow-emerald-200 transition active:scale-[0.99] disabled:opacity-50 cursor-pointer"
               >
                 {loading ? 'Création en cours...' : 'S\'inscrire en tant que Client'}
               </button>

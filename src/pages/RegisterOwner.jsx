@@ -59,6 +59,7 @@ export default function RegisterOwner() {
 
   const [showPassword, setShowPassword] = useState(false);
   const [clientError, setClientError] = useState(null);
+  const [agreeTerms, setAgreeTerms] = useState(false);
 
   useEffect(() => {
     if (isAuthenticated && user) {
@@ -88,6 +89,11 @@ export default function RegisterOwner() {
 
     if (form.password !== form.confirm_password) {
       setClientError('Les mots de passe ne correspondent pas.');
+      return;
+    }
+
+    if (!agreeTerms) {
+      setClientError("Veuillez accepter les conditions d'utilisation et la politique de confidentialité pour continuer.");
       return;
     }
 
@@ -121,6 +127,7 @@ export default function RegisterOwner() {
       phone: form.phone.trim(),
       password: form.password,
       role: accountType === 'company' ? 'real_estate_company' : 'residence_owner',
+      terms_accepted: true,
     };
 
     if (accountType === 'company') {
@@ -484,7 +491,54 @@ export default function RegisterOwner() {
               </>
             )}
 
-            <div className="pt-4">
+            <div className="pt-2">
+              <label className="flex items-start gap-3 cursor-pointer select-none group">
+                <input
+                  id="agree_terms_owner"
+                  type="checkbox"
+                  required
+                  checked={agreeTerms}
+                  onChange={(e) => {
+                    setClientError(null);
+                    setAgreeTerms(e.target.checked);
+                  }}
+                  className={`mt-1 h-4 w-4 rounded border-slate-300 focus:ring-2 cursor-pointer shrink-0 ${
+                    accountType === 'company'
+                      ? 'text-indigo-600 focus:ring-indigo-500 accent-indigo-600'
+                      : 'text-rose-600 focus:ring-rose-500 accent-rose-600'
+                  }`}
+                />
+                <span className="text-xs text-slate-600 leading-relaxed group-hover:text-slate-800 transition">
+                  J'accepte les{' '}
+                  <Link
+                    to="/terms"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className={`font-semibold hover:underline ${
+                      accountType === 'company' ? 'text-indigo-600' : 'text-rose-600'
+                    }`}
+                    onClick={(e) => e.stopPropagation()}
+                  >
+                    Conditions Générales d'Utilisation
+                  </Link>{' '}
+                  et la{' '}
+                  <Link
+                    to="/privacy"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className={`font-semibold hover:underline ${
+                      accountType === 'company' ? 'text-indigo-600' : 'text-rose-600'
+                    }`}
+                    onClick={(e) => e.stopPropagation()}
+                  >
+                    Politique de Confidentialité
+                  </Link>
+                  . <span className={accountType === 'company' ? 'text-indigo-600' : 'text-rose-500'}>*</span>
+                </span>
+              </label>
+            </div>
+
+            <div className="pt-2">
               <button
                 type="submit"
                 disabled={loading}
