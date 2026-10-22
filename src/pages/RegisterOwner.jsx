@@ -82,8 +82,13 @@ export default function RegisterOwner() {
     e.preventDefault();
     setClientError(null);
 
-    if (form.password.length < 6) {
-      setClientError('Le mot de passe doit contenir au moins 6 caractères.');
+    if (form.password.length < 8) {
+      setClientError('Le mot de passe doit contenir au moins 8 caractères.');
+      return;
+    }
+
+    if (!/\d/.test(form.password)) {
+      setClientError('Le mot de passe doit contenir au moins un chiffre.');
       return;
     }
 
@@ -300,11 +305,12 @@ export default function RegisterOwner() {
                     id="password"
                     type={showPassword ? 'text' : 'password'}
                     required
-                    placeholder="6 caractères min."
+                    placeholder="8 caractères min. dont 1 chiffre"
                     value={form.password}
                     onChange={handleChange('password')}
                     className="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-rose-500/20 focus:border-rose-500"
                   />
+                  <p className="mt-1 text-[11px] text-slate-400">8 caractères min. avec au moins 1 chiffre</p>
                 </div>
 
                 <div>

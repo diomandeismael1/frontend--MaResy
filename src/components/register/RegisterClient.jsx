@@ -35,6 +35,16 @@ export default function RegisterClient() {
     e.preventDefault();
     setClientError(null);
 
+    if (form.password.length < 8) {
+      setClientError('Le mot de passe doit contenir au moins 8 caractères.');
+      return;
+    }
+
+    if (!/\d/.test(form.password)) {
+      setClientError('Le mot de passe doit contenir au moins un chiffre.');
+      return;
+    }
+
     if (!agreeTerms) {
       setClientError("Veuillez accepter les conditions d'utilisation et la politique de confidentialité pour continuer.");
       return;
@@ -223,7 +233,7 @@ export default function RegisterClient() {
               focus:ring-blue-500
             "
             type="password"
-            placeholder="Mot de passe"
+            placeholder="8 caractères min. dont 1 chiffre"
             required
             value={form.password}
             onChange={set('password')}

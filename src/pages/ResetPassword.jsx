@@ -22,8 +22,9 @@ export default function ResetPassword() {
 
   // Validation côté client en temps réel
   const isMinLength = password.length >= 8;
+  const hasNumber = /\d/.test(password);
   const isMatching = password.length > 0 && password === confirmPassword;
-  const canSubmit = isMinLength && isMatching && Boolean(token);
+  const canSubmit = isMinLength && hasNumber && isMatching && Boolean(token);
 
   // Compte à rebours et redirection après succès
   useEffect(() => {
@@ -53,6 +54,11 @@ export default function ResetPassword() {
 
     if (password.length < 8) {
       setError("Le mot de passe doit comporter au moins 8 caractères.");
+      return;
+    }
+
+    if (!/\d/.test(password)) {
+      setError("Le mot de passe doit contenir au moins un chiffre.");
       return;
     }
 
@@ -192,7 +198,7 @@ export default function ResetPassword() {
                   id="password"
                   type={showPassword ? 'text' : 'password'}
                   name="password"
-                  placeholder="Minimum 8 caractères"
+                  placeholder="8 caractères min. dont 1 chiffre"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   required
@@ -243,6 +249,10 @@ export default function ResetPassword() {
               <div className={`flex items-center gap-2 ${isMinLength ? 'text-emerald-600 font-medium' : 'text-slate-400'}`}>
                 <span className={`w-2 h-2 rounded-full ${isMinLength ? 'bg-emerald-500' : 'bg-slate-300'}`} />
                 <span>Au moins 8 caractères</span>
+              </div>
+              <div className={`flex items-center gap-2 ${hasNumber ? 'text-emerald-600 font-medium' : 'text-slate-400'}`}>
+                <span className={`w-2 h-2 rounded-full ${hasNumber ? 'bg-emerald-500' : 'bg-slate-300'}`} />
+                <span>Au moins un chiffre</span>
               </div>
               <div className={`flex items-center gap-2 ${isMatching ? 'text-emerald-600 font-medium' : 'text-slate-400'}`}>
                 <span className={`w-2 h-2 rounded-full ${isMatching ? 'bg-emerald-500' : 'bg-slate-300'}`} />

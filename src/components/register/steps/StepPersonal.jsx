@@ -62,7 +62,11 @@ export default function StepPersonal() {
     if (!local.first_name.trim()) e.first_name = 'Prénom requis';
     if (!local.last_name.trim()) e.last_name = 'Nom requis';
     if (!local.email.includes('@')) e.email = 'Email invalide';
-    if (local.password.length < 6) e.password = 'Minimum 6 caractères';
+    if (local.password.length < 8) {
+      e.password = 'Minimum 8 caractères requis';
+    } else if (!/\d/.test(local.password)) {
+      e.password = 'Le mot de passe doit contenir au moins un chiffre';
+    }
 
     if (local.account_type === 'company') {
       if (!local.company_name.trim()) e.company_name = 'Raison sociale requise';
@@ -208,7 +212,7 @@ export default function StepPersonal() {
             label="Mot de passe"
             field="password"
             type={showPwd ? 'text' : 'password'}
-            placeholder="Minimum 6 caractères"
+            placeholder="8 caractères min. dont 1 chiffre"
             right={
               <button
                 type="button"
