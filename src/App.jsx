@@ -35,6 +35,7 @@ import HowItWorksPage from './pages/HowItWorksPage'
 import SubscriptionsPage from './pages/SubscriptionsPage'
 import AdminDashboard from './pages/AdminDashboard'
 import AdminPlansPage from './pages/admin/AdminPlansPage'
+import AboutFounderPage from './pages/AboutFounderPage'
 import NotFound from './pages/NotFound'
 import './App.css'
 
@@ -82,6 +83,9 @@ function App() {
           <Route path='/privacy' element={<PrivacyPolicy />} />
           <Route path='/subscriptions' element={<SubscriptionsPage />} />
           <Route path='/pricing' element={<SubscriptionsPage />} />
+          <Route path='/a-propos' element={<AboutFounderPage />} />
+          <Route path='/parcours-fondateur' element={<AboutFounderPage />} />
+          <Route path='/about' element={<AboutFounderPage />} />
 
           {/* Routes protégées générales */}
           <Route path="/dashboard" element={
