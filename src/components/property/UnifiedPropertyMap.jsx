@@ -165,6 +165,106 @@ function FitBounds({ properties }) {
   return null;
 }
 
+const userLocationMapIcon = L.divIcon({
+  className: "custom-user-gps-pulse-pin",
+  html: `
+    <div style="position: relative; width: 22px; height: 22px;">
+      <span style="
+        position: absolute;
+        top: -9px;
+        left: -9px;
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        background: rgba(37, 99, 235, 0.25);
+        border: 1px solid rgba(37, 99, 235, 0.45);
+        animation: pulse 2s infinite ease-in-out;
+        pointer-events: none;
+      "></span>
+      <div style="
+        position: relative;
+        width: 22px;
+        height: 22px;
+        border-radius: 50%;
+        background: #2563eb;
+        border: 3px solid #ffffff;
+        box-shadow: 0 3px 10px rgba(0,0,0,0.35);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      ">
+        <div style="width: 6px; height: 6px; border-radius: 50%; background: #ffffff;"></div>
+      </div>
+    </div>
+  `,
+  iconSize: [22, 22],
+  iconAnchor: [11, 11],
+});
+
+function MapUserLocationControl() {
+  const map = useMap();
+  const [userCoords, setUserCoords] = useState(null);
+  const [locating, setLocating] = useState(false);
+
+  const locateUser = () => {
+    if (!navigator.geolocation) {
+      alert("La géolocalisation n'est pas supportée par votre navigateur.");
+      return;
+    }
+    setLocating(true);
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        const { latitude, longitude } = pos.coords;
+        const coords = { lat: latitude, lng: longitude };
+        setUserCoords(coords);
+        setLocating(false);
+        map.flyTo([latitude, longitude], 14, { duration: 1.2 });
+      },
+      () => {
+        setLocating(false);
+      },
+      { enableHighAccuracy: true, timeout: 10000 }
+    );
+  };
+
+  return (
+    <>
+      <div className="leaflet-top leaflet-right" style={{ margin: "14px", zIndex: 1000 }}>
+        <div className="leaflet-control">
+          <button
+            type="button"
+            onClick={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              locateUser();
+            }}
+            disabled={locating}
+            title="Afficher ma position sur la carte"
+            className="flex items-center gap-1.5 px-3 py-2 bg-white/95 hover:bg-white text-slate-800 hover:text-blue-600 rounded-xl shadow-lg border border-slate-200/80 backdrop-blur-md text-xs font-semibold transition-all hover:scale-105 active:scale-95 disabled:opacity-50"
+          >
+            <span>{locating ? "⏳" : "🎯"}</span>
+            <span>{locating ? "Recherche..." : "Autour de moi"}</span>
+          </button>
+        </div>
+      </div>
+
+      {userCoords && (
+        <Marker position={[userCoords.lat, userCoords.lng]} icon={userLocationMapIcon}>
+          <Popup>
+            <div className="text-xs font-medium space-y-1">
+              <p className="font-bold text-blue-600">📍 Votre position actuelle</p>
+              <p className="text-slate-500 font-mono">
+                {userCoords.lat.toFixed(5)}, {userCoords.lng.toFixed(5)}
+              </p>
+            </div>
+          </Popup>
+        </Marker>
+      )}
+    </>
+  );
+}
+
+
 /**
  * Composant Carte Unifié
  * @param {{ height?: string, properties?: Array, filters?: object }} props
@@ -239,6 +339,8 @@ export default function UnifiedPropertyMap({
 
         <MapResizer />
         <FitBounds properties={mapped} />
+        <MapUserLocationControl />
+
 
         {/* ── Marqueurs unifiés ── */}
         {mapped.map((property) => {

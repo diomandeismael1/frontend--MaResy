@@ -33,8 +33,8 @@ export default function WizardStepLocation() {
     locality: formData.locality || '',
     quarter: formData.quarter || '',
     address: formData.address || '',
-    lat: formData.lat || 5.359952,
-    lng: formData.lng || -4.008256,
+    lat: formData.lat ?? null,
+    lng: formData.lng ?? null,
   });
 
   const [errors, setErrors] = useState({});

@@ -172,8 +172,8 @@ export const initialPropertyFormData = {
   locality: '',
   quarter: '',
   address: '',
-  lat: 5.3599,
-  lng: -4.0083,
+  lat: null,
+  lng: null,
 
   // Tarification
   price: '',
