@@ -70,7 +70,7 @@ export default function PropertyDetailPage() {
   const [isBoostModalOpen, setIsBoostModalOpen] = useState(false);
 
   // Auth & Permissions
-  const { user } = useSelector((state) => state.auth);
+  const { user, isAuthenticated } = useSelector((state) => state.auth);
   const isOwner = Boolean(
     user &&
     (user.id === property?.host_id ||
@@ -81,9 +81,27 @@ export default function PropertyDetailPage() {
       user.role === 'host')
   );
 
-  // Favoris Redux
+  // Favoris Redux avec matching multi-identifiants
   const favorites = useSelector((state) => state.favorites?.favorites || []);
-  const isFavorite = favorites.some((item) => String(item.id) === String(id));
+  const isFavorite = favorites.some((item) => {
+    const itemId = String(item?.id || item?.property_id || item?.rental_property_id || item?.favorite_id || '');
+    return Boolean(id && itemId === String(id));
+  });
+
+  const handleToggleFavorite = () => {
+    if (!isAuthenticated && !user) {
+      navigate(`/login?redirect=${encodeURIComponent(window.location.pathname)}`, {
+        state: { from: window.location.pathname, message: 'Connectez-vous pour ajouter ce bien à vos favoris.' },
+      });
+      return;
+    }
+    const isDedicatedRental = Boolean(
+      property?.is_rental === true ||
+      property?.rental_property_id ||
+      property?.financials?.total_upfront !== undefined
+    );
+    dispatch(toggleFavorite({ ...property, id, is_rental: isDedicatedRental }));
+  };
 
   const fetchProperty = async () => {
     try {
@@ -214,11 +232,17 @@ export default function PropertyDetailPage() {
             </>
           )}
           <button
-            onClick={() => dispatch(toggleFavorite({ ...property, is_rental: isRental }))}
-            className="w-9 h-9 rounded-xl bg-slate-100 hover:bg-rose-50 flex items-center justify-center transition active:scale-95"
-            aria-label="Favoris"
+            type="button"
+            onClick={handleToggleFavorite}
+            aria-label={isFavorite ? 'Retirer des favoris' : 'Ajouter aux favoris'}
+            title={isFavorite ? 'Retirer des favoris' : 'Ajouter aux favoris'}
+            className={`w-9 h-9 rounded-xl flex items-center justify-center transition active:scale-95 shadow-sm ${
+              isFavorite
+                ? 'bg-rose-50 text-rose-500 border border-rose-200 hover:bg-rose-100'
+                : 'bg-slate-100 hover:bg-rose-50 text-slate-600 hover:text-rose-500'
+            }`}
           >
-            <Heart className={`w-4 h-4 transition ${isFavorite ? 'fill-rose-500 text-rose-500' : 'text-slate-600'}`} />
+            <Heart className={`w-4 h-4 transition-transform duration-200 ${isFavorite ? 'fill-rose-500 text-rose-500 scale-110' : 'hover:scale-110'}`} />
           </button>
         </div>
       </nav>

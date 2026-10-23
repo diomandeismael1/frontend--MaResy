@@ -8,6 +8,7 @@ import EditRentalModal from '../components/rental_property/EditRentalModal';
 import VersionHistoryModal from '../components/common/VersionHistoryModal';
 import ImageManagerModal from '../components/common/ImageManagerModal';
 import BoostModal from '../components/property/BoostModal';
+import { Heart } from 'lucide-react';
 
 // Mappage des icônes pour les aménagement/équipements de location
 const RENTAL_AMENITY_ICONS = {
@@ -46,7 +47,7 @@ export default function RentalDetailPage() {
   const [isBoostModalOpen, setIsBoostModalOpen] = useState(false);
 
   // Auth & Permissions
-  const { user } = useSelector((state) => state.auth);
+  const { user, isAuthenticated } = useSelector((state) => state.auth);
   const isOwner = Boolean(
     user &&
     (user.id === rental?.host_id ||
@@ -56,15 +57,36 @@ export default function RentalDetailPage() {
       user.role === 'host')
   );
 
-  // Redux Favorites
+  // Redux Favorites avec matching multi-identifiants
   const favorites = useSelector((state) => state.favorites?.favorites || []);
-  const isFavorite = favorites.some((item) => String(item.id) === String(id));
+  const isFavorite = favorites.some((item) => {
+    const itemId = String(item?.id || item?.property_id || item?.rental_property_id || item?.favorite_id || '');
+    return Boolean(id && itemId === String(id));
+  });
+
+  const handleToggleFavorite = () => {
+    if (!isAuthenticated && !user) {
+      navigate(`/login?redirect=${encodeURIComponent(window.location.pathname)}`, {
+        state: { from: window.location.pathname, message: 'Connectez-vous pour ajouter ce logement à vos favoris.' },
+      });
+      return;
+    }
+    dispatch(toggleFavorite({ ...rental, id, is_rental: true }));
+  };
 
   const fetchRental = async () => {
     try {
       setLoading(true);
-      const res = await api.get(`/rentals/${id}`);
-      setRental(res.data);
+      let data;
+      try {
+        const res = await api.get(`/rentals/${id}`);
+        data = res.data;
+      } catch (firstErr) {
+        // Fallback transparent vers /properties/:id si le bien est une résidence ou vente
+        const res = await api.get(`/properties/${id}`);
+        data = res.data;
+      }
+      setRental(data);
     } catch (err) {
       console.error("Erreur de chargement de la location :", err);
     } finally {
@@ -183,10 +205,17 @@ export default function RentalDetailPage() {
             </>
           )}
           <button
-            onClick={() => dispatch(toggleFavorite({ ...rental, is_rental: true }))}
-            className="w-10 h-10 rounded-full bg-slate-100 hover:bg-blue-50 flex items-center justify-center text-xl transition active:scale-90"
+            type="button"
+            onClick={handleToggleFavorite}
+            aria-label={isFavorite ? 'Retirer des favoris' : 'Ajouter aux favoris'}
+            title={isFavorite ? 'Retirer des favoris' : 'Ajouter aux favoris'}
+            className={`w-10 h-10 rounded-full flex items-center justify-center transition active:scale-90 shadow-sm ${
+              isFavorite
+                ? 'bg-rose-50 text-rose-500 border border-rose-200 hover:bg-rose-100'
+                : 'bg-slate-100 hover:bg-rose-50 text-slate-600 hover:text-rose-500'
+            }`}
           >
-            {isFavorite ? '❤️' : '🤍'}
+            <Heart className={`w-5 h-5 transition-transform duration-200 ${isFavorite ? 'fill-rose-500 text-rose-500 scale-110' : 'hover:scale-110'}`} />
           </button>
         </div>
       </nav>

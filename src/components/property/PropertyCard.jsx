@@ -22,23 +22,34 @@ import {
   ImageOff,
 } from 'lucide-react';
 
-export default function PropertyCard({ property, onBook }) {
+export default function PropertyCard({ property, onBook, isRental }) {
   const dispatch = useDispatch();
   const navigate = useNavigate();
   const [imageError, setImageError] = useState(false);
+
+  // Authentification pour protection des favoris
+  const { isAuthenticated, user } = useSelector((state) => state.auth);
 
   // Configuration métier consolidée via les helpers
   const badgeConfig = getListingBadge(property);
   const specs = getPropertySpecs(property);
   const priceData = formatPropertyPrice(property);
   const listingType = normalizeListingType(property);
-  const isRentalMode = listingType === 'rental' || listingType === 'rent_land';
-
-  // Gestion des favoris
-  const favorites = useSelector((state) => state.favorites?.favorites || []);
-  const isFavorite = favorites.some(
-    (item) => String(item.id) === String(property?.id)
+  const isDedicatedRental = Boolean(
+    isRental ||
+    property?.is_rental === true ||
+    property?.rental_property_id ||
+    property?.financials?.total_upfront !== undefined
   );
+  const isRentalMode = isDedicatedRental || listingType === 'rental' || listingType === 'rent_land';
+
+  // Gestion des favoris avec matching multi-identifiants
+  const favorites = useSelector((state) => state.favorites?.favorites || []);
+  const propId = String(property?.id || property?.property_id || property?.rental_property_id || '');
+  const isFavorite = favorites.some((item) => {
+    const itemId = String(item?.id || item?.property_id || item?.rental_property_id || item?.favorite_id || '');
+    return Boolean(propId && itemId === propId);
+  });
 
   // Image de couverture principale avec fallback garanti
   const coverImage = getPropertyCoverImage(property);
@@ -46,7 +57,22 @@ export default function PropertyCard({ property, onBook }) {
   const displayImage = imageError ? fallbackImage : coverImage;
 
   const handleCardClick = () => {
-    navigate(`/properties/${property?.id}`);
+    if (isDedicatedRental) {
+      navigate(`/rentals/${property?.id}`);
+    } else {
+      navigate(`/properties/${property?.id}`);
+    }
+  };
+
+  const handleToggleFavorite = (e) => {
+    e.stopPropagation();
+    if (!isAuthenticated && !user) {
+      navigate(`/login?redirect=${encodeURIComponent(window.location.pathname)}`, {
+        state: { from: window.location.pathname, message: 'Connectez-vous pour ajouter ce bien à vos favoris.' },
+      });
+      return;
+    }
+    dispatch(toggleFavorite({ ...property, id: propId, is_rental: isDedicatedRental }));
   };
 
   const shortLocation =
@@ -147,22 +173,21 @@ export default function PropertyCard({ property, onBook }) {
           <button
             type="button"
             aria-label={isFavorite ? 'Retirer des favoris' : 'Ajouter aux favoris'}
-            onClick={(e) => {
-              e.stopPropagation();
-              dispatch(toggleFavorite({ ...property, is_rental: isRentalMode }));
-            }}
-            className="
+            onClick={handleToggleFavorite}
+            className={`
               absolute top-3.5 right-3.5 w-9 h-9 rounded-full
-              bg-white/80 hover:bg-white backdrop-blur-md
-              flex items-center justify-center
-              shadow-sm transition active:scale-90 z-10
-            "
+              backdrop-blur-md flex items-center justify-center
+              shadow-sm transition-all duration-200 active:scale-90 z-10
+              ${isFavorite
+                ? 'bg-rose-50/95 border border-rose-200 text-rose-500 shadow-rose-500/10'
+                : 'bg-white/80 hover:bg-white text-slate-600 hover:text-rose-500'}
+            `}
           >
             <Heart
-              className={`w-4 h-4 transition-colors ${
+              className={`w-4 h-4 transition-transform duration-200 ${
                 isFavorite
-                  ? 'fill-[#E5C78B] text-[#123C32]'
-                  : 'text-slate-600 hover:text-slate-900'
+                  ? 'fill-rose-500 text-rose-500 scale-110'
+                  : 'hover:scale-110'
               }`}
             />
           </button>

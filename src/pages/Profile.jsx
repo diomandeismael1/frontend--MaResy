@@ -130,6 +130,7 @@ export default function Profile() {
   const [visitsCount, setVisitsCount] = useState(0);
   const [quotaInfo, setQuotaInfo] = useState(null);
   const [boostCredits, setBoostCredits] = useState(user?.boost_credits ?? 0);
+  const [favoriteFilter, setFavoriteFilter] = useState('all'); // 'all' | 'properties' | 'rentals'
 
   // Modales
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
@@ -826,9 +827,10 @@ export default function Profile() {
         {/* 5. SECTION FAVORIS                                        */}
         {/* ========================================================= */}
         <section className="bg-white rounded-3xl p-6 sm:p-8 shadow-xl border border-slate-100 space-y-6">
-          <div className="flex items-center justify-between pb-4 border-b border-slate-100">
+          {/* Entête avec filtres de catégorie */}
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-6 border-b border-slate-100 gap-4 mb-6">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-2xl bg-rose-50 text-rose-500 flex items-center justify-center font-bold">
+              <div className="w-10 h-10 rounded-2xl bg-rose-50 text-rose-500 flex items-center justify-center font-bold shadow-sm border border-rose-100">
                 <Heart className="w-5 h-5 fill-rose-500" />
               </div>
               <div>
@@ -836,46 +838,114 @@ export default function Profile() {
                   Logements favoris
                 </h2>
                 <p className="text-xs text-slate-500 font-medium">
-                  {favorites.length} bien{favorites.length > 1 ? 's' : ''} sauvegardé
-                  {favorites.length > 1 ? 's' : ''}
+                  {favorites.length} bien{favorites.length > 1 ? 's' : ''} sauvegardé{favorites.length > 1 ? 's' : ''}
                 </p>
               </div>
             </div>
+
+            {/* Filtres de catégorie si plusieurs favoris */}
+            {favorites.length > 1 && (
+              <div className="flex items-center gap-1.5 bg-slate-100/80 p-1 rounded-2xl self-start sm:self-auto">
+                <button
+                  type="button"
+                  onClick={() => setFavoriteFilter('all')}
+                  className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${
+                    favoriteFilter === 'all'
+                      ? 'bg-white text-slate-900 shadow-sm'
+                      : 'text-slate-500 hover:text-slate-800'
+                  }`}
+                >
+                  Tous ({favorites.length})
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setFavoriteFilter('properties')}
+                  className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${
+                    favoriteFilter === 'properties'
+                      ? 'bg-white text-slate-900 shadow-sm'
+                      : 'text-slate-500 hover:text-slate-800'
+                  }`}
+                >
+                  Résidences & Ventes
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setFavoriteFilter('rentals')}
+                  className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${
+                    favoriteFilter === 'rentals'
+                      ? 'bg-white text-slate-900 shadow-sm'
+                      : 'text-slate-500 hover:text-slate-800'
+                  }`}
+                >
+                  Locations
+                </button>
+              </div>
+            )}
           </div>
 
           {favorites.length === 0 ? (
-            <div className="text-center py-12 px-4 rounded-2xl bg-slate-50/50 border border-dashed border-slate-200">
-              <div className="text-4xl mb-3">❤️</div>
-              <h3 className="text-sm font-bold text-slate-700">Aucun favori enregistré</h3>
-              <p className="text-xs text-slate-400 mt-1 max-w-sm mx-auto">
-                Ajoutez des logements en favoris pour les retrouver rapidement ici et comparer leurs disponibilités.
+            <div className="text-center py-12 px-4 rounded-2xl bg-[#FDFBF7] border border-dashed border-[#E5C78B]/40">
+              <div className="w-14 h-14 mx-auto mb-3 rounded-full bg-rose-50 flex items-center justify-center text-rose-500">
+                <Heart className="w-7 h-7 fill-rose-500" />
+              </div>
+              <h3 className="text-base font-bold text-slate-800">Aucun favori enregistré</h3>
+              <p className="text-xs text-slate-500 mt-1 max-w-sm mx-auto">
+                Ajoutez des logements en favoris depuis les annonces pour les retrouver rapidement ici et comparer leurs disponibilités.
               </p>
               <Link
                 to="/"
-                className="mt-4 inline-flex items-center gap-2 px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs font-bold transition shadow-sm"
+                className="mt-5 inline-flex items-center gap-2 px-5 py-2.5 bg-[#123C32] hover:bg-[#0e2f27] text-[#E5C78B] rounded-xl text-xs font-extrabold transition shadow-md"
               >
-                <span>Explorer les logements</span>
+                <span>Explorer les annonces IMOYA</span>
                 <span>→</span>
               </Link>
             </div>
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {favorites.map((property) => {
+            (() => {
+              const filteredFavorites = favorites.filter((property) => {
                 const isRental = Boolean(
-                  property.is_rental ||
-                    property.rental_property_id ||
-                    property.property_type !== undefined ||
-                    property.bedrooms !== undefined ||
-                    property.monthly_rent !== undefined ||
-                    property.financials !== undefined
+                  property.is_rental === true ||
+                  property.rental_property_id ||
+                  property.financials?.total_upfront !== undefined
                 );
-                return isRental ? (
-                  <RentalPropertyCard key={property.id} property={property} />
-                ) : (
-                  <PropertyCard key={property.id} property={property} isRental={false} />
+                if (favoriteFilter === 'rentals') return isRental;
+                if (favoriteFilter === 'properties') return !isRental;
+                return true;
+              });
+
+              if (filteredFavorites.length === 0) {
+                return (
+                  <div className="text-center py-10 px-4 rounded-2xl bg-slate-50 border border-slate-100">
+                    <p className="text-xs font-medium text-slate-500">
+                      Aucun bien dans cette catégorie pour le moment.
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => setFavoriteFilter('all')}
+                      className="mt-3 text-xs font-bold text-[#123C32] underline"
+                    >
+                      Afficher tous les favoris
+                    </button>
+                  </div>
                 );
-              })}
-            </div>
+              }
+
+              return (
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                  {filteredFavorites.map((property) => {
+                    const isRental = Boolean(
+                      property.is_rental === true ||
+                      property.rental_property_id ||
+                      property.financials?.total_upfront !== undefined
+                    );
+                    const itemKey = property.favorite_id || property.id || property.property_id || property.rental_property_id;
+                    return (
+                      <PropertyCard key={itemKey} property={property} isRental={isRental} />
+                    );
+                  })}
+                </div>
+              );
+            })()
           )}
         </section>
       </div>

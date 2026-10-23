@@ -16,7 +16,11 @@ export default function Login() {
   } = useSelector((state) => state.auth);
 
   const searchParams = new URLSearchParams(location.search);
-  const redirectTarget = searchParams.get('redirect') || location.state?.from?.pathname || '/';
+  const redirectTarget =
+    searchParams.get('redirect') ||
+    location.state?.from?.pathname ||
+    (typeof location.state?.from === 'string' ? location.state.from : null) ||
+    '/';
 
   const [formData, setFormData] = useState({
     email: '',
@@ -79,8 +83,16 @@ export default function Login() {
             Connectez-vous à votre espace personnel IMOYA
           </p>
         </div>
-        {/* ERROR */}
 
+        {/* CONTEXTUAL MESSAGE FROM REDIRECT */}
+        {location.state?.message && !error && (
+          <div className="bg-[#E5C78B]/20 border border-[#C9A867]/50 text-[#123C32] px-4 py-3 rounded-2xl mb-4 text-xs font-semibold flex items-center gap-2 shadow-sm">
+            <span>❤️</span>
+            <span>{location.state.message}</span>
+          </div>
+        )}
+
+        {/* ERROR */}
         {error && (
           <div className="bg-red-100 border border-red-300 text-red-600 px-4 py-3 rounded-xl mb-4 text-sm">
             {error}
