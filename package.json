@@ -9,7 +9,10 @@
     "lint": "eslint .",
     "preview": "vite preview",
     "cap:sync": "vite build && npx cap sync",
-    "cap:open": "npx cap open android"
+    "cap:open": "npx cap open android",
+    "cap:live:on": "node scripts/live-reload.js on",
+    "cap:live:off": "node scripts/live-reload.js off",
+    "cap:live:status": "node scripts/live-reload.js status"
   },
   "dependencies": {
     "@capacitor/android": "^8.5.3",

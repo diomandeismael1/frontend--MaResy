@@ -25,6 +25,7 @@ import {
 } from 'lucide-react';
 
 import { logoutUser, fetchMe } from '../features/auth/authSlice';
+import { FetchFavorites } from '../features/favorites/favoriteSlice';
 import { fetchMyProperties } from '../features/properties/myPropertiesSlice';
 import { fetchMyRentalProperties } from '../features/properties/myRentalPropertiesSlice';
 import PropertyCard from '../components/property/PropertyCard';
@@ -202,6 +203,20 @@ export default function Profile() {
       dispatch(fetchMyProperties());
       dispatch(fetchMyRentalProperties());
     }
+  }, [dispatch, user]);
+
+  // Actualisation globale via le geste Pull-To-Refresh
+  useEffect(() => {
+    const handleGlobalRefresh = () => {
+      if (user) {
+        dispatch(fetchMe());
+        dispatch(fetchMyProperties());
+        dispatch(fetchMyRentalProperties());
+        dispatch(FetchFavorites());
+      }
+    };
+    window.addEventListener('app:refresh', handleGlobalRefresh);
+    return () => window.removeEventListener('app:refresh', handleGlobalRefresh);
   }, [dispatch, user]);
 
   // Synchronisation du solde de boost quand user change

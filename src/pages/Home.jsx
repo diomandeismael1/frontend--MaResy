@@ -90,10 +90,17 @@ export default function Home() {
   // État Redux unifié
   const { items = [], loading, error } = useSelector((state) => state.properties);
 
-  // Synchronisation backend lors du changement d'onglet
+  // Synchronisation backend lors du changement d'onglet ou lors du rafraîchissement (pull-to-refresh)
   useEffect(() => {
-    const apiType = TAB_LISTING_TYPES[propertyType] || normalizeListingType(propertyType);
-    dispatch(fetchProperties({ listing_type: apiType }));
+    const loadProperties = () => {
+      const apiType = TAB_LISTING_TYPES[propertyType] || normalizeListingType(propertyType);
+      dispatch(fetchProperties({ listing_type: apiType }));
+    };
+
+    loadProperties();
+
+    window.addEventListener('app:refresh', loadProperties);
+    return () => window.removeEventListener('app:refresh', loadProperties);
   }, [dispatch, propertyType]);
 
   // Réinitialisation de la pagination lors des filtres

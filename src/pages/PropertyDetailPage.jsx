@@ -124,6 +124,8 @@ export default function PropertyDetailPage() {
 
   useEffect(() => {
     fetchProperty();
+    window.addEventListener('app:refresh', fetchProperty);
+    return () => window.removeEventListener('app:refresh', fetchProperty);
   }, [id]);
 
   if (loading) {

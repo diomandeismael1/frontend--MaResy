@@ -96,6 +96,8 @@ export default function RentalDetailPage() {
 
   useEffect(() => {
     fetchRental();
+    window.addEventListener('app:refresh', fetchRental);
+    return () => window.removeEventListener('app:refresh', fetchRental);
   }, [id]);
 
   if (loading) {

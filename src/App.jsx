@@ -19,6 +19,7 @@ import AddMonthlyProperty from './components/rental_property/AddMonthlyProperty'
 import { fetchMe, logout } from './features/auth/authSlice'
 import { FetchFavorites } from './features/favorites/favoriteSlice'
 import { Route, BrowserRouter, Routes } from 'react-router-dom'
+import PullToRefresh from './components/common/PullToRefresh'
 import PropertyDetailPage from './pages/PropertyDetailPage'
 import RentalDetailPage from './pages/RentalDetailPage'
 import HostVisitsView from './components/rental_property/HostVisitsView'
@@ -63,7 +64,8 @@ function App() {
   return (
     <>
       <BrowserRouter>
-        <NavBar />
+        <PullToRefresh>
+          <NavBar />
         <Routes>
 
           {/* Routes publiques */}
@@ -184,6 +186,7 @@ function App() {
 
         </Routes>
         <Footer />
+        </PullToRefresh>
       </BrowserRouter>
     </>
   )
