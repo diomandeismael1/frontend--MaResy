@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
 import { registerUser, clearAuthError } from '../features/auth/authSlice';
-import logo from '../assets/logo.png';
+import BrandLogo from '../components/common/BrandLogo';
 import { UserCheck, Building2, ShieldCheck, FileText, User } from 'lucide-react';
 
 const ENTITY_TYPES = [
@@ -158,8 +158,8 @@ export default function RegisterOwner() {
       <div className="relative z-10 w-full max-w-3xl mx-auto">
         {/* EN-TÊTE */}
         <div className="text-center mb-8">
-          <Link to="/" className="inline-flex items-center gap-2 mb-4 hover:opacity-90 transition">
-            <img src={logo} alt="MaResy" className="h-10 w-auto object-contain" />
+          <Link to="/" className="inline-block mb-4 hover:opacity-95 transition">
+            <BrandLogo variant="dark" size="lg" showSlogan={true} />
           </Link>
           <span className="block text-xs font-bold uppercase tracking-wider text-rose-600 bg-rose-100/80 px-3 py-1 rounded-full w-max mx-auto mb-2">
             Espace Hôte & Propriétaire

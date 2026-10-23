@@ -24,7 +24,7 @@ import {
   Flame,
   Award
 } from 'lucide-react';
-import logo from '../assets/logo.png';
+import BrandLogo from '../components/common/BrandLogo';
 
 export default function AboutFounderPage() {
   const currentYear = new Date().getFullYear();
@@ -108,7 +108,7 @@ export default function AboutFounderPage() {
     },
     {
       step: '03',
-      title: 'Le Déploiement d’Immobilia (MaResy) : La plateforme tout-en-un',
+      title: 'Le Déploiement d’IMOYA : La plateforme tout-en-un',
       subtitle: 'Résidences meublées, locations mensuelles et transactions',
       description:
         'Lancement d’une plateforme ultra-performante réconciliant particuliers, gestionnaires de résidences et agences immobilières agréées au sein d’un écosystème sécurisé de bout en bout.',
@@ -187,9 +187,9 @@ export default function AboutFounderPage() {
 
               {/* Phrase de mission centrale */}
               <div className="p-4 sm:p-5 rounded-2xl bg-white/90 border border-slate-200/80 shadow-md backdrop-blur-xs relative overflow-hidden">
-                <div className="absolute left-0 top-0 bottom-0 w-1.5 bg-gradient-to-b from-rose-500 to-indigo-600" />
+                <div className="absolute left-0 top-0 bottom-0 w-1.5 bg-gradient-to-b from-[#123C32] to-[#28665A]" />
                 <p className="text-xs sm:text-sm text-slate-700 italic pl-2 leading-relaxed">
-                  « La mission d’Immobilia (MaResy) est claire : bâtir une plateforme technologique souveraine, 
+                  « La mission d’IMOYA est claire : bâtir une plateforme technologique souveraine, 
                   capable d’assainir les transactions, de neutraliser l’opacité et d’inspirer une confiance inébranlable 
                   aux locataires, propriétaires et investisseurs de Côte d’Ivoire et de la diaspora. »
                 </p>
@@ -234,7 +234,7 @@ export default function AboutFounderPage() {
                     </div>
                     <div>
                       <h2 className="text-xl font-black text-slate-900">Fondateur & Architecte</h2>
-                      <p className="text-xs font-semibold text-rose-600">Immobilia / MaResy Platform</p>
+                      <p className="text-xs font-semibold text-[#123C32]">IMOYA Platform</p>
                       <div className="flex items-center gap-1.5 text-xs text-slate-500 mt-1">
                         <MapPin className="w-3.5 h-3.5 text-slate-400" />
                         <span>Abidjan, Côte d'Ivoire</span>
@@ -320,7 +320,7 @@ export default function AboutFounderPage() {
               3 Piliers d’Expertise pour Réinventer l’Immobilier
             </h2>
             <p className="text-sm sm:text-base text-slate-600 leading-relaxed">
-              La conception d'Immobilia repose sur une synergie unique : la rigueur de l'ingénierie informatique, 
+              La conception d'IMOYA repose sur une synergie unique : la rigueur de l'ingénierie informatique, 
               l'efficacité de la réingénierie opérationnelle et la maîtrise chirurgicale du cadre domanial ivoirien.
             </p>
           </div>
@@ -444,9 +444,9 @@ export default function AboutFounderPage() {
             </div>
 
             {/* Colonne 3 : Notre Approche Hybride */}
-            <div className="p-6 sm:p-7 rounded-3xl bg-gradient-to-b from-rose-500/20 to-indigo-600/20 border-2 border-rose-500/40 backdrop-blur-md relative overflow-hidden shadow-2xl flex flex-col justify-between">
-              <div className="absolute top-3 right-3 text-[10px] font-extrabold uppercase bg-rose-500 text-white px-2.5 py-0.5 rounded-full">
-                Le Standard Immobilia
+            <div className="p-6 sm:p-7 rounded-3xl bg-gradient-to-b from-[#123C32]/10 to-[#28665A]/20 border-2 border-[#123C32]/40 backdrop-blur-md relative overflow-hidden shadow-2xl flex flex-col justify-between">
+              <div className="absolute top-3 right-3 text-[10px] font-extrabold uppercase bg-[#123C32] text-white px-2.5 py-0.5 rounded-full">
+                Le Standard IMOYA
               </div>
               <div>
                 <div className="text-xs font-extrabold uppercase tracking-wider text-rose-400 mb-2">Notre Modèle</div>
@@ -529,7 +529,7 @@ export default function AboutFounderPage() {
               Nos Engagements Cardinaux
             </h2>
             <p className="text-xs sm:text-sm text-slate-500 mt-1">
-              Les principes non négociables qui guident chaque ligne de code et chaque décision sur Immobilia.
+              Les principes non négociables qui guident chaque ligne de code et chaque décision sur IMOYA.
             </p>
           </div>
 
@@ -585,8 +585,8 @@ export default function AboutFounderPage() {
                   <span className="hidden sm:inline text-slate-600">•</span>
                   <div className="flex items-center gap-1.5">
                     <Mail className="w-4 h-4 text-emerald-400" />
-                    <a href="mailto:contact@immobilia.ci" className="hover:text-white underline">
-                      contact@immobilia.ci
+                    <a href="mailto:contact@imoya.ci" className="hover:text-white underline">
+                      contact@imoya.ci
                     </a>
                   </div>
                 </div>
@@ -594,10 +594,10 @@ export default function AboutFounderPage() {
 
               <div className="lg:col-span-4 flex flex-col gap-3 justify-center">
                 <a
-                  href="mailto:contact@immobilia.ci?subject=Demande%20d%27échange%20professionnel%20-%20Immobilia"
+                  href="mailto:contact@imoya.ci?subject=Demande%20d%27échange%20professionnel%20-%20IMOYA"
                   className="w-full inline-flex items-center justify-center gap-2 px-5 py-3.5 rounded-xl font-bold text-xs sm:text-sm text-slate-900 bg-white hover:bg-slate-100 shadow-md transition-all hover:scale-[1.02] active:scale-95 cursor-pointer"
                 >
-                  <Mail className="w-4 h-4 text-rose-600" />
+                  <Mail className="w-4 h-4 text-[#123C32]" />
                   <span>Planifier un échange</span>
                 </a>
 

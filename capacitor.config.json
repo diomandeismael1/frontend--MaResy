@@ -1,0 +1,9 @@
+{
+  "appId": "com.imoya.app",
+  "appName": "IMOYA",
+  "webDir": "dist",
+  "server": {
+    "androidScheme": "https",
+    "cleartext": true
+  }
+}

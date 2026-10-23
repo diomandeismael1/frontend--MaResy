@@ -77,7 +77,7 @@ const getRoleLabel = (role) => {
     case 'admin':
       return 'Administrateur';
     default:
-      return 'Membre Immobilia';
+      return 'Membre IMOYA';
   }
 };
 

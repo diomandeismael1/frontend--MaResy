@@ -870,7 +870,7 @@ export default function Dashboard() {
         </div>
         {/* ========== FOOTER BOTTOM ========== */}
         <div className="mt-8 flex flex-col items-center justify-between gap-3 text-xs text-slate-400 sm:flex-row border-t border-slate-200/60 pt-6">
-          <p>MaResy · Espace Gestionnaire & Propriétaire</p>
+          <p>IMOYA · Espace Gestionnaire & Propriétaire</p>
           <button
             type="button"
             onClick={fetchDashboardData}

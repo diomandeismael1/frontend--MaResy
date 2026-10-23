@@ -419,7 +419,7 @@ export default function AdminPlansPage({ embedded = false }) {
             </h1>
             <p className="text-xs sm:text-sm text-slate-400 leading-relaxed">
               Configurez les prix de base en FCFA, appliquez des remises promotionnelles calculées en temps réel,
-              définissez les quotas d'annonces actives et gérez l'activation des forfaits sur Immobilia.
+              définissez les quotas d'annonces actives et gérez l'activation des forfaits sur IMOYA.
             </p>
           </div>
 

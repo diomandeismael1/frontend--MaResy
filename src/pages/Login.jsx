@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { loginUser, clearAuthError } from '../features/auth/authSlice';
+import BrandLogo from '../components/common/BrandLogo';
 
 export default function Login() {
 
@@ -64,15 +65,18 @@ export default function Login() {
     } finally { setResending(false); }
   }
   return (
-    <div className="min-h-screen flex items-center justify-center bg-slate-100 px-4">
-      <div className="bg-white shadow-xl rounded-3xl w-full max-w-md p-8">
-        {/* TITLE */}
-        <div className="mb-8 text-center">
-          <h1 className="text-3xl font-bold text-slate-800">
-            Welcome Back
+    <div className="min-h-screen flex items-center justify-center bg-[#F8F6F0] px-4 py-12">
+      <div className="bg-surface shadow-xl rounded-3xl w-full max-w-md p-8 border border-border-soft">
+        {/* LOGO & TITLE */}
+        <div className="mb-8 text-center flex flex-col items-center">
+          <Link to="/" className="inline-block mb-4 hover:opacity-95 transition">
+            <BrandLogo variant="dark" size="lg" showSlogan={true} />
+          </Link>
+          <h1 className="text-2xl font-black text-text-main mt-2">
+            Ravi de vous revoir
           </h1>
-          <p className="text-slate-500 mt-2">
-            Connectez-vous à votre compte
+          <p className="text-slate-500 text-sm mt-1">
+            Connectez-vous à votre espace personnel IMOYA
           </p>
         </div>
         {/* ERROR */}
@@ -138,7 +142,7 @@ export default function Login() {
           <button
             type="submit"
             disabled={loading}
-            className="w-full bg-rose-500 hover:bg-rose-600 text-white py-3 rounded-xl font-semibold transition duration-200 disabled:opacity-50"
+            className="w-full bg-primary hover:bg-secondary text-white py-3.5 rounded-2xl font-bold transition duration-200 shadow-md shadow-primary/20 disabled:opacity-50 cursor-pointer"
           >
             {loading ? 'Connexion...' : 'Se connecter'}
           </button>
@@ -148,9 +152,9 @@ export default function Login() {
           Vous n'avez pas de compte ?
           <Link
             to="/register"
-            className="text-rose-500 font-medium ml-1 hover:underline"
+            className="text-primary font-bold ml-1.5 hover:underline"
           >
-            Inscription
+            Créer un compte
           </Link>
         </p>
       </div>

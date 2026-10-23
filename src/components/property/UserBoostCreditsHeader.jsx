@@ -59,7 +59,7 @@ export default function UserBoostCreditsHeader({ credits: propCredits, onRefresh
   }, [propCredits]);
 
   const currentCredits = typeof propCredits === "number" ? propCredits : (internalCredits ?? 0);
-  const planName = quotaInfo?.plan?.name || "Abonnement Immobilia";
+  const planName = quotaInfo?.plan?.name || "Abonnement IMOYA";
 
   const handleManualRefresh = () => {
     if (onRefresh) {

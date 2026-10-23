@@ -53,7 +53,7 @@ const userLocationIcon = L.divIcon({
   iconAnchor: [11, 11],
 });
 
-// ── Icône du bien sélectionné (Épingle Rose / Rouge MaResy) ────
+// ── Icône du bien sélectionné (Épingle Verte & Or IMOYA) ────
 const propertyPinIcon = L.divIcon({
   className: "custom-property-pin-selected",
   html: `
@@ -61,12 +61,12 @@ const propertyPinIcon = L.divIcon({
       position: relative;
       width: 38px;
       height: 38px;
-      background: linear-gradient(135deg, #f43f5e 0%, #e11d48 100%);
+      background: linear-gradient(135deg, #123C32 0%, #28665A 100%);
       color: white;
       border-radius: 50% 50% 50% 0;
       transform: rotate(-45deg);
-      border: 3px solid white;
-      box-shadow: 0 4px 14px rgba(225, 29, 72, 0.45);
+      border: 3px solid #E5C78B;
+      box-shadow: 0 4px 14px rgba(18, 60, 50, 0.45);
       display: flex;
       align-items: center;
       justify-content: center;
@@ -338,7 +338,7 @@ export default function LocationPicker({ onChange, initialPosition = null }) {
             </Marker>
           )}
 
-          {/* Marqueur du logement (Épingle Rose MaResy déplaçable) */}
+          {/* Marqueur du logement (Épingle IMOYA déplaçable) */}
           {position && (
             <Marker
               position={position}

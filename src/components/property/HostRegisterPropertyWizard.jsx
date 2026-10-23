@@ -18,6 +18,7 @@ import WizardStepCharacteristics from './wizardSteps/WizardStepCharacteristics';
 import WizardStepFinancials from './wizardSteps/WizardStepFinancials';
 import WizardStepPhotosReview from './wizardSteps/WizardStepPhotosReview';
 import WizardDone from './wizardSteps/WizardDone';
+import BrandLogo from '../common/BrandLogo';
 
 import { goToStep } from '../../features/properties/myPropertiesSlice';
 
@@ -73,12 +74,9 @@ export default function HostRegisterPropertyWizard() {
           <div className="text-center space-y-3">
             <Link
               to="/"
-              className="inline-flex items-center gap-2 text-rose-500 font-bold text-xl sm:text-2xl"
+              className="inline-block"
             >
-              <span className="w-9 h-9 rounded-2xl bg-rose-500 text-white flex items-center justify-center shadow-md shadow-rose-200 text-base">
-                ⌂
-              </span>
-              Immobilia
+              <BrandLogo variant="dark" size="lg" showSlogan={true} />
             </Link>
 
             <h1 className="text-3xl sm:text-4xl font-extrabold text-slate-800 tracking-tight">
@@ -180,7 +178,7 @@ export default function HostRegisterPropertyWizard() {
           <div className="text-center pt-6 text-xs text-slate-400 flex items-center justify-center gap-2">
             <ShieldCheck className="w-4 h-4 text-emerald-500" />
             <span>
-              Plateforme sécurisée Immobilia — Vérification des annonces & conformité légale
+              Plateforme sécurisée IMOYA — Vérification des annonces & conformité légale
             </span>
           </div>
         )}

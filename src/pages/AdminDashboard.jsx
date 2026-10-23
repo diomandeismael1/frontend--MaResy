@@ -149,7 +149,7 @@ export default function AdminDashboard() {
   };
 
   useEffect(() => {
-    document.title = "Administration • MaResy";
+    document.title = "Administration • IMOYA";
     let isMounted = true;
     api.get('/admin/stats')
       .then((res) => {
@@ -310,8 +310,8 @@ export default function AdminDashboard() {
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <span className="font-black text-lg text-white tracking-tight">MaResy Admin</span>
-                <span className="px-2 py-0.5 rounded-md bg-rose-500/20 text-rose-300 text-[10px] font-black uppercase tracking-wider border border-rose-500/30">
+                <span className="font-black text-lg text-white tracking-tight">IMOYA Admin</span>
+                <span className="px-2 py-0.5 rounded-md bg-[#E5C78B]/20 text-[#E5C78B] text-[10px] font-black uppercase tracking-wider border border-[#E5C78B]/30">
                   Superuser
                 </span>
               </div>

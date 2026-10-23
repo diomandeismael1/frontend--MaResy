@@ -1,74 +1,139 @@
 import { Link } from 'react-router-dom';
-import logo from '../../assets/logo.png';
-import {LockKeyhole,Cookie,BookText } from "lucide-react"
+import BrandLogo from '../common/BrandLogo';
+import { LockKeyhole, Cookie, BookText, UserCheck, ShieldCheck } from "lucide-react";
 
 export default function Footer() {
   const year = new Date().getFullYear();
+
   return (
-    <footer className="bg-slate-900 text-slate-400 mt-auto">
-      <div className="max-w-6xl mx-auto px-4 py-12">
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-8 mb-10">
-          <div className="col-span-2 md:col-span-1">
-            <Link to="/" className="flex items-center gap-2 text-white font-bold text-xl mb-3">
-              <img src={logo} alt="Immobilia" className="h-10 w-auto object-contain" />
+    <footer className="bg-[#0E2E26] text-slate-300 mt-auto border-t border-[#1C4D41]">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14">
+        <div className="grid grid-cols-1 md:grid-cols-4 gap-10 mb-12">
+          {/* COLONNE MARQUE & MISSION */}
+          <div className="md:col-span-1">
+            <Link to="/" className="inline-block mb-4">
+              <BrandLogo variant="light" size="md" showSlogan={true} />
             </Link>
-            <p className="text-sm leading-relaxed text-slate-500">
-              La plateforme de location de logements entre particuliers en Afrique et dans le monde.
+            <p className="text-sm leading-relaxed text-slate-300/80 mb-4">
+              La référence immobilière en Côte d’Ivoire : résidences meublées d’exception, locations longue durée et ventes de biens & terrains avec sécurisation foncière (ACD).
             </p>
+            <div className="flex items-center gap-2 text-xs text-[#E5C78B] font-medium">
+              <ShieldCheck className="w-4 h-4" />
+              <span>Plateforme sécurisée certifiée</span>
+            </div>
           </div>
+
+          {/* ASSISTANCE & SUPPORT */}
           <div>
-            <p className="text-white font-semibold text-sm mb-4">Assistance</p>
-            <ul className="space-y-2.5 text-sm">
-              <li><a href="mailto:support@immobilia.com" className="hover:text-white transition-colors">Centre d'aide</a></li>
-              <li><Link to="/" className="hover:text-white transition-colors">Signaler un problème</Link></li>
-              <li><Link to="/comment-fonctionne" className="hover:text-white transition-colors">Comment ça marche</Link></li>
-              <li><Link to="/" className="hover:text-white transition-colors">Options d'annulation</Link></li>
-            </ul>
-          </div>
-          <div>
-            <p className="text-white font-semibold text-sm mb-4">Communauté</p>
-            <ul className="space-y-2.5 text-sm">
-              <li><Link to="/register" className="hover:text-white transition-colors">Devenir hôte</Link></li>
-              <li><Link to="/" className="hover:text-white transition-colors">Accueil responsable</Link></li>
-              <li><Link to="/" className="hover:text-white transition-colors">Forum des hôtes</Link></li>
-              <li><Link to="/" className="hover:text-white transition-colors">Invitez des amis</Link></li>
-            </ul>
-          </div>
-          <div>
-            <p className="text-white font-semibold text-sm mb-4">Immobilia</p>
+            <p className="text-white font-bold text-sm uppercase tracking-wider mb-4 border-l-2 border-[#E5C78B] pl-2.5">
+              Assistance
+            </p>
             <ul className="space-y-2.5 text-sm">
               <li>
-                <Link to="/a-propos" className="hover:text-white transition-colors inline-flex items-center gap-1.5">
-                  <span>À propos du Fondateur</span>
-                  <span className="text-[10px] font-bold px-1.5 py-0.2 rounded-full bg-rose-500/20 text-rose-400">Vision</span>
+                <a href="mailto:support@imoya.ci" className="hover:text-[#E5C78B] transition-colors">
+                  Centre d'aide : support@imoya.ci
+                </a>
+              </li>
+              <li>
+                <Link to="/comment-fonctionne" className="hover:text-[#E5C78B] transition-colors">
+                  Comment ça marche
                 </Link>
               </li>
-              <li><Link to="/comment-fonctionne" className="hover:text-white transition-colors">Comment ça marche</Link></li>
-              <li><Link to="/subscriptions" className="hover:text-white transition-colors">Tarifs & Abonnements</Link></li>
-              <li><Link to="/a-propos#contact" className="hover:text-white transition-colors">Partenariats & Contact</Link></li>
+              <li>
+                <Link to="/a-propos#contact" className="hover:text-[#E5C78B] transition-colors">
+                  Signaler un problème
+                </Link>
+              </li>
+              <li>
+                <Link to="/terms" className="hover:text-[#E5C78B] transition-colors">
+                  Garanties & Annulations
+                </Link>
+              </li>
+            </ul>
+          </div>
+
+          {/* OFFRES & COMMUNAUTÉ */}
+          <div>
+            <p className="text-white font-bold text-sm uppercase tracking-wider mb-4 border-l-2 border-[#E5C78B] pl-2.5">
+              Explorer
+            </p>
+            <ul className="space-y-2.5 text-sm">
+              <li>
+                <Link to="/?type=residence" className="hover:text-[#E5C78B] transition-colors">
+                  Résidences meublées (Séjours)
+                </Link>
+              </li>
+              <li>
+                <Link to="/?type=rental" className="hover:text-[#E5C78B] transition-colors">
+                  Locations d'appartements & villas
+                </Link>
+              </li>
+              <li>
+                <Link to="/?type=sale_house" className="hover:text-[#E5C78B] transition-colors">
+                  Achat de maisons & villas
+                </Link>
+              </li>
+              <li>
+                <Link to="/?type=sale_land" className="hover:text-[#E5C78B] transition-colors">
+                  Terrains sécurisés (ACD)
+                </Link>
+              </li>
+              <li>
+                <Link to="/register/owner" className="hover:text-[#E5C78B] transition-colors font-medium text-emerald-300">
+                  Devenir hôte / Partenaire
+                </Link>
+              </li>
+            </ul>
+          </div>
+
+          {/* IMOYA & EXPERTISE */}
+          <div>
+            <p className="text-white font-bold text-sm uppercase tracking-wider mb-4 border-l-2 border-[#E5C78B] pl-2.5">
+              L'Entreprise IMOYA
+            </p>
+            <ul className="space-y-2.5 text-sm">
+              <li>
+                <Link to="/a-propos" className="hover:text-[#E5C78B] transition-colors inline-flex items-center gap-2">
+                  <UserCheck className="w-4 h-4 text-[#E5C78B]" />
+                  <span>Parcours du Fondateur</span>
+                </Link>
+              </li>
+              <li>
+                <Link to="/subscriptions" className="hover:text-[#E5C78B] transition-colors">
+                  Grille des Tarifs & Forfaits
+                </Link>
+              </li>
+              <li>
+                <Link to="/a-propos#vision" className="hover:text-[#E5C78B] transition-colors">
+                  Notre Vision Ouest-Africaine
+                </Link>
+              </li>
+              <li>
+                <Link to="/a-propos#contact" className="hover:text-[#E5C78B] transition-colors">
+                  Partenariats & Investisseurs
+                </Link>
+              </li>
             </ul>
           </div>
         </div>
-        <div className="border-t border-slate-800 pt-6 flex flex-col sm:flex-row items-center justify-between gap-4">
-          <p className="text-xs text-slate-600">© 2027 Immobilia SAS. Tous droits réservés.</p>
-          <div className="flex flex-wrap items-center gap-1 text-xs">
-            <Link to="/a-propos" className="text-slate-500 hover:text-white transition-colors px-2 py-1 rounded hover:bg-slate-800 font-medium">
-              Le Fondateur
+
+        {/* LIGNE DE COPYRIGHT & MENTIONS LÉGALES */}
+        <div className="border-t border-[#1C4D41] pt-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-400">
+          <p>© {year} IMOYA. Tous droits réservés. L'immobilier à votre portée en Côte d'Ivoire.</p>
+          <div className="flex flex-wrap items-center gap-3">
+            <Link to="/a-propos" className="hover:text-white transition-colors">
+              Expertise Fondateur
             </Link>
-            <span className="text-slate-700">·</span>
-            <Link to="/privacy" className="flex items-center gap-1 text-slate-500 hover:text-white transition-colors px-2 py-1 rounded hover:bg-slate-800">
-              <LockKeyhole className="w-3.5 h-3.5" /> Politique de confidentialité
+            <span>·</span>
+            <Link to="/privacy" className="flex items-center gap-1 hover:text-white transition-colors">
+              <LockKeyhole className="w-3.5 h-3.5" /> Confidentialité
             </Link>
-            <span className="text-slate-700">·</span>
-            <Link to="/terms" className="flex items-center gap-1 text-slate-500 hover:text-white transition-colors px-2 py-1 rounded hover:bg-slate-800">
-              <BookText className="w-3.5 h-3.5" /> Conditions d'utilisation
+            <span>·</span>
+            <Link to="/terms" className="flex items-center gap-1 hover:text-white transition-colors">
+              <BookText className="w-3.5 h-3.5" /> Conditions
             </Link>
-            <span className="text-slate-700">·</span>
-            <Link to="/" className="flex items-center gap-1 text-slate-500 hover:text-white transition-colors px-2 py-1 rounded hover:bg-slate-800">
-              <Cookie className="w-3.5 h-3.5" /> Cookies
-            </Link>
-            <span className="text-slate-700">·</span>
-            <span className="text-slate-600 px-2 py-1">🌍 Français (FR)</span>
+            <span>·</span>
+            <span className="text-[#E5C78B] font-medium">🇨🇮 Abidjan · Côte d'Ivoire</span>
           </div>
         </div>
       </div>

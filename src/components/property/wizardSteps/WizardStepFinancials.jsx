@@ -372,7 +372,7 @@ export default function WizardStepFinancials() {
                 Sécurité juridique
               </p>
               <p className="text-xs mt-1 leading-relaxed">
-                Toutes les transactions de vente sur Immobilia sont conclues obligatoirement par devant notaire avec vérification préalable du livre foncier.
+                Toutes les transactions de vente sur IMOYA sont conclues obligatoirement par devant notaire avec vérification préalable du livre foncier.
               </p>
             </div>
           </div>

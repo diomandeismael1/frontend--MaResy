@@ -76,19 +76,20 @@ export default function PropertyCard({ property, onBook }) {
     >
       <div>
         {/* IMAGE & BADGES */}
-        <div className="relative h-60 w-full overflow-hidden bg-slate-100">
+        <div className="relative h-60 w-full overflow-hidden bg-[#F8F6F0] aspect-[16/9]">
           {displayImage ? (
             <img
               src={displayImage}
-              alt={property?.title || 'Annonce immobilière'}
+              alt={property?.title || 'Annonce immobilière IMOYA'}
               onError={() => {
                 if (!imageError) setImageError(true);
               }}
               className="w-full h-full object-cover group-hover:scale-105 transition duration-500"
               loading="lazy"
+              decoding="async"
             />
           ) : (
-            <div className="w-full h-full flex flex-col items-center justify-center bg-gradient-to-br from-slate-50 to-slate-100 text-slate-400">
+            <div className="w-full h-full flex flex-col items-center justify-center bg-gradient-to-br from-[#F8F6F0] to-[#E7E8E3] text-slate-400">
               <ImageOff className="w-10 h-10 mb-2 stroke-[1.5]" />
               <span className="text-[11px] font-medium text-slate-400">
                 Photo indisponible
@@ -115,6 +116,15 @@ export default function PropertyCard({ property, onBook }) {
           >
             {badgeConfig.label}
           </span>
+
+          {/* PASTILLE DE RÉDUCTION TARIFAIRE */}
+          {(property?.discount_percentage || property?.discount_rate || property?.reduction_percentage) && (
+            <span
+              className="absolute top-3.5 right-14 text-xs font-extrabold px-2.5 py-1 rounded-xl shadow-md bg-[#E5C78B] text-[#123C32] select-none z-10 flex items-center gap-1 border border-[#C9A867]/50"
+            >
+              -{property.discount_percentage || property.discount_rate || property.reduction_percentage}%
+            </span>
+          )}
 
           {/* OVERLAY STATUT VENDU OU ARCHIVÉ */}
           {property?.status === 'sold' && (
@@ -151,7 +161,7 @@ export default function PropertyCard({ property, onBook }) {
             <Heart
               className={`w-4 h-4 transition-colors ${
                 isFavorite
-                  ? 'fill-rose-500 text-rose-500'
+                  ? 'fill-[#E5C78B] text-[#123C32]'
                   : 'text-slate-600 hover:text-slate-900'
               }`}
             />

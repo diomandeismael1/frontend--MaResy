@@ -537,14 +537,14 @@ export default function PropertyDetailPage() {
                 <div>
                   <div className="flex items-center gap-2">
                     <h4 className="font-bold text-slate-800 text-base">
-                      {property.host?.company_name || `${property.host?.first_name || 'Hôte'} ${property.host?.last_name || 'Immobilia'}`}
+                      {property.host?.company_name || `${property.host?.first_name || 'Hôte'} ${property.host?.last_name || 'IMOYA'}`}
                     </h4>
                     <span className="inline-flex items-center gap-1 text-[11px] font-semibold bg-emerald-50 text-emerald-700 px-2 py-0.5 rounded-full border border-emerald-200">
                       <CheckCircle2 className="w-3 h-3 text-emerald-600" /> Vérifié
                     </span>
                   </div>
                   <p className="text-xs text-slate-500 mt-0.5">
-                    {property.host?.rccm_number ? `RCCM : ${property.host.rccm_number}` : 'Membre certifié Immobilia'}
+                    {property.host?.rccm_number ? `RCCM : ${property.host.rccm_number}` : 'Membre certifié IMOYA'}
                   </p>
                 </div>
               </div>

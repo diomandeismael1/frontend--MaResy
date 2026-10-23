@@ -288,12 +288,12 @@ export function getListingBadge(listingTypeOrProperty) {
         shortLabel: 'Courte durée',
         iconName: 'Sparkles',
         emoji: '✨',
-        color: 'rose',
-        bgClass: 'bg-rose-500/90',
-        badgeClass: 'bg-rose-50 text-rose-700 border border-rose-200/80',
-        btnClass: 'bg-rose-500 hover:bg-rose-600 shadow-rose-200',
+        color: 'emerald',
+        bgClass: 'bg-[#123C32]/95',
+        badgeClass: 'bg-[#123C32]/10 text-[#123C32] border border-[#123C32]/25',
+        btnClass: 'bg-[#123C32] hover:bg-[#28665A] shadow-sm',
         btnText: 'Réserver',
-        cardBorder: 'hover:shadow-rose-100/50 hover:border-rose-200',
+        cardBorder: 'hover:shadow-emerald-950/10 hover:border-[#28665A]/40',
       };
   }
 }

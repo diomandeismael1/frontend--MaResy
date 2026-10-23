@@ -12,8 +12,8 @@ export default function PropertyTypeTabs({ activeType, onChange }) {
       fullLabel: 'Maisons en location',
       subtitle: 'Longue durée • Par mois',
       icon: <House className="w-5 h-5 shrink-0" />,
-      activeText: 'text-blue-600',
-      activeIcon: 'text-blue-500',
+      activeText: 'text-[#28665A]',
+      activeIcon: 'text-[#28665A]',
     },
     {
       id: 'residences',
@@ -21,8 +21,8 @@ export default function PropertyTypeTabs({ activeType, onChange }) {
       fullLabel: 'Résidences meublées',
       subtitle: 'Courte durée • Par nuit',
       icon: <Sparkles className="w-5 h-5 shrink-0" />,
-      activeText: 'text-rose-600',
-      activeIcon: 'text-rose-500',
+      activeText: 'text-[#123C32]',
+      activeIcon: 'text-[#123C32]',
     },
     {
       id: 'sale_house',
@@ -30,8 +30,8 @@ export default function PropertyTypeTabs({ activeType, onChange }) {
       fullLabel: 'Vente Maison',
       subtitle: 'Achat • Villa, Duplex',
       icon: <HouseInvestmentIcon/>,
-      activeText: 'text-emerald-600',
-      activeIcon: 'text-emerald-500',
+      activeText: 'text-[#123C32]',
+      activeIcon: 'text-[#28665A]',
     },
     {
       id: 'lands',
@@ -39,8 +39,8 @@ export default function PropertyTypeTabs({ activeType, onChange }) {
       fullLabel: 'Terrains',
       subtitle: 'Vente & Location • ACD, Baux',
       icon: <LandPlot className="w-5 h-5 shrink-0" />,
-      activeText: 'text-amber-600',
-      activeIcon: 'text-amber-500',
+      activeText: 'text-amber-800',
+      activeIcon: 'text-amber-700',
     },
   ];
 

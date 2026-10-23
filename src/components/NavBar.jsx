@@ -3,8 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
 import { logoutUser } from '../features/auth/authSlice';
 import { House, Building, CircleUser, ClipboardList, Plus, DoorOpen, CalendarCheck, Bookmark, Sparkles, ShieldCheck } from 'lucide-react';
-
-import logo from '../assets/logo.png';
+import BrandLogo from './common/BrandLogo';
 
 export default function Navbar() {
   const navigate = useNavigate();
@@ -53,32 +52,40 @@ export default function Navbar() {
   const isOwner = isAnyHost || role === 'admin';
 
   return (
-    <nav className="bg-white/90 backdrop-blur-md border-b border-slate-100 sticky top-0 z-1000">
+    <nav className="bg-surface/95 backdrop-blur-md border-b border-border-soft sticky top-0 z-1000">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex justify-between items-center h-20">
-          {/* LOGO */}
-          <Link to="/" className="flex items-center gap-2">
-            <img src={logo} alt="Immobilia" className="h-10 w-auto object-contain" />
+          {/* LOGO OFFICIEL IMOYA */}
+          <Link to="/" className="flex items-center gap-2 group">
+            <BrandLogo variant="dark" size="md" showSlogan={false} />
           </Link>
 
           {/* NAVIGATION DESKTOP */}
           <div className="hidden md:flex items-center gap-6 lg:gap-8">
-            <Link to="/" className="text-slate-600 hover:text-rose-500 font-medium transition-colors">
+            <Link to="/" className="text-text-main hover:text-secondary font-medium transition-colors">
               Accueil
             </Link>
 
+            <Link to="/?type=residence" className="text-text-main hover:text-secondary font-medium transition-colors">
+              Résidences & Locations
+            </Link>
+
+            <Link to="/?type=sale_house" className="text-text-main hover:text-secondary font-medium transition-colors">
+              Acheter / Terrains
+            </Link>
+
             {(!isAuthenticated || role !== 'client') && (
-              <Link to="/subscriptions" className="text-slate-600 hover:text-rose-500 font-medium transition-colors">
+              <Link to="/subscriptions" className="text-text-main hover:text-secondary font-medium transition-colors">
                 Tarifs
               </Link>
             )}
 
             {isAuthenticated && (
               <>
-                <Link to="/my-bookings" className="text-slate-600 hover:text-rose-500 font-medium transition-colors">
+                <Link to="/my-bookings" className="text-text-main hover:text-secondary font-medium transition-colors">
                   Mes Réservations
                 </Link>
-                <Link to="/my-visits" className="text-slate-600 hover:text-rose-500 font-medium transition-colors">
+                <Link to="/my-visits" className="text-text-main hover:text-secondary font-medium transition-colors">
                   Mes Visites
                 </Link>
               </>
@@ -86,7 +93,7 @@ export default function Navbar() {
 
             {/* Espace Propriétaire / Dashboard */}
             {isAuthenticated && isOwner && (
-              <Link to="/dashboard" className="text-slate-600 hover:text-rose-500 font-medium transition-colors">
+              <Link to="/dashboard" className="text-text-main hover:text-secondary font-medium transition-colors">
                 Tableau de bord
               </Link>
             )}
@@ -95,9 +102,9 @@ export default function Navbar() {
             {isAuthenticated && role === 'admin' && (
               <Link
                 to="/admin"
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-rose-50 text-rose-700 hover:bg-rose-100 border border-rose-200 text-xs font-bold transition-all shadow-xs"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-primary/10 text-primary hover:bg-primary/20 border border-primary/20 text-xs font-bold transition-all shadow-xs"
               >
-                <ShieldCheck className="w-4 h-4 text-rose-600" />
+                <ShieldCheck className="w-4 h-4 text-primary" />
                 <span>Administration</span>
               </Link>
             )}
@@ -106,57 +113,57 @@ export default function Navbar() {
             {isAuthenticated && isAnyHost && (
               <Link
                 to="/addproperty"
-                className="inline-flex items-center gap-2 bg-gradient-to-r from-rose-500 to-rose-600 hover:from-rose-600 hover:to-rose-700 text-white font-bold text-xs px-4 py-2.5 rounded-2xl shadow-md shadow-rose-200 transition-all hover:scale-[1.02] active:scale-95"
+                className="inline-flex items-center gap-2 bg-primary hover:bg-secondary text-white font-bold text-xs px-4 py-2.5 rounded-2xl shadow-md shadow-primary/20 transition-all hover:scale-[1.02] active:scale-95"
               >
-                <Plus className="w-4 h-4" />
+                <Plus className="w-4 h-4 text-accent" />
                 <span>Publier une annonce</span>
               </Link>
             )}
 
             {/* Espace Visiteur / Auth */}
             {!isAuthenticated ? (
-              <div className="flex items-center gap-4 pl-4 border-l border-slate-200">
+              <div className="flex items-center gap-4 pl-4 border-l border-border-soft">
                 <Link
                   to="/login"
-                  className="text-slate-700 hover:text-rose-500 font-semibold text-sm transition-colors"
+                  className="text-text-main hover:text-secondary font-semibold text-sm transition-colors"
                 >
                   Se connecter
                 </Link>
                 <Link
                   to="/register"
-                  className="bg-rose-500 hover:bg-rose-600 text-white font-semibold text-sm px-5 py-2.5 rounded-2xl shadow-md shadow-rose-200 transition-all active:scale-95"
+                  className="bg-primary hover:bg-secondary text-white font-semibold text-sm px-5 py-2.5 rounded-2xl shadow-md shadow-primary/20 transition-all active:scale-95"
                 >
                   Inscription
                 </Link>
               </div>
             ) : (
               /* MENU DROPDOWN PROFIL */
-              <div className="relative pl-4 border-l border-slate-200">
+              <div className="relative pl-4 border-l border-border-soft">
                 <button
                   onClick={() => setIsDropdownOpen(!isDropdownOpen)}
-                  className="flex items-center gap-3 p-1.5 rounded-2xl hover:bg-slate-50 transition-all focus:outline-none cursor-pointer"
+                  className="flex items-center gap-3 p-1.5 rounded-2xl hover:bg-background transition-all focus:outline-none cursor-pointer"
                 >
-                  <div className="w-10 h-10 rounded-full bg-rose-100 text-rose-600 font-bold flex items-center justify-center border border-rose-200">
+                  <div className="w-10 h-10 rounded-full bg-primary/10 text-primary font-bold flex items-center justify-center border border-primary/20">
                     {user?.first_name ? user.first_name[0].toUpperCase() + (user.last_name ? user.last_name[0].toUpperCase() : '') : '👤'}
                   </div>
                   <div className="text-left hidden lg:block">
-                    <p className="text-sm font-bold text-slate-800 leading-tight">
+                    <p className="text-sm font-bold text-text-main leading-tight">
                       {user?.first_name} {user?.last_name}
                     </p>
-                    <p className="text-xs text-slate-400 capitalize">{getRoleLabel(role)}</p>
+                    <p className="text-xs text-slate-500 capitalize">{getRoleLabel(role)}</p>
                   </div>
                 </button>
 
                 {/* Dropdown Menu */}
                 {isDropdownOpen && (
                   <div
-                    className="absolute right-0 mt-3 w-60 bg-white rounded-2xl shadow-xl border border-slate-100 py-2 animate-fade-in z-50"
+                    className="absolute right-0 mt-3 w-60 bg-surface rounded-2xl shadow-xl border border-border-soft py-2 animate-fade-in z-50"
                     onMouseLeave={() => setIsDropdownOpen(false)}
                   >
-                    <div className="px-4 py-2.5 border-b border-slate-100">
-                      <p className="text-sm font-bold text-slate-800">{user?.first_name} {user?.last_name}</p>
-                      <p className="text-xs text-slate-400 truncate">{user?.email}</p>
-                      <span className="mt-1 inline-block text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-slate-100 text-slate-600">
+                    <div className="px-4 py-2.5 border-b border-border-soft">
+                      <p className="text-sm font-bold text-text-main">{user?.first_name} {user?.last_name}</p>
+                      <p className="text-xs text-slate-500 truncate">{user?.email}</p>
+                      <span className="mt-1 inline-block text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-background text-primary border border-border-soft">
                         {getRoleLabel(role)}
                       </span>
                     </div>
@@ -164,9 +171,9 @@ export default function Navbar() {
                     <Link
                       to="/profile"
                       onClick={() => setIsDropdownOpen(false)}
-                      className="flex items-center gap-2 px-4 py-2 text-sm text-slate-700 hover:bg-slate-50 font-medium transition-colors"
+                      className="flex items-center gap-2 px-4 py-2 text-sm text-text-main hover:bg-background font-medium transition-colors"
                     >
-                      <CircleUser />
+                      <CircleUser className="w-4 h-4 text-primary" />
                       <span>Mon Profil</span>
                     </Link>
 
@@ -174,9 +181,9 @@ export default function Navbar() {
                       <Link
                         to="/admin"
                         onClick={() => setIsDropdownOpen(false)}
-                        className="flex items-center gap-2 px-4 py-2 text-sm text-rose-600 hover:bg-rose-50 font-bold transition-colors"
+                        className="flex items-center gap-2 px-4 py-2 text-sm text-primary hover:bg-primary/10 font-bold transition-colors"
                       >
-                        <ShieldCheck className="w-4 h-4" />
+                        <ShieldCheck className="w-4 h-4 text-primary" />
                         <span>Panneau Admin</span>
                       </Link>
                     )}
@@ -187,23 +194,26 @@ export default function Navbar() {
                         <Link
                           to="/myprops"
                           onClick={() => setIsDropdownOpen(false)}
-                          className="flex items-center gap-2 px-4 py-2 text-sm text-slate-700 hover:bg-slate-50 font-medium transition-colors"
+                          className="flex items-center gap-2 px-4 py-2 text-sm text-text-main hover:bg-background font-medium transition-colors"
                         >
-                          <span className="mr-1"><Building /></span> Mes Résidences
+                          <Building className="w-4 h-4 text-primary" />
+                          <span>Mes Résidences</span>
                         </Link>
                         <Link
                           to="/host-bookings"
                           onClick={() => setIsDropdownOpen(false)}
-                          className="flex items-center gap-2 px-4 py-2 text-sm text-slate-700 hover:bg-slate-50 font-medium transition-colors"
+                          className="flex items-center gap-2 px-4 py-2 text-sm text-text-main hover:bg-background font-medium transition-colors"
                         >
-                          <ClipboardList /> Réservations reçues
+                          <ClipboardList className="w-4 h-4 text-primary" />
+                          <span>Réservations reçues</span>
                         </Link>
                         <Link
                           to="/addproperty"
                           onClick={() => setIsDropdownOpen(false)}
-                          className="flex items-center gap-2 px-4 py-2 text-sm text-rose-600 hover:bg-rose-50 font-semibold transition-colors"
+                          className="flex items-center gap-2 px-4 py-2 text-sm text-primary hover:bg-primary/10 font-semibold transition-colors"
                         >
-                          <Plus /> Ajouter une résidence
+                          <Plus className="w-4 h-4 text-accent" />
+                          <span>Ajouter une résidence</span>
                         </Link>
                       </>
                     )}
@@ -214,17 +224,17 @@ export default function Navbar() {
                         <Link
                           to="/myprops"
                           onClick={() => setIsDropdownOpen(false)}
-                          className="flex items-center gap-2 px-4 py-2 text-sm text-slate-700 hover:bg-slate-50 font-medium transition-colors"
+                          className="flex items-center gap-2 px-4 py-2 text-sm text-text-main hover:bg-background font-medium transition-colors"
                         >
-                          <Building className="w-4 h-4 text-slate-500" />
+                          <Building className="w-4 h-4 text-primary" />
                           <span>Mes Annonces</span>
                         </Link>
                         <Link
                           to="/addproperty"
                           onClick={() => setIsDropdownOpen(false)}
-                          className="flex items-center gap-2 px-4 py-2 text-sm text-rose-600 hover:bg-rose-50 font-semibold transition-colors"
+                          className="flex items-center gap-2 px-4 py-2 text-sm text-primary hover:bg-primary/10 font-semibold transition-colors"
                         >
-                          <Plus className="w-4 h-4" />
+                          <Plus className="w-4 h-4 text-accent" />
                           <span>Publier une annonce</span>
                         </Link>
                       </>
@@ -236,23 +246,26 @@ export default function Navbar() {
                         <Link
                           to="/meslogements"
                           onClick={() => setIsDropdownOpen(false)}
-                          className="flex items-center gap-2 px-4 py-2 text-sm text-slate-700 hover:bg-slate-50 font-medium transition-colors"
+                          className="flex items-center gap-2 px-4 py-2 text-sm text-text-main hover:bg-background font-medium transition-colors"
                         >
-                          <House /> Mes Logements
+                          <House className="w-4 h-4 text-primary" />
+                          <span>Mes Logements</span>
                         </Link>
                         <Link
                           to="/add-monthly-property"
                           onClick={() => setIsDropdownOpen(false)}
-                          className="flex items-center gap-2 px-4 py-2 text-sm text-indigo-600 hover:bg-indigo-50 font-semibold transition-colors"
+                          className="flex items-center gap-2 px-4 py-2 text-sm text-primary hover:bg-primary/10 font-semibold transition-colors"
                         >
-                          <Plus /> Ajouter un logement
+                          <Plus className="w-4 h-4 text-accent" />
+                          <span>Ajouter un logement</span>
                         </Link>
                         <Link
                           to="/visits"
                           onClick={() => setIsDropdownOpen(false)}
-                          className="flex items-center gap-2 px-4 py-2 text-sm text-slate-700 hover:bg-slate-50 font-medium transition-colors"
+                          className="flex items-center gap-2 px-4 py-2 text-sm text-text-main hover:bg-background font-medium transition-colors"
                         >
-                          <CalendarCheck />Demandes de visites reçues
+                          <CalendarCheck className="w-4 h-4 text-primary" />
+                          <span>Demandes de visites reçues</span>
                         </Link>
                       </>
                     )}
@@ -263,39 +276,42 @@ export default function Navbar() {
                         <Link
                           to="/my-bookings"
                           onClick={() => setIsDropdownOpen(false)}
-                          className="flex items-center gap-2 px-4 py-2 text-sm text-slate-700 hover:bg-slate-50 font-medium transition-colors"
+                          className="flex items-center gap-2 px-4 py-2 text-sm text-text-main hover:bg-background font-medium transition-colors"
                         >
-                        <Bookmark /> Mes Réservations
+                          <Bookmark className="w-4 h-4 text-primary" />
+                          <span>Mes Réservations</span>
                         </Link>
                         <Link
                           to="/my-visits"
                           onClick={() => setIsDropdownOpen(false)}
-                          className="flex items-center gap-2 px-4 py-2 text-sm text-slate-700 hover:bg-slate-50 font-medium transition-colors"
+                          className="flex items-center gap-2 px-4 py-2 text-sm text-text-main hover:bg-background font-medium transition-colors"
                         >
-                          <CalendarCheck /> Mes Visites demandées
+                          <CalendarCheck className="w-4 h-4 text-primary" />
+                          <span>Mes Visites demandées</span>
                         </Link>
                       </>
                     )}
                     
-                    {/* Lien vers les forfaits et abonnements (réservé aux propriétaires et hôtes) */}
+                    {/* Lien vers les forfaits et abonnements */}
                     {isOwner && (
                       <Link
                         to="/subscriptions"
                         onClick={() => setIsDropdownOpen(false)}
-                        className="flex items-center gap-2 px-4 py-2 text-sm text-indigo-700 hover:bg-indigo-50 font-semibold transition-colors"
+                        className="flex items-center gap-2 px-4 py-2 text-sm text-primary hover:bg-primary/10 font-semibold transition-colors"
                       >
-                        <Sparkles className="w-4 h-4 text-indigo-600" /> Mon Forfait & Quota
+                        <Sparkles className="w-4 h-4 text-accent" />
+                        <span>Mon Forfait & Quota</span>
                       </Link>
                     )}
 
-                    <div className="my-1 border-t border-slate-100"></div>
-
+                    <div className="my-1 border-t border-border-soft"></div>
 
                     <button
                       onClick={handleLogout}
-                      className="w-full text-left px-4 py-2 text-sm text-rose-600 font-semibold hover:bg-rose-50 transition-colors cursor-pointer"
+                      className="w-full text-left px-4 py-2 text-sm text-red-600 font-semibold hover:bg-red-50 transition-colors cursor-pointer flex items-center gap-2"
                     >
-                      <DoorOpen /> Déconnexion
+                      <DoorOpen className="w-4 h-4" />
+                      <span>Déconnexion</span>
                     </button>
                   </div>
                 )}
@@ -307,7 +323,7 @@ export default function Navbar() {
           <div className="md:hidden flex items-center">
             <button
               onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-              className="p-2 rounded-xl text-slate-600 hover:bg-slate-100 transition-all cursor-pointer"
+              className="p-2 rounded-xl text-text-main hover:bg-border-soft transition-all cursor-pointer"
             >
               {isMobileMenuOpen ? '✕' : '☰'}
             </button>
@@ -317,22 +333,38 @@ export default function Navbar() {
 
       {/* MENU MOBILE */}
       {isMobileMenuOpen && (
-        <div className="md:hidden bg-white border-b border-slate-200 px-4 pt-2 pb-6 space-y-2">
+        <div className="md:hidden bg-surface border-b border-border-soft px-4 pt-2 pb-6 space-y-2">
           <Link
             to="/"
             onClick={() => setIsMobileMenuOpen(false)}
-            className="block px-3 py-2 rounded-xl text-base font-medium text-slate-700 hover:bg-slate-50"
+            className="block px-3 py-2 rounded-xl text-base font-medium text-text-main hover:bg-background"
           >
             Accueil
+          </Link>
+
+          <Link
+            to="/?type=residence"
+            onClick={() => setIsMobileMenuOpen(false)}
+            className="block px-3 py-2 rounded-xl text-base font-medium text-text-main hover:bg-background"
+          >
+            Résidences & Locations
+          </Link>
+
+          <Link
+            to="/?type=sale_house"
+            onClick={() => setIsMobileMenuOpen(false)}
+            className="block px-3 py-2 rounded-xl text-base font-medium text-text-main hover:bg-background"
+          >
+            Acheter / Terrains
           </Link>
 
           {(!isAuthenticated || role !== 'client') && (
             <Link
               to="/subscriptions"
               onClick={() => setIsMobileMenuOpen(false)}
-              className="block px-3 py-2 rounded-xl text-base font-medium text-slate-700 hover:bg-slate-50"
+              className="block px-3 py-2 rounded-xl text-base font-medium text-text-main hover:bg-background"
             >
-              Tarifs
+              Tarifs & Abonnements
             </Link>
           )}
 
@@ -343,14 +375,14 @@ export default function Navbar() {
                   <Link
                     to="/dashboard"
                     onClick={() => setIsMobileMenuOpen(false)}
-                    className="block px-3 py-2 rounded-xl text-base font-medium text-slate-700 hover:bg-slate-50"
+                    className="block px-3 py-2 rounded-xl text-base font-medium text-text-main hover:bg-background"
                   >
-                   Tableau de bord
+                    Tableau de bord
                   </Link>
                   <Link
                     to="/subscriptions"
                     onClick={() => setIsMobileMenuOpen(false)}
-                    className="block px-3 py-2 rounded-xl text-base font-medium text-indigo-700 hover:bg-indigo-50"
+                    className="block px-3 py-2 rounded-xl text-base font-medium text-primary hover:bg-primary/10"
                   >
                     Mon Forfait & Quota
                   </Link>
@@ -363,23 +395,23 @@ export default function Navbar() {
                   <Link
                     to="/myprops"
                     onClick={() => setIsMobileMenuOpen(false)}
-                    className="block px-3 py-2 rounded-xl text-base font-medium text-slate-700 hover:bg-slate-50"
+                    className="block px-3 py-2 rounded-xl text-base font-medium text-text-main hover:bg-background"
                   >
                     Mes Résidences
                   </Link>
                   <Link
                     to="/host-bookings"
                     onClick={() => setIsMobileMenuOpen(false)}
-                    className="block px-3 py-2 rounded-xl text-base font-medium text-slate-700 hover:bg-slate-50"
+                    className="block px-3 py-2 rounded-xl text-base font-medium text-text-main hover:bg-background"
                   >
                     Réservations reçues
                   </Link>
                   <Link
                     to="/addproperty"
                     onClick={() => setIsMobileMenuOpen(false)}
-                    className="block px-3 py-2 rounded-xl text-base font-semibold text-rose-600 bg-rose-50"
+                    className="block px-3 py-2 rounded-xl text-base font-semibold text-primary bg-primary/10"
                   >
-                    ＋ Ajouter une résidence
+                    ＋ Publier une annonce
                   </Link>
                 </>
               )}
@@ -388,7 +420,7 @@ export default function Navbar() {
                 <Link
                   to="/admin"
                   onClick={() => setIsMobileMenuOpen(false)}
-                  className="flex items-center gap-2 px-3 py-2 rounded-xl text-base font-bold text-rose-600 bg-rose-50 mb-2"
+                  className="flex items-center gap-2 px-3 py-2 rounded-xl text-base font-bold text-primary bg-primary/10 mb-2"
                 >
                   <ShieldCheck className="w-5 h-5" />
                   <span>Panneau d'Administration</span>
@@ -400,23 +432,23 @@ export default function Navbar() {
                   <Link
                     to="/meslogements"
                     onClick={() => setIsMobileMenuOpen(false)}
-                    className="block px-3 py-2 rounded-xl text-base font-medium text-slate-700 hover:bg-slate-50"
+                    className="block px-3 py-2 rounded-xl text-base font-medium text-text-main hover:bg-background"
                   >
                     Mes Logements
                   </Link>
                   <Link
                     to="/add-monthly-property"
                     onClick={() => setIsMobileMenuOpen(false)}
-                    className="block px-3 py-2 rounded-xl text-base font-semibold text-indigo-600 bg-indigo-50"
+                    className="block px-3 py-2 rounded-xl text-base font-semibold text-primary bg-primary/10"
                   >
                     ＋ Ajouter un logement
                   </Link>
                   <Link
                     to="/visits"
                     onClick={() => setIsMobileMenuOpen(false)}
-                    className="block px-3 py-2 rounded-xl text-base font-medium text-slate-700 hover:bg-slate-50"
+                    className="block px-3 py-2 rounded-xl text-base font-medium text-text-main hover:bg-background"
                   >
-                   Demandes de visite
+                    Demandes de visite
                   </Link>
                 </>
               )}
@@ -426,25 +458,24 @@ export default function Navbar() {
                   <Link
                     to="/my-bookings"
                     onClick={() => setIsMobileMenuOpen(false)}
-                    className="block px-3 py-2 rounded-xl text-base font-medium text-slate-700 hover:bg-slate-50"
+                    className="block px-3 py-2 rounded-xl text-base font-medium text-text-main hover:bg-background"
                   >
                     Mes Réservations
                   </Link>
                   <Link
                     to="/my-visits"
                     onClick={() => setIsMobileMenuOpen(false)}
-                    className="block px-3 py-2 rounded-xl text-base font-medium text-slate-700 hover:bg-slate-50"
+                    className="block px-3 py-2 rounded-xl text-base font-medium text-text-main hover:bg-background"
                   >
                     Mes Visites
                   </Link>
                 </>
               )}
 
-
               <Link
                 to="/profile"
                 onClick={() => setIsMobileMenuOpen(false)}
-                className="block px-3 py-2 rounded-xl text-base font-medium text-slate-700 hover:bg-slate-50"
+                className="block px-3 py-2 rounded-xl text-base font-medium text-text-main hover:bg-background"
               >
                 Mon Profil
               </Link>
@@ -454,24 +485,24 @@ export default function Navbar() {
                   setIsMobileMenuOpen(false);
                   handleLogout();
                 }}
-                className="w-full text-left px-3 py-2 rounded-xl text-base font-semibold text-rose-600 hover:bg-rose-50 cursor-pointer"
+                className="w-full text-left px-3 py-2 rounded-xl text-base font-semibold text-red-600 hover:bg-red-50 cursor-pointer"
               >
                 Déconnexion
               </button>
             </>
           ) : (
-            <div className="pt-4 space-y-2 border-t border-slate-100">
+            <div className="pt-4 space-y-2 border-t border-border-soft">
               <Link
                 to="/login"
                 onClick={() => setIsMobileMenuOpen(false)}
-                className="block w-full text-center py-2.5 text-slate-700 font-semibold border border-slate-200 rounded-xl"
+                className="block w-full text-center py-2.5 text-text-main font-semibold border border-border-soft rounded-xl"
               >
                 Se connecter
               </Link>
               <Link
                 to="/register"
                 onClick={() => setIsMobileMenuOpen(false)}
-                className="block w-full text-center py-2.5 bg-rose-500 text-white font-semibold rounded-xl"
+                className="block w-full text-center py-2.5 bg-primary text-white font-semibold rounded-xl"
               >
                 Inscription
               </Link>

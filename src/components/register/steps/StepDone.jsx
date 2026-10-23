@@ -69,7 +69,7 @@ export default function StepDone() {
         <p className="mt-3 text-slate-500">
           Votre compte hôte et votre logement sont prêts.
           <br />
-          <span className="font-semibold text-slate-700">MaResy</span> vous
+          <span className="font-semibold text-slate-700">IMOYA</span> vous
           souhaite une excellente aventure.
         </p>
       </div>

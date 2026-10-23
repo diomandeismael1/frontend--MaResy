@@ -114,7 +114,7 @@ function getGoogleCalendarUrl(visit, propertyTitle, locationText) {
   if (!visit.visit_date) return null;
   const title = encodeURIComponent(`Visite immobilière : ${propertyTitle}`);
   const details = encodeURIComponent(
-    `Rendez-vous de visite confirmé via MaResy pour le bien : ${propertyTitle}.\n` +
+    `Rendez-vous de visite confirmé via IMOYA pour le bien : ${propertyTitle}.\n` +
     (visit.host_notes ? `Note de l'hôte : ${visit.host_notes}\n` : '') +
     (visit.visit_time ? `Créneau : ${visit.visit_time}\n` : '')
   );

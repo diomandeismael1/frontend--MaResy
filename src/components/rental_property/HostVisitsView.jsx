@@ -106,7 +106,7 @@ function parseVisitDate(dateStr) {
  */
 function getGoogleCalendarUrl(visit, propertyTitle, locationText) {
   if (!visit.visit_date) return null;
-  const clientName = visit.client_name || 'Client MaResy';
+  const clientName = visit.client_name || 'Client IMOYA';
   const title = encodeURIComponent(`Visite : ${propertyTitle} avec ${clientName}`);
   const details = encodeURIComponent(
     `Visite immobilière programmée pour le bien : ${propertyTitle}.\n` +

@@ -57,7 +57,7 @@ const MyBookings = () => {
             <span className="text-5xl block mb-4">🧳</span>
             <h3 className="text-lg font-bold text-slate-800">Aucune réservation pour l'instant</h3>
             <p className="text-xs text-slate-500 mt-2 mb-6">
-              Vous n'avez pas encore effectué de réservation de résidence de vacances sur MaResy.
+              Vous n'avez pas encore effectué de réservation de résidence de vacances sur IMOYA.
             </p>
             <Link
               to="/"

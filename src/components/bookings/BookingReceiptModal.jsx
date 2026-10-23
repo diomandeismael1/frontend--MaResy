@@ -1,5 +1,5 @@
-// src/components/bookings/BookingReceiptModal.jsx
 import React from 'react';
+import BrandLogo from '../common/BrandLogo';
 
 const formatFCFA = (val) => {
   if (val === null || val === undefined) return '0 FCFA';
@@ -51,20 +51,19 @@ const BookingReceiptModal = ({ booking, receipt, onClose }) => {
         onClick={(e) => e.stopPropagation()}
       >
         {/* EN-TÊTE MODALE & IMPRESSION */}
-        <div className="bg-slate-900 text-white p-6 relative">
+        <div className="bg-[#123C32] text-white p-6 relative">
           <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <span className="text-2xl">🏢</span>
+            <div className="flex items-center gap-3">
+              <BrandLogo variant="light" size="sm" showSlogan={false} />
               <div>
-                <h3 className="text-lg font-black tracking-tight">Immobilia</h3>
-                <p className="text-[10px] text-slate-400 uppercase tracking-widest">
+                <p className="text-[10px] text-[#E5C78B] uppercase tracking-widest font-semibold">
                   Reçu Officiel de Réservation
                 </p>
               </div>
             </div>
             <button
               onClick={onClose}
-              className="text-slate-400 hover:text-white p-1 rounded-full transition print:hidden"
+              className="text-slate-300 hover:text-white p-1 rounded-full transition print:hidden"
               aria-label="Fermer"
             >
               ✕
@@ -135,8 +134,8 @@ const BookingReceiptModal = ({ booking, receipt, onClose }) => {
           </div>
 
           {/* Mention de confirmation de réservation */}
-          <div className="p-3 bg-slate-50 rounded-xl text-[11px] text-slate-500 text-center leading-relaxed">
-            Reçu officiel émis par la plateforme MaResy / Immobilia. Réservation enregistrée et transmise directement à l'hôte.
+          <div className="p-3 bg-[#F8F6F0] rounded-xl text-[11px] text-[#123C32] text-center leading-relaxed border border-[#E7E8E3]">
+            Reçu officiel émis par la plateforme IMOYA. Réservation enregistrée et transmise directement à l'hôte.
           </div>
         </div>
 

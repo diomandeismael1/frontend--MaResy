@@ -1,8 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
-import { registerUser, clearAuthError } from '../features/auth/authSlice';
-import logo from '../assets/logo.png';
+import BrandLogo from '../components/common/BrandLogo';
 
 export default function RegisterClient() {
   const dispatch = useDispatch();
@@ -84,8 +83,8 @@ export default function RegisterClient() {
       <div className="relative z-10 w-full max-w-xl mx-auto">
         {/* EN-TÊTE */}
         <div className="text-center mb-8">
-          <Link to="/" className="inline-flex items-center gap-2 mb-4 hover:opacity-90 transition">
-            <img src={logo} alt="MaResy" className="h-10 w-auto object-contain" />
+          <Link to="/" className="inline-block mb-4 hover:opacity-95 transition">
+            <BrandLogo variant="dark" size="lg" showSlogan={true} />
           </Link>
           <span className="block text-xs font-bold uppercase tracking-wider text-emerald-600 bg-emerald-100/80 px-3 py-1 rounded-full w-max mx-auto mb-2">
             Espace Voyageur & Locataire
