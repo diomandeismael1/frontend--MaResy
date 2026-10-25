@@ -66,14 +66,6 @@ export default function Navbar() {
               Accueil
             </Link>
 
-            <Link to="/?type=residence" className="text-text-main hover:text-secondary font-medium transition-colors">
-              Résidences & Locations
-            </Link>
-
-            <Link to="/?type=sale_house" className="text-text-main hover:text-secondary font-medium transition-colors">
-              Acheter / Terrains
-            </Link>
-
             {(!isAuthenticated || role !== 'client') && (
               <Link to="/subscriptions" className="text-text-main hover:text-secondary font-medium transition-colors">
                 Tarifs
