@@ -537,10 +537,11 @@ export default function EditPropertyModal({ isOpen, onClose, property, onUpdated
                       {Number(formData.latitude).toFixed(4)}, {Number(formData.longitude).toFixed(4)}
                     </span>
                   </div>
-                  <div className="h-[250px] rounded-2xl overflow-hidden border border-slate-200 shadow-inner relative">
+                  <div className="w-full">
                     <LocationPicker
                       initialPosition={{ lat: formData.latitude, lng: formData.longitude }}
                       onChange={handleLocationChange}
+                      mapHeight="300px"
                     />
                   </div>
                 </div>

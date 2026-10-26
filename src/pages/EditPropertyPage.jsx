@@ -821,10 +821,11 @@ export default function EditPropertyPage() {
                     💡 Cliquez sur la carte ou déplacez l'épingle pour affiner les coordonnées
                   </span>
                 </div>
-                <div className="rounded-2xl overflow-hidden border border-slate-200 shadow-inner h-[380px] relative">
+                <div className="w-full">
                   <LocationPicker
                     initialPosition={{ lat: formData.latitude, lng: formData.longitude }}
                     onChange={handleLocationChange}
+                    mapHeight="420px"
                   />
                 </div>
               </div>

@@ -2,7 +2,16 @@
 import { MapContainer, TileLayer, Marker, Popup, useMapEvents, useMap } from "react-leaflet";
 import { useState, useEffect } from "react";
 import L from "leaflet";
-import { Locate, Navigation, MapPin, RotateCcw, Loader2, AlertCircle, CheckCircle2 } from "lucide-react";
+import {
+  Locate,
+  Navigation,
+  MapPin,
+  RotateCcw,
+  Loader2,
+  AlertCircle,
+  CheckCircle2,
+  X,
+} from "lucide-react";
 
 // ── Fix icônes Leaflet par défaut ──────────────────────────────
 import markerIcon2x from "leaflet/dist/images/marker-icon-2x.png";
@@ -94,11 +103,34 @@ function MapViewController({ targetCoords, zoom = 16 }) {
 }
 
 // ── Écouteur des clics sur la carte ────────────────────────────
-function MapClickHandler({ setPosition, onChange }) {
+function MapClickHandler({ setPosition, onChange, setLocationName, setShowCardUnderButton }) {
   useMapEvents({
     click(e) {
       const { lat, lng } = e.latlng;
       setPosition(e.latlng);
+      setShowCardUnderButton(true);
+
+      // Géocodage inverse léger
+      fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}&zoom=18&addressdetails=1`, {
+        headers: { "Accept-Language": "fr" },
+      })
+        .then((res) => res.json())
+        .then((data) => {
+          const addr = data.address || {};
+          const place =
+            addr.suburb ||
+            addr.neighbourhood ||
+            addr.quarter ||
+            addr.road ||
+            addr.city ||
+            data.display_name?.split(",")[0] ||
+            "";
+          const city = addr.city || addr.town || addr.village || "";
+          const fullLabel = [place, city].filter(Boolean).join(", ");
+          if (fullLabel) setLocationName(fullLabel);
+        })
+        .catch(() => {});
+
       if (onChange) {
         onChange({ lat, lng });
       }
@@ -107,37 +139,113 @@ function MapClickHandler({ setPosition, onChange }) {
   return null;
 }
 
-// ── Bouton flottant de géolocalisation sur la carte ────────────
-function FloatingLocateButton({ onLocate, isLocating }) {
+// ── Bouton flottant de géolocalisation sur la carte AVEC encart sous le bouton ────────────
+function FloatingLocateButton({
+  onLocate,
+  isLocating,
+  activeCoords,
+  locationName,
+  showCard,
+  onCloseCard,
+}) {
   return (
-    <div className="leaflet-top leaflet-right" style={{ margin: "12px", zIndex: 1000 }}>
-      <div className="leaflet-control">
-        <button
-          type="button"
-          onClick={(e) => {
-            e.preventDefault();
-            e.stopPropagation();
-            onLocate();
-          }}
-          disabled={isLocating}
-          title="Afficher ma position et placer le marqueur"
-          className="flex items-center gap-1.5 px-3 py-2 bg-white/95 hover:bg-white text-slate-700 hover:text-blue-600 rounded-xl shadow-md border border-slate-200/80 backdrop-blur-md text-xs font-semibold transition-all hover:scale-105 active:scale-95 disabled:opacity-50"
-        >
-          {isLocating ? (
-            <Loader2 className="w-4 h-4 animate-spin text-blue-600" />
-          ) : (
-            <Locate className="w-4 h-4 text-blue-600" />
+    <div
+      className="absolute top-3 right-3 z-[1000] flex flex-col items-end gap-2 pointer-events-auto select-none"
+      onMouseDown={(e) => e.stopPropagation()}
+      onClick={(e) => e.stopPropagation()}
+      onDoubleClick={(e) => e.stopPropagation()}
+    >
+      {/* Bouton de géolocalisation sur la carte */}
+      <button
+        type="button"
+        onClick={(e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          onLocate();
+        }}
+        disabled={isLocating}
+        title="Détecter ma position GPS et placer le marqueur sur la carte"
+        className="flex items-center gap-2 px-3.5 py-2.5 bg-white/95 hover:bg-white text-slate-800 hover:text-blue-600 rounded-2xl shadow-xl border border-slate-200/90 backdrop-blur-md text-xs font-bold transition-all hover:scale-105 active:scale-95 disabled:opacity-50 cursor-pointer group"
+      >
+        {isLocating ? (
+          <Loader2 className="w-4 h-4 animate-spin text-blue-600" />
+        ) : (
+          <div className="w-5 h-5 rounded-lg bg-blue-50 group-hover:bg-blue-100 flex items-center justify-center transition-colors">
+            <Locate className="w-3.5 h-3.5 text-blue-600" />
+          </div>
+        )}
+        <span className="font-semibold text-slate-800 group-hover:text-blue-700">Ma position</span>
+      </button>
+
+      {/* ── Position affichée directement sous le bouton sur la carte ── */}
+      {showCard && activeCoords && (
+        <div className="bg-white/95 backdrop-blur-md p-3.5 rounded-2xl shadow-2xl border border-blue-200/90 text-slate-800 text-xs animate-in fade-in slide-in-from-top-2 duration-200 min-w-[220px] max-w-[280px] text-left space-y-2 pointer-events-auto">
+          {/* Entête */}
+          <div className="flex items-center justify-between gap-2 border-b border-slate-100 pb-2">
+            <span className="flex items-center gap-1.5 text-blue-600 font-extrabold text-[11px]">
+              <span className="relative flex h-2.5 w-2.5">
+                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-blue-400 opacity-75"></span>
+                <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-blue-600"></span>
+              </span>
+              <span>Position sur la carte</span>
+            </span>
+            <button
+              type="button"
+              onClick={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                onCloseCard();
+              }}
+              className="text-slate-400 hover:text-slate-700 text-xs p-1 hover:bg-slate-100 rounded-lg transition-colors cursor-pointer"
+              title="Fermer cet encadré"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
+          </div>
+
+          {/* Coordonnées GPS précises */}
+          <div className="font-mono text-[11px] text-slate-700 bg-slate-50/90 p-2.5 rounded-xl border border-slate-200/80 font-semibold space-y-1">
+            <div className="flex justify-between items-center">
+              <span className="text-slate-400 font-normal">Latitude :</span>
+              <span className="text-slate-900 bg-white px-1.5 py-0.5 rounded border border-slate-100">
+                {Number(activeCoords.lat).toFixed(6)}°
+              </span>
+            </div>
+            <div className="flex justify-between items-center">
+              <span className="text-slate-400 font-normal">Longitude :</span>
+              <span className="text-slate-900 bg-white px-1.5 py-0.5 rounded border border-slate-100">
+                {Number(activeCoords.lng).toFixed(6)}°
+              </span>
+            </div>
+          </div>
+
+          {/* Nom du lieu / Quartier si détecté */}
+          {locationName && (
+            <div className="text-[11px] text-slate-700 font-medium bg-emerald-50/70 border border-emerald-100 p-2 rounded-xl flex items-start gap-1.5">
+              <MapPin className="w-3.5 h-3.5 text-rose-500 shrink-0 mt-0.5" />
+              <span className="leading-snug break-words">
+                {locationName}
+              </span>
+            </div>
           )}
-          <span className="hidden sm:inline">Ma position</span>
-        </button>
-      </div>
+
+          {/* Marqueur confirmé */}
+          <div className="text-[10px] text-emerald-700 font-bold flex items-center gap-1.5 pt-0.5">
+            <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+            <span>Marqueur placé avec succès</span>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
 
 // ── Composant Principal LocationPicker ─────────────────────────
-export default function LocationPicker({ onChange, initialPosition = null }) {
-  // ✅ Pas de position par défaut : initialisé à null sauf si initialPosition valide
+export default function LocationPicker({
+  onChange,
+  initialPosition = null,
+  mapHeight = "400px",
+}) {
   const [position, setPosition] = useState(
     initialPosition && initialPosition.lat && initialPosition.lng
       ? L.latLng(Number(initialPosition.lat), Number(initialPosition.lng))
@@ -147,7 +255,9 @@ export default function LocationPicker({ onChange, initialPosition = null }) {
   const [userLocation, setUserLocation] = useState(null);
   const [targetCoords, setTargetCoords] = useState(null);
   const [isLocating, setIsLocating] = useState(false);
-  const [geoStatus, setGeoStatus] = useState(null); // { type: 'success'|'error', message: string }
+  const [geoStatus, setGeoStatus] = useState(null);
+  const [locationName, setLocationName] = useState("");
+  const [showCardUnderButton, setShowCardUnderButton] = useState(false);
 
   // Synchronisation si initialPosition change depuis le parent
   useEffect(() => {
@@ -184,10 +294,34 @@ export default function LocationPicker({ onChange, initialPosition = null }) {
         setPosition(L.latLng(latitude, longitude));
         setTargetCoords(coords);
         setIsLocating(false);
+        setShowCardUnderButton(true);
+
         setGeoStatus({
           type: "success",
           message: "Position détectée ! Le marqueur a été placé à votre position.",
         });
+
+        // Géocodage inverse automatique pour identifier le quartier / commune
+        fetch(
+          `https://nominatim.openstreetmap.org/reverse?format=json&lat=${latitude}&lon=${longitude}&zoom=18&addressdetails=1`,
+          { headers: { "Accept-Language": "fr" } }
+        )
+          .then((res) => res.json())
+          .then((data) => {
+            const addr = data.address || {};
+            const place =
+              addr.suburb ||
+              addr.neighbourhood ||
+              addr.quarter ||
+              addr.road ||
+              addr.city ||
+              data.display_name?.split(",")[0] ||
+              "";
+            const city = addr.city || addr.town || addr.village || "";
+            const fullLabel = [place, city].filter(Boolean).join(", ");
+            if (fullLabel) setLocationName(fullLabel);
+          })
+          .catch(() => {});
 
         if (onChange) {
           onChange({ lat: latitude, lng: longitude });
@@ -197,7 +331,7 @@ export default function LocationPicker({ onChange, initialPosition = null }) {
         setIsLocating(false);
         let errorMsg = "Impossible d'obtenir votre position actuelle.";
         if (err.code === 1) {
-          errorMsg = "Autorisation GPS refusée. Veuillez autoriser la localisation dans les réglages de votre navigateur.";
+          errorMsg = "Autorisation GPS refusée. Veuillez autoriser la localisation dans les réglages de votre appareil ou navigateur.";
         } else if (err.code === 2) {
           errorMsg = "Signal GPS indisponible. Veuillez vérifier votre réseau.";
         } else if (err.code === 3) {
@@ -216,11 +350,18 @@ export default function LocationPicker({ onChange, initialPosition = null }) {
   // ── Réinitialiser / Effacer le marqueur ──────────────────────
   const handleClearPosition = () => {
     setPosition(null);
+    setUserLocation(null);
+    setLocationName("");
+    setShowCardUnderButton(false);
     setGeoStatus(null);
     if (onChange) {
       onChange({ lat: null, lng: null });
     }
   };
+
+  const activeCoordinates = position
+    ? { lat: position.lat, lng: position.lng }
+    : userLocation;
 
   return (
     <div className="space-y-3">
@@ -264,7 +405,7 @@ export default function LocationPicker({ onChange, initialPosition = null }) {
           ) : (
             <span className="inline-flex items-center gap-1 text-amber-600 font-medium bg-amber-50 px-2.5 py-1 rounded-lg border border-amber-200/60">
               <AlertCircle className="w-3.5 h-3.5" />
-              Aucun marqueur — Cliquez sur la carte ou utilisez « Me géolocaliser »
+              Aucun marqueur — Cliquez sur la carte ou utilisez « Ma position »
             </span>
           )}
         </div>
@@ -300,7 +441,7 @@ export default function LocationPicker({ onChange, initialPosition = null }) {
       {/* ── Conteneur Carte Leaflet ── */}
       <div
         className="relative rounded-2xl overflow-hidden shadow-inner border border-slate-200 bg-slate-100"
-        style={{ height: "420px", width: "100%" }}
+        style={{ height: mapHeight, width: "100%" }}
       >
         <MapContainer
           center={viewportCenter}
@@ -317,10 +458,22 @@ export default function LocationPicker({ onChange, initialPosition = null }) {
           <MapViewController targetCoords={targetCoords} zoom={16} />
 
           {/* Écouteur de clic utilisateur */}
-          <MapClickHandler setPosition={setPosition} onChange={onChange} />
+          <MapClickHandler
+            setPosition={setPosition}
+            onChange={onChange}
+            setLocationName={setLocationName}
+            setShowCardUnderButton={setShowCardUnderButton}
+          />
 
-          {/* Bouton de localisation superposé */}
-          <FloatingLocateButton onLocate={handleLocateUser} isLocating={isLocating} />
+          {/* Bouton de localisation superposé AVEC position sous le bouton */}
+          <FloatingLocateButton
+            onLocate={handleLocateUser}
+            isLocating={isLocating}
+            activeCoords={activeCoordinates}
+            locationName={locationName}
+            showCard={showCardUnderButton}
+            onCloseCard={() => setShowCardUnderButton(false)}
+          />
 
           {/* Marqueur de la position de l'utilisateur (Point bleu pulsant) */}
           {userLocation && (
@@ -349,6 +502,7 @@ export default function LocationPicker({ onChange, initialPosition = null }) {
                   const marker = e.target;
                   const newPos = marker.getLatLng();
                   setPosition(newPos);
+                  setShowCardUnderButton(true);
                   if (onChange) {
                     onChange({ lat: newPos.lat, lng: newPos.lng });
                   }
@@ -386,12 +540,12 @@ export default function LocationPicker({ onChange, initialPosition = null }) {
               </span>
             </div>
             <span className="text-slate-400 italic">
-              💡 Vous pouvez déplacer le marqueur rouge en le glissant.
+              💡 Vous pouvez déplacer le marqueur en le glissant directement sur la carte.
             </span>
           </>
         ) : (
           <span className="text-slate-400">
-            🖱 Cliquez sur la carte ou utilisez <strong>« Me géolocaliser »</strong> pour positionner votre logement.
+            🖱 Cliquez sur la carte ou utilisez <strong>« Ma position »</strong> pour positionner votre logement.
           </span>
         )}
       </div>
