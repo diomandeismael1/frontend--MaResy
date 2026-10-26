@@ -1,6 +1,6 @@
 // src/components/property/LocationPicker.jsx
 import { MapContainer, TileLayer, Marker, Popup, useMapEvents, useMap } from "react-leaflet";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import L from "leaflet";
 import {
   Locate,
@@ -89,51 +89,37 @@ const propertyPinIcon = L.divIcon({
   popupAnchor: [0, -38],
 });
 
-// ── Contrôleur de vue Leaflet (centrage & flyTo fluide) ─────────
-function MapViewController({ targetCoords, zoom = 16 }) {
+// ── Enregistreur de référence et gestionnaire de redimensionnement de la carte ──
+function MapRefRegistrar({ onMapReady }) {
   const map = useMap();
   useEffect(() => {
-    if (targetCoords && targetCoords.lat && targetCoords.lng) {
-      map.flyTo([targetCoords.lat, targetCoords.lng], zoom, {
-        duration: 1.2,
-      });
+    if (map) {
+      onMapReady(map);
+      // Invalidation immédiate et différée pour les conteneurs dynamiques (tabs, modales)
+      map.invalidateSize();
+      const t1 = setTimeout(() => map.invalidateSize(), 150);
+      const t2 = setTimeout(() => map.invalidateSize(), 400);
+
+      const handleResize = () => {
+        map.invalidateSize();
+      };
+      window.addEventListener("resize", handleResize);
+
+      return () => {
+        clearTimeout(t1);
+        clearTimeout(t2);
+        window.removeEventListener("resize", handleResize);
+      };
     }
-  }, [targetCoords, map, zoom]);
+  }, [map, onMapReady]);
   return null;
 }
 
-// ── Écouteur des clics sur la carte ────────────────────────────
-function MapClickHandler({ setPosition, onChange, setLocationName, setShowCardUnderButton }) {
+// ── Écouteur des clics sur la carte (uniquement sur le canevas de tuiles) ───────
+function MapClickHandler({ onMapClick }) {
   useMapEvents({
     click(e) {
-      const { lat, lng } = e.latlng;
-      setPosition(e.latlng);
-      setShowCardUnderButton(true);
-
-      // Géocodage inverse léger
-      fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}&zoom=18&addressdetails=1`, {
-        headers: { "Accept-Language": "fr" },
-      })
-        .then((res) => res.json())
-        .then((data) => {
-          const addr = data.address || {};
-          const place =
-            addr.suburb ||
-            addr.neighbourhood ||
-            addr.quarter ||
-            addr.road ||
-            addr.city ||
-            data.display_name?.split(",")[0] ||
-            "";
-          const city = addr.city || addr.town || addr.village || "";
-          const fullLabel = [place, city].filter(Boolean).join(", ");
-          if (fullLabel) setLocationName(fullLabel);
-        })
-        .catch(() => {});
-
-      if (onChange) {
-        onChange({ lat, lng });
-      }
+      onMapClick(e.latlng);
     },
   });
   return null;
@@ -148,8 +134,39 @@ function FloatingLocateButton({
   showCard,
   onCloseCard,
 }) {
+  const containerRef = useRef(null);
+
+  // Isolation totale des événements : empêche toute propagation vers la carte Leaflet
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el) return;
+
+    // API Leaflet officielle pour désactiver la propagation des clics et du zoom molette
+    L.DomEvent.disableClickPropagation(el);
+    L.DomEvent.disableScrollPropagation(el);
+
+    const stopPropagationHandler = (e) => {
+      e.stopPropagation();
+    };
+
+    el.addEventListener("mousedown", stopPropagationHandler);
+    el.addEventListener("click", stopPropagationHandler);
+    el.addEventListener("dblclick", stopPropagationHandler);
+    el.addEventListener("pointerdown", stopPropagationHandler);
+    el.addEventListener("touchstart", stopPropagationHandler);
+
+    return () => {
+      el.removeEventListener("mousedown", stopPropagationHandler);
+      el.removeEventListener("click", stopPropagationHandler);
+      el.removeEventListener("dblclick", stopPropagationHandler);
+      el.removeEventListener("pointerdown", stopPropagationHandler);
+      el.removeEventListener("touchstart", stopPropagationHandler);
+    };
+  }, []);
+
   return (
     <div
+      ref={containerRef}
       className="absolute top-3 right-3 z-[1000] flex flex-col items-end gap-2 pointer-events-auto select-none"
       onMouseDown={(e) => e.stopPropagation()}
       onClick={(e) => e.stopPropagation()}
@@ -164,7 +181,7 @@ function FloatingLocateButton({
           onLocate();
         }}
         disabled={isLocating}
-        title="Détecter ma position GPS et placer le marqueur sur la carte"
+        title="Détecter ma position GPS et centrer la carte"
         className="flex items-center gap-2 px-3.5 py-2.5 bg-white/95 hover:bg-white text-slate-800 hover:text-blue-600 rounded-2xl shadow-xl border border-slate-200/90 backdrop-blur-md text-xs font-bold transition-all hover:scale-105 active:scale-95 disabled:opacity-50 cursor-pointer group"
       >
         {isLocating ? (
@@ -174,7 +191,9 @@ function FloatingLocateButton({
             <Locate className="w-3.5 h-3.5 text-blue-600" />
           </div>
         )}
-        <span className="font-semibold text-slate-800 group-hover:text-blue-700">Ma position</span>
+        <span className="font-semibold text-slate-800 group-hover:text-blue-700">
+          {isLocating ? "Recherche GPS…" : "Ma position"}
+        </span>
       </button>
 
       {/* ── Position affichée directement sous le bouton sur la carte ── */}
@@ -246,6 +265,7 @@ export default function LocationPicker({
   initialPosition = null,
   mapHeight = "400px",
 }) {
+  const [map, setMap] = useState(null);
   const [position, setPosition] = useState(
     initialPosition && initialPosition.lat && initialPosition.lng
       ? L.latLng(Number(initialPosition.lat), Number(initialPosition.lng))
@@ -253,7 +273,6 @@ export default function LocationPicker({
   );
 
   const [userLocation, setUserLocation] = useState(null);
-  const [targetCoords, setTargetCoords] = useState(null);
   const [isLocating, setIsLocating] = useState(false);
   const [geoStatus, setGeoStatus] = useState(null);
   const [locationName, setLocationName] = useState("");
@@ -262,23 +281,53 @@ export default function LocationPicker({
   // Synchronisation si initialPosition change depuis le parent
   useEffect(() => {
     if (initialPosition && initialPosition.lat && initialPosition.lng) {
-      setPosition(L.latLng(Number(initialPosition.lat), Number(initialPosition.lng)));
+      const newPos = L.latLng(Number(initialPosition.lat), Number(initialPosition.lng));
+      setPosition(newPos);
+      if (map) {
+        map.invalidateSize();
+        map.setView([newPos.lat, newPos.lng], map.getZoom() || 15);
+      }
     } else if (!initialPosition) {
       setPosition(null);
     }
-  }, [initialPosition]);
+  }, [initialPosition, map]);
 
-  // Centre de la vue caméra : position existante ou Abidjan sans placer de marqueur
-  const viewportCenter = position
+  // Centre initial par défaut (Abidjan si non défini)
+  const initialCenter = position
     ? [position.lat, position.lng]
     : [5.359952, -4.008256];
 
-  // ── Géolocalisation de l'utilisateur ─────────────────────────
-  const handleLocateUser = () => {
+  // ── Géocodage inverse automatique (Nominatim) ────────────────
+  const reverseGeocode = useCallback((lat, lng) => {
+    fetch(
+      `https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}&zoom=18&addressdetails=1`,
+      { headers: { "Accept-Language": "fr" } }
+    )
+      .then((res) => res.json())
+      .then((data) => {
+        const addr = data.address || {};
+        const place =
+          addr.suburb ||
+          addr.neighbourhood ||
+          addr.quarter ||
+          addr.road ||
+          addr.city ||
+          data.display_name?.split(",")[0] ||
+          "";
+        const city = addr.city || addr.town || addr.village || "";
+        const fullLabel = [place, city].filter(Boolean).join(", ");
+        if (fullLabel) setLocationName(fullLabel);
+      })
+      .catch(() => {});
+  }, []);
+
+  // ── Géolocalisation robuste du navigateur ─────────────────────
+  const handleLocateUser = useCallback(() => {
     if (!navigator.geolocation) {
       setGeoStatus({
         type: "error",
-        message: "La géolocalisation n'est pas supportée par votre navigateur.",
+        message:
+          "La géolocalisation n'est pas supportée par votre navigateur. Veuillez cliquer directement sur la carte.",
       });
       return;
     }
@@ -289,63 +338,72 @@ export default function LocationPicker({
     navigator.geolocation.getCurrentPosition(
       (pos) => {
         const { latitude, longitude } = pos.coords;
-        const coords = { lat: latitude, lng: longitude };
-        setUserLocation(coords);
-        setPosition(L.latLng(latitude, longitude));
-        setTargetCoords(coords);
-        setIsLocating(false);
+        const latLng = L.latLng(latitude, longitude);
+
+        // Mise à jour des états
+        setUserLocation({ lat: latitude, lng: longitude });
+        setPosition(latLng);
         setShowCardUnderButton(true);
+        setIsLocating(false);
+
+        // Recentrage dynamique et fluide de la carte
+        if (map) {
+          map.invalidateSize();
+          map.flyTo([latitude, longitude], 16, {
+            animate: true,
+            duration: 1.2,
+          });
+        }
 
         setGeoStatus({
           type: "success",
-          message: "Position détectée ! Le marqueur a été placé à votre position.",
+          message: "Position détectée ! Le marqueur a été placé à votre emplacement.",
         });
 
-        // Géocodage inverse automatique pour identifier le quartier / commune
-        fetch(
-          `https://nominatim.openstreetmap.org/reverse?format=json&lat=${latitude}&lon=${longitude}&zoom=18&addressdetails=1`,
-          { headers: { "Accept-Language": "fr" } }
-        )
-          .then((res) => res.json())
-          .then((data) => {
-            const addr = data.address || {};
-            const place =
-              addr.suburb ||
-              addr.neighbourhood ||
-              addr.quarter ||
-              addr.road ||
-              addr.city ||
-              data.display_name?.split(",")[0] ||
-              "";
-            const city = addr.city || addr.town || addr.village || "";
-            const fullLabel = [place, city].filter(Boolean).join(", ");
-            if (fullLabel) setLocationName(fullLabel);
-          })
-          .catch(() => {});
-
+        // Notification au composant parent
         if (onChange) {
           onChange({ lat: latitude, lng: longitude });
         }
+
+        // Récupération de l'adresse / quartier
+        reverseGeocode(latitude, longitude);
       },
       (err) => {
         setIsLocating(false);
-        let errorMsg = "Impossible d'obtenir votre position actuelle.";
+        let errorMsg =
+          "Veuillez autoriser l'accès à votre position ou cliquer directement sur la carte.";
         if (err.code === 1) {
-          errorMsg = "Autorisation GPS refusée. Veuillez autoriser la localisation dans les réglages de votre appareil ou navigateur.";
+          errorMsg =
+            "Accès GPS refusé. Veuillez autoriser l'accès à votre position dans les réglages de votre appareil/navigateur, ou cliquer directement sur la carte.";
         } else if (err.code === 2) {
-          errorMsg = "Signal GPS indisponible. Veuillez vérifier votre réseau.";
+          errorMsg =
+            "Signal GPS indisponible. Veuillez vérifier votre réseau ou cliquer directement sur la carte.";
         } else if (err.code === 3) {
-          errorMsg = "Délai d'attente dépassé pour la géolocalisation.";
+          errorMsg =
+            "Délai d'attente dépassé pour la localisation. Veuillez réessayer ou cliquer directement sur la carte.";
         }
         setGeoStatus({ type: "error", message: errorMsg });
       },
       {
         enableHighAccuracy: true,
-        timeout: 12000,
+        timeout: 10000,
         maximumAge: 0,
       }
     );
-  };
+  }, [map, onChange, reverseGeocode]);
+
+  // ── Clic légitime sur la carte ───────────────────────────────
+  const handleMapClick = useCallback(
+    (latlng) => {
+      setPosition(latlng);
+      setShowCardUnderButton(true);
+      if (onChange) {
+        onChange({ lat: latlng.lat, lng: latlng.lng });
+      }
+      reverseGeocode(latlng.lat, latlng.lng);
+    },
+    [onChange, reverseGeocode]
+  );
 
   // ── Réinitialiser / Effacer le marqueur ──────────────────────
   const handleClearPosition = () => {
@@ -372,7 +430,7 @@ export default function LocationPicker({
             type="button"
             onClick={handleLocateUser}
             disabled={isLocating}
-            className="inline-flex items-center gap-2 px-3.5 py-2 bg-blue-50 hover:bg-blue-100 text-blue-700 rounded-xl text-xs font-semibold transition-all shadow-sm border border-blue-200/60 active:scale-95 disabled:opacity-50"
+            className="inline-flex items-center gap-2 px-3.5 py-2 bg-blue-50 hover:bg-blue-100 text-blue-700 rounded-xl text-xs font-semibold transition-all shadow-sm border border-blue-200/60 active:scale-95 disabled:opacity-50 cursor-pointer"
           >
             {isLocating ? (
               <Loader2 className="w-4 h-4 animate-spin text-blue-600" />
@@ -386,7 +444,7 @@ export default function LocationPicker({
             <button
               type="button"
               onClick={handleClearPosition}
-              className="inline-flex items-center gap-1.5 px-2.5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-600 rounded-xl text-xs font-medium transition-all"
+              className="inline-flex items-center gap-1.5 px-2.5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-600 rounded-xl text-xs font-medium transition-all cursor-pointer"
               title="Effacer l'emplacement sélectionné"
             >
               <RotateCcw className="w-3.5 h-3.5 text-slate-500" />
@@ -431,7 +489,7 @@ export default function LocationPicker({
           <button
             type="button"
             onClick={() => setGeoStatus(null)}
-            className="text-xs underline hover:opacity-80"
+            className="text-xs underline hover:opacity-80 cursor-pointer"
           >
             Fermer
           </button>
@@ -444,7 +502,7 @@ export default function LocationPicker({
         style={{ height: mapHeight, width: "100%" }}
       >
         <MapContainer
-          center={viewportCenter}
+          center={initialCenter}
           zoom={position ? 15 : 12}
           style={{ height: "100%", width: "100%" }}
           scrollWheelZoom={true}
@@ -454,16 +512,11 @@ export default function LocationPicker({
             url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
           />
 
-          {/* Contrôleur de centrage de caméra */}
-          <MapViewController targetCoords={targetCoords} zoom={16} />
+          {/* Enregistreur d'instance Map et gestionnaire de taille */}
+          <MapRefRegistrar onMapReady={setMap} />
 
-          {/* Écouteur de clic utilisateur */}
-          <MapClickHandler
-            setPosition={setPosition}
-            onChange={onChange}
-            setLocationName={setLocationName}
-            setShowCardUnderButton={setShowCardUnderButton}
-          />
+          {/* Écouteur de clic utilisateur sur la carte uniquement */}
+          <MapClickHandler onMapClick={handleMapClick} />
 
           {/* Bouton de localisation superposé AVEC position sous le bouton */}
           <FloatingLocateButton
@@ -506,6 +559,7 @@ export default function LocationPicker({
                   if (onChange) {
                     onChange({ lat: newPos.lat, lng: newPos.lng });
                   }
+                  reverseGeocode(newPos.lat, newPos.lng);
                 },
               }}
             >
