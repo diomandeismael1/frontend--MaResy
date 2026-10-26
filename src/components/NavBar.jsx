@@ -66,7 +66,10 @@ export default function Navbar() {
               Accueil
             </Link>
 
+<<<<<<< HEAD
 
+=======
+>>>>>>> c71c7c561989d53f929721c517f1a32435362f53
             {(!isAuthenticated || role !== 'client') && (
               <Link to="/subscriptions" className="text-text-main hover:text-secondary font-medium transition-colors">
                 Tarifs
