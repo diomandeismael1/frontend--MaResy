@@ -31,6 +31,11 @@ import {
   Warehouse,
   Calendar,
   Image as ImageIcon,
+  Video,
+  Clapperboard,
+  Trash2,
+  UploadCloud,
+  Play,
 } from 'lucide-react';
 
 import api from '../services/api';
@@ -144,6 +149,14 @@ export default function EditPropertyPage() {
   });
 
   const [currentImages, setCurrentImages] = useState([]);
+  const [videoUrl, setVideoUrl] = useState('');
+  const [videoThumbnail, setVideoThumbnail] = useState('');
+  const [videoFile, setVideoFile] = useState(null);
+  const [videoPreview, setVideoPreview] = useState('');
+  const [videoUploading, setVideoUploading] = useState(false);
+  const [videoProgress, setVideoProgress] = useState(0);
+  const [videoError, setVideoError] = useState('');
+  const [videoSuccess, setVideoSuccess] = useState('');
 
   // Chargement du bien depuis l'API
   useEffect(() => {
@@ -205,6 +218,8 @@ export default function EditPropertyPage() {
         });
 
         setCurrentImages(Array.isArray(data.images) ? data.images : []);
+        setVideoUrl(data.video_url || '');
+        setVideoThumbnail(data.video_thumbnail || '');
       })
       .catch((err) => {
         if (!isMounted) return;
@@ -218,6 +233,80 @@ export default function EditPropertyPage() {
       isMounted = false;
     };
   }, [id]);
+
+  // Gestion de la sélection d'un fichier vidéo
+  const handleVideoFileSelect = (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    // Limite 30 Mo
+    if (file.size > 30 * 1024 * 1024) {
+      setVideoError("La vidéo dépasse la taille maximale autorisée de 30 Mo.");
+      return;
+    }
+
+    setVideoError('');
+    setVideoSuccess('');
+    setVideoFile(file);
+    setVideoPreview(URL.createObjectURL(file));
+  };
+
+  // Téléversement vidéo vers Cloudinary / Backend
+  const handleUploadVideo = async () => {
+    if (!videoFile) return;
+    setVideoUploading(true);
+    setVideoProgress(0);
+    setVideoError('');
+    setVideoSuccess('');
+
+    try {
+      const uploadData = new FormData();
+      uploadData.append('video', videoFile);
+
+      const res = await api.post(`/properties/${id}/video`, uploadData, {
+        headers: { 'Content-Type': 'multipart/form-data' },
+        onUploadProgress: (progressEvent) => {
+          if (progressEvent.total) {
+            const percent = Math.round((progressEvent.loaded * 100) / progressEvent.total);
+            setVideoProgress(percent);
+          }
+        },
+      });
+
+      const updatedUrl = res.data?.video_url || '';
+      const updatedThumb = res.data?.video_thumbnail || '';
+      setVideoUrl(updatedUrl);
+      setVideoThumbnail(updatedThumb);
+      setVideoFile(null);
+      setVideoPreview('');
+      setVideoSuccess("Visite vidéo enregistrée avec succès ! Elle est désormais visible dans le flux des Réels IMOYA.");
+    } catch (err) {
+      setVideoError(err.response?.data?.error || "Erreur lors du téléversement de la vidéo.");
+    } finally {
+      setVideoUploading(false);
+    }
+  };
+
+  // Suppression de la vidéo existante
+  const handleDeleteVideo = async () => {
+    if (!window.confirm("Êtes-vous sûr de vouloir retirer la vidéo de visite de cette annonce ?")) return;
+    setVideoUploading(true);
+    setVideoError('');
+    setVideoSuccess('');
+
+    try {
+      await api.delete(`/properties/${id}/video`);
+      setVideoUrl('');
+      setVideoThumbnail('');
+      setVideoFile(null);
+      setVideoPreview('');
+      setVideoSuccess("La vidéo a été supprimée avec succès.");
+    } catch (err) {
+      setVideoError(err.response?.data?.error || "Erreur lors de la suppression de la vidéo.");
+    } finally {
+      setVideoUploading(false);
+    }
+  };
 
   const listingType = formData.listing_type || 'residence';
   const isLand = listingType === 'sale_land' || listingType === 'rent_land';
@@ -1353,11 +1442,184 @@ export default function EditPropertyPage() {
                   })}
                 </div>
               )}
+
+              {/* ═══════════ SECTION VIDÉO & RÉELS IMOYA ═══════════ */}
+              <div className="pt-8 border-t border-slate-200 space-y-6">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <span className="p-2 rounded-xl bg-[#123C32] text-[#E5C78B]">
+                        <Clapperboard className="w-5 h-5" />
+                      </span>
+                      <div>
+                        <h4 className="text-lg font-bold text-slate-900 flex items-center gap-2">
+                          <span>Visite Vidéo & Réels IMOYA</span>
+                          <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-[#E5C78B]/20 text-[#123C32] border border-[#E5C78B]/40">
+                            Mobile First
+                          </span>
+                        </h4>
+                        <p className="text-xs text-slate-500 mt-0.5">
+                          Offrez aux locataires une immersion totale en vidéo courte. Votre annonce sera automatiquement mise en avant dans le flux Réels de l'application !
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Messages de statut vidéo */}
+                {videoError && (
+                  <div className="p-3.5 rounded-2xl bg-rose-50 border border-rose-200 text-rose-800 text-xs font-semibold flex items-center justify-between gap-2">
+                    <span>{videoError}</span>
+                    <button type="button" onClick={() => setVideoError('')} className="font-bold">✕</button>
+                  </div>
+                )}
+                {videoSuccess && (
+                  <div className="p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold flex items-center justify-between gap-2">
+                    <span>{videoSuccess}</span>
+                    <button type="button" onClick={() => setVideoSuccess('')} className="font-bold">✕</button>
+                  </div>
+                )}
+
+                {/* Vidéo existante enregistrée */}
+                {videoUrl && !videoFile && (
+                  <div className="p-5 rounded-3xl bg-slate-900 text-white space-y-4">
+                    <div className="flex items-center justify-between flex-wrap gap-2">
+                      <div className="flex items-center gap-2 text-xs font-bold text-[#E5C78B]">
+                        <span className="w-2 h-2 rounded-full bg-[#E5C78B] animate-ping" />
+                        <span>Vidéo active sur l'annonce et les Réels</span>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={handleDeleteVideo}
+                        disabled={videoUploading}
+                        className="px-3.5 py-1.5 rounded-xl bg-rose-500/20 hover:bg-rose-500/40 text-rose-300 font-bold text-xs flex items-center gap-1.5 border border-rose-500/30 transition disabled:opacity-50 cursor-pointer"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                        <span>Supprimer la vidéo</span>
+                      </button>
+                    </div>
+
+                    <div className="relative max-w-sm mx-auto aspect-9/16 sm:aspect-16/9 rounded-2xl overflow-hidden bg-black border border-white/10 shadow-2xl">
+                      <video
+                        src={videoUrl}
+                        poster={videoThumbnail || undefined}
+                        controls
+                        playsInline
+                        className="w-full h-full object-contain"
+                      />
+                    </div>
+                  </div>
+                )}
+
+                {/* Aperçu du fichier vidéo local sélectionné mais pas encore téléversé */}
+                {videoFile && (
+                  <div className="p-5 rounded-3xl bg-slate-50 border-2 border-emerald-300 space-y-4">
+                    <div className="flex items-center justify-between flex-wrap gap-2">
+                      <div>
+                        <span className="text-xs font-bold text-emerald-800">
+                          Fichier sélectionné : {videoFile.name}
+                        </span>
+                        <p className="text-[11px] text-slate-500">
+                          Taille : {(videoFile.size / (1024 * 1024)).toFixed(1)} Mo / 30 Mo max
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setVideoFile(null);
+                          setVideoPreview('');
+                        }}
+                        disabled={videoUploading}
+                        className="text-xs font-bold text-slate-500 hover:text-slate-800"
+                      >
+                        Annuler
+                      </button>
+                    </div>
+
+                    {videoPreview && (
+                      <div className="max-w-xs mx-auto aspect-9/16 rounded-2xl overflow-hidden bg-black shadow-md">
+                        <video
+                          src={videoPreview}
+                          controls
+                          playsInline
+                          className="w-full h-full object-contain"
+                        />
+                      </div>
+                    )}
+
+                    {/* Barre de progression d'upload */}
+                    {videoUploading && (
+                      <div className="space-y-2 pt-2">
+                        <div className="flex justify-between text-xs font-bold text-emerald-700">
+                          <span>Téléversement en cours sur Cloudinary…</span>
+                          <span>{videoProgress}%</span>
+                        </div>
+                        <div className="w-full h-3 rounded-full bg-slate-200 overflow-hidden">
+                          <div
+                            className="h-full bg-gradient-to-r from-[#123C32] to-[#E5C78B] transition-all duration-300"
+                            style={{ width: `${videoProgress}%` }}
+                          />
+                        </div>
+                      </div>
+                    )}
+
+                    <div className="flex justify-end gap-3 pt-2">
+                      <button
+                        type="button"
+                        onClick={handleUploadVideo}
+                        disabled={videoUploading}
+                        className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#123C32] to-[#28665A] hover:brightness-110 text-white font-bold text-xs sm:text-sm shadow-md flex items-center gap-2 disabled:opacity-50 transition cursor-pointer"
+                      >
+                        {videoUploading ? (
+                          <>
+                            <Loader2 className="w-4 h-4 animate-spin text-[#E5C78B]" />
+                            <span>Téléversement…</span>
+                          </>
+                        ) : (
+                          <>
+                            <UploadCloud className="w-4 h-4 text-[#E5C78B]" />
+                            <span>Confirmer & Téléverser la vidéo</span>
+                          </>
+                        )}
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                {/* Formulaire de sélection / Drag and Drop si aucune vidéo en attente */}
+                {!videoFile && (
+                  <div className="relative border-2 border-dashed border-slate-300 hover:border-[#123C32] bg-slate-50/60 rounded-3xl p-6 sm:p-8 text-center transition group">
+                    <input
+                      type="file"
+                      accept="video/mp4,video/webm,video/quicktime,video/x-m4v"
+                      onChange={handleVideoFileSelect}
+                      disabled={videoUploading}
+                      className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10"
+                    />
+                    <div className="space-y-2 max-w-sm mx-auto">
+                      <div className="w-12 h-12 rounded-2xl bg-white border border-slate-200 flex items-center justify-center text-slate-700 mx-auto group-hover:scale-110 group-hover:bg-[#123C32] group-hover:text-[#E5C78B] transition shadow-xs">
+                        <Video className="w-6 h-6" />
+                      </div>
+                      <h5 className="font-bold text-sm text-slate-800">
+                        {videoUrl ? 'Remplacer la vidéo existante' : 'Ajouter une courte vidéo (Réel)'}
+                      </h5>
+                      <p className="text-xs text-slate-500 leading-relaxed">
+                        Glissez-déposez un fichier vidéo ou cliquez pour parcourir. Format vertical recommandé (durée idéale 15 à 60s, max 30 Mo).
+                      </p>
+                      <div className="pt-2 flex items-center justify-center gap-2 text-[10px] text-slate-400 font-medium">
+                        <span className="px-2 py-0.5 rounded-md bg-white border border-slate-200">MP4</span>
+                        <span className="px-2 py-0.5 rounded-md bg-white border border-slate-200">WebM</span>
+                        <span className="px-2 py-0.5 rounded-md bg-white border border-slate-200">MOV</span>
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </div>
             </div>
           )}
 
-          {/* BARRE D'ACTIONS INFERIEURE FLOTTANTE */}
-          <div className="fixed bottom-0 left-0 right-0 bg-white/95 backdrop-blur-md border-t border-slate-200 py-4 px-4 sm:px-6 z-20 shadow-lg">
+          {/* BARRE D'ACTIONS INFERIEURE FLOTTANTE AVEC ZONE DE SÉCURITÉ */}
+          <div className="fixed bottom-0 left-0 right-0 bg-white/95 backdrop-blur-md border-t border-slate-200 pt-4 pb-[calc(1rem+env(safe-area-inset-bottom,0px))] px-4 sm:px-6 z-20 shadow-lg">
             <div className="max-w-7xl mx-auto flex items-center justify-between gap-4">
               <div className="flex items-center gap-2 text-xs text-slate-500">
                 <span className="font-bold text-slate-700">Propriété :</span>

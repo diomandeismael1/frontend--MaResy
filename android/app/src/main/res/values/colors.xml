@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="colorPrimary">#123C32</color>
+    <color name="colorPrimaryDark">#0E2E26</color>
+    <color name="colorAccent">#E5C78B</color>
+    <color name="imoya_primary">#123C32</color>
+    <color name="imoya_secondary">#28665A</color>
+    <color name="imoya_gold">#E5C78B</color>
+    <color name="imoya_background">#F8F6F0</color>
+</resources>

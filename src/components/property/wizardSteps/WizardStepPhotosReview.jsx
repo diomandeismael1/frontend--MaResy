@@ -14,9 +14,11 @@ import {
   Loader2,
   AlertCircle,
   ArrowLeft,
-  Sparkles,
   FileText,
+  Video,
+  Clapperboard,
 } from 'lucide-react';
+import api from '../../../services/api';
 import {
   addMyProperties,
   uploadPropertyImages,
@@ -40,7 +42,24 @@ export default function WizardStepPhotosReview() {
   const [showUpgradeModal, setShowUpgradeModal] = useState(false);
   const [upgradeInfo, setUpgradeInfo] = useState({});
 
-  // Synchronisation des aperçus
+  // Gestion vidéo pour le flux Réels
+  const [videoFile, setVideoFile] = useState(formData.videoFile || null);
+  const [videoPreview, setVideoPreview] = useState('');
+  const [videoUploading, setVideoUploading] = useState(false);
+  const [videoProgress, setVideoProgress] = useState(0);
+
+  // Synchronisation aperçu vidéo
+  React.useEffect(() => {
+    if (videoFile instanceof File) {
+      const url = URL.createObjectURL(videoFile);
+      setVideoPreview(url);
+      return () => URL.revokeObjectURL(url);
+    } else {
+      setVideoPreview('');
+    }
+  }, [videoFile]);
+
+  // Synchronisation des aperçus photos
   React.useEffect(() => {
     if (files.length > 0) {
       const urls = files.map((file) =>
@@ -230,6 +249,28 @@ export default function WizardStepPhotosReview() {
       );
     }
 
+    // 2.bis Téléversement de la vidéo si présente
+    if (videoFile instanceof File && createdProp?.id) {
+      try {
+        setVideoUploading(true);
+        const videoFormData = new FormData();
+        videoFormData.append('video', videoFile);
+        await api.post(`/properties/${createdProp.id}/video`, videoFormData, {
+          headers: { 'Content-Type': 'multipart/form-data' },
+          onUploadProgress: (progressEvent) => {
+            if (progressEvent.total) {
+              const pct = Math.round((progressEvent.loaded * 100) / progressEvent.total);
+              setVideoProgress(pct);
+            }
+          },
+        });
+      } catch (vidErr) {
+        console.warn('[WizardStepPhotosReview] Échec du téléversement vidéo:', vidErr);
+      } finally {
+        setVideoUploading(false);
+      }
+    }
+
     // 3. Activation finale
     if (createdProp?.id) {
       await dispatch(activateProperty(createdProp.id));
@@ -364,6 +405,85 @@ export default function WizardStepPhotosReview() {
                 </div>
               </div>
             ))}
+          </div>
+        )}
+      </div>
+
+      {/* 1.bis SECTION VISITE VIDÉO & RÉELS IMOYA */}
+      <div className="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200/80 shadow-sm space-y-6">
+        <div className="flex items-center justify-between flex-wrap gap-2">
+          <div className="flex items-center gap-2.5">
+            <div className="p-2.5 rounded-2xl bg-[#123C32] text-[#E5C78B]">
+              <Clapperboard className="w-5 h-5" />
+            </div>
+            <div>
+              <h3 className="text-lg font-bold text-slate-800 flex items-center gap-2">
+                <span>Visite Vidéo & Réels IMOYA</span>
+                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#E5C78B]/20 text-[#123C32] border border-[#E5C78B]/40">
+                  Optionnel
+                </span>
+              </h3>
+              <p className="text-xs text-slate-500 mt-0.5">
+                Une vidéo courte (15s à 60s) propulse votre annonce dans l'onglet « Réels » de l'application mobile.
+              </p>
+            </div>
+          </div>
+
+          {!videoFile && (
+            <label className="cursor-pointer inline-flex items-center gap-2 px-4 py-2 rounded-2xl bg-[#123C32]/10 text-[#123C32] hover:bg-[#123C32]/20 font-bold text-xs transition-colors">
+              <UploadCloud className="w-4 h-4 text-[#123C32]" />
+              <span>Choisir une vidéo</span>
+              <input
+                type="file"
+                accept="video/mp4,video/webm,video/quicktime,video/x-m4v"
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  if (!file) return;
+                  if (file.size > 30 * 1024 * 1024) {
+                    setLocalError("La vidéo dépasse la taille maximale autorisée de 30 Mo.");
+                    return;
+                  }
+                  setVideoFile(file);
+                  dispatch(updateFormData({ videoFile: file }));
+                }}
+                className="hidden"
+              />
+            </label>
+          )}
+        </div>
+
+        {videoFile ? (
+          <div className="p-4 sm:p-5 rounded-2xl bg-slate-50 border border-slate-200 space-y-3">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-xs font-bold text-slate-800 truncate max-w-xs">{videoFile.name}</p>
+                <p className="text-[11px] text-slate-500">{(videoFile.size / (1024 * 1024)).toFixed(1)} Mo / 30 Mo</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setVideoFile(null);
+                  dispatch(updateFormData({ videoFile: null }));
+                }}
+                className="text-xs font-bold text-rose-600 hover:text-rose-700 p-1.5 rounded-lg hover:bg-rose-50 cursor-pointer"
+              >
+                Supprimer
+              </button>
+            </div>
+
+            {videoPreview && (
+              <div className="max-w-[220px] mx-auto aspect-9/16 rounded-xl overflow-hidden bg-black shadow-md">
+                <video src={videoPreview} controls playsInline className="w-full h-full object-contain" />
+              </div>
+            )}
+          </div>
+        ) : (
+          <div className="border-2 border-dashed border-slate-200 rounded-2xl p-6 text-center bg-slate-50/50">
+            <Video className="w-8 h-8 text-slate-400 mx-auto mb-2" />
+            <p className="text-xs text-slate-600 font-medium">
+              Aucune vidéo sélectionnée. Vous pourrez également en ajouter une ultérieurement depuis l'édition de votre annonce.
+            </p>
+            <p className="text-[10px] text-slate-400 mt-1">MP4, WebM ou MOV (max 30 Mo)</p>
           </div>
         )}
       </div>

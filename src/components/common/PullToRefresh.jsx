@@ -146,7 +146,9 @@ export default function PullToRefresh({ children }) {
         <div
           className="fixed left-0 right-0 z-50 flex justify-center pointer-events-none transition-all duration-200"
           style={{
-            top: isRefreshing ? '24px' : `${Math.max(12, pullDistance - 25)}px`,
+            top: isRefreshing
+              ? 'calc(24px + env(safe-area-inset-top, 0px))'
+              : `calc(${Math.max(12, pullDistance - 25)}px + env(safe-area-inset-top, 0px))`,
             opacity: Math.min(1, pullDistance / 25),
           }}
         >

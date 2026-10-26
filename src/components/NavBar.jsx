@@ -52,7 +52,7 @@ export default function Navbar() {
   const isOwner = isAnyHost || role === 'admin';
 
   return (
-    <nav className="bg-surface/95 backdrop-blur-md border-b border-border-soft sticky top-0 z-1000">
+    <nav className="bg-surface/95 backdrop-blur-md border-b border-border-soft sticky top-0 z-1000 pt-safe">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex justify-between items-center h-20">
           {/* LOGO OFFICIEL IMOYA */}

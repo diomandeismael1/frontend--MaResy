@@ -18,8 +18,10 @@ import HostRegisterPropertyWizard from './components/property/HostRegisterProper
 import AddMonthlyProperty from './components/rental_property/AddMonthlyProperty'
 import { fetchMe, logout } from './features/auth/authSlice'
 import { FetchFavorites } from './features/favorites/favoriteSlice'
-import { Route, BrowserRouter, Routes } from 'react-router-dom'
+import { Route, BrowserRouter, Routes, useLocation } from 'react-router-dom'
 import PullToRefresh from './components/common/PullToRefresh'
+import BottomNav from './components/layout/BottomNav'
+import ReelsPage from './pages/ReelsPage'
 import PropertyDetailPage from './pages/PropertyDetailPage'
 import RentalDetailPage from './pages/RentalDetailPage'
 import HostVisitsView from './components/rental_property/HostVisitsView'
@@ -39,9 +41,155 @@ import AdminPlansPage from './pages/admin/AdminPlansPage'
 import AboutFounderPage from './pages/AboutFounderPage'
 import EditPropertyPage from './pages/EditPropertyPage'
 import NotFound from './pages/NotFound'
+import useAndroidBackHandler from './hooks/useAndroidBackHandler'
+import useSafeArea from './hooks/useSafeArea'
 import './App.css'
 
+// Gestionnaire du bouton retour physique Android dans le contexte du BrowserRouter
+function AndroidBackButtonListener() {
+  useAndroidBackHandler();
+  return null;
+}
+
+function AppLayout() {
+  const location = useLocation();
+  const isReelsPage = location.pathname.startsWith('/reels');
+
+  return (
+    <PullToRefresh>
+      {!isReelsPage && <NavBar />}
+      <Routes>
+        {/* Routes publiques */}
+        <Route path="/comment-fonctionne" element={<HowItWorksPage />} />
+        <Route path="/login" element={<Login />} />
+        <Route path="/register" element={<Register />} />
+        <Route path="/register/client" element={<Register />} />
+        <Route path="/register/owner" element={<RegisterOwner />} />
+        <Route path="/forgot-password" element={<ForgotPassword />} />
+        <Route path="/reset-password" element={<ResetPassword />} />
+        <Route path="/verify-email" element={<VerifyEmail />} />
+        <Route path="/verify-email-sent" element={<VerificationPending />} />
+        <Route path="/" element={<Home />} />
+        <Route path="/reels" element={<ReelsPage />} />
+        <Route path="/properties/:id" element={<PropertyDetailPage />} />
+        <Route path="/rentals/:id" element={<RentalDetailPage />} />
+        <Route path="/terms" element={<TermsOfService />} />
+        <Route path="/privacy" element={<PrivacyPolicy />} />
+        <Route path="/subscriptions" element={<SubscriptionsPage />} />
+        <Route path="/pricing" element={<SubscriptionsPage />} />
+        <Route path="/a-propos" element={<AboutFounderPage />} />
+        <Route path="/parcours-fondateur" element={<AboutFounderPage />} />
+        <Route path="/about" element={<AboutFounderPage />} />
+
+        {/* Routes protégées générales */}
+        <Route path="/dashboard" element={
+          <ProtectedRoute>
+            <DashBoard />
+          </ProtectedRoute>
+        } />
+        <Route path="/profile" element={
+          <ProtectedRoute>
+            <Profile />
+          </ProtectedRoute>
+        } />
+
+        {/* Espace Visites Client */}
+        <Route path="/my-visits" element={
+          <ProtectedRoute>
+            <ClientVisitsView />
+          </ProtectedRoute>
+        } />
+
+        {/* Espace Réservations Client */}
+        <Route path="/my-bookings" element={
+          <ProtectedRoute>
+            <MyBookings />
+          </ProtectedRoute>
+        } />
+
+        {/* Espace Réservations Hôte */}
+        <Route path="/host-bookings" element={
+          <RoleBasedRoute allowedRoles={['residence_owner', 'host']}>
+            <HostBookings />
+          </RoleBasedRoute>
+        } />
+
+        {/* Routes protégées Propriétaires & Hôtes */}
+        <Route path="/myprops" element={
+          <RoleBasedRoute allowedRoles={['residence_owner', 'host', 'rental_owner', 'agency', 'real_estate_company', 'seller', 'individual_host']}>
+            <MyProperties />
+          </RoleBasedRoute>
+        } />
+        {/* Routes de création unifiée d'annonces */}
+        <Route path="/addproperty" element={
+          <RoleBasedRoute allowedRoles={['residence_owner', 'rental_owner', 'agency', 'real_estate_company', 'seller', 'host', 'individual_host']}>
+            <HostRegisterPropertyWizard />
+          </RoleBasedRoute>
+        } />
+        <Route path="/properties/new" element={
+          <RoleBasedRoute allowedRoles={['residence_owner', 'rental_owner', 'agency', 'real_estate_company', 'seller', 'host', 'individual_host']}>
+            <HostRegisterPropertyWizard />
+          </RoleBasedRoute>
+        } />
+        <Route path="/host/register-property" element={
+          <RoleBasedRoute allowedRoles={['residence_owner', 'rental_owner', 'agency', 'real_estate_company', 'seller', 'host', 'individual_host']}>
+            <HostRegisterPropertyWizard />
+          </RoleBasedRoute>
+        } />
+        <Route path="/properties/:id/edit" element={
+          <RoleBasedRoute allowedRoles={['residence_owner', 'rental_owner', 'agency', 'real_estate_company', 'seller', 'host', 'individual_host']}>
+            <EditPropertyPage />
+          </RoleBasedRoute>
+        } />
+
+        {/* Routes protégées Bailleur / Propriétaire de Location (rental_owner) */}
+        <Route path="/meslogements" element={
+          <RoleBasedRoute allowedRoles={['rental_owner', 'host', 'agency']}>
+            <MyRentalProperties />
+          </RoleBasedRoute>
+        } />
+        <Route path="/add-monthly-property" element={
+          <RoleBasedRoute allowedRoles={['rental_owner', 'host']}>
+            <AddMonthlyProperty />
+          </RoleBasedRoute>
+        } />
+        <Route path="/rentals/new" element={
+          <RoleBasedRoute allowedRoles={['rental_owner', 'host']}>
+            <AddMonthlyProperty />
+          </RoleBasedRoute>
+        } />
+
+        {/* Gestion des visites pour propriétaires */}
+        <Route path="/visits" element={
+          <RoleBasedRoute allowedRoles={['rental_owner', 'residence_owner', 'host', 'agency', 'real_estate_company', 'individual_host', 'seller']}>
+            <HostVisitsView />
+          </RoleBasedRoute>
+        } />
+
+        {/* Back-office Super Administration */}
+        <Route path="/admin" element={
+          <RoleBasedRoute allowedRoles={['admin']}>
+            <AdminDashboard />
+          </RoleBasedRoute>
+        } />
+        <Route path="/admin/plans" element={
+          <RoleBasedRoute allowedRoles={['admin']}>
+            <AdminPlansPage />
+          </RoleBasedRoute>
+        } />
+
+        {/* Page 404 introuvable */}
+        <Route path="*" element={<NotFound />} />
+      </Routes>
+      {!isReelsPage && <Footer />}
+      <BottomNav />
+    </PullToRefresh>
+  );
+}
+
 function App() {
+  // Configuration et gestion de la zone de sécurité Android (Status Bar & Safe Area)
+  useSafeArea();
 
   const dispatch = useDispatch();
 
@@ -62,140 +210,13 @@ function App() {
       window.removeEventListener('auth:session_expired', handleSessionExpired);
     };
   }, [dispatch]);
+
   return (
-    <>
-      <BrowserRouter>
-        <PullToRefresh>
-          <NavBar />
-        <Routes>
-
-          {/* Routes publiques */}
-          <Route path="/comment-fonctionne" element={<HowItWorksPage />} />
-          <Route path="/login" element={<Login />} />
-          <Route path="/register" element={<Register />} />
-          <Route path="/register/client" element={<Register />} />
-          <Route path="/register/owner" element={<RegisterOwner />} />
-          <Route path="/forgot-password" element={<ForgotPassword />} />
-          <Route path="/reset-password" element={<ResetPassword />} />
-          <Route path="/verify-email" element={<VerifyEmail />} />
-          <Route path="/verify-email-sent" element={<VerificationPending />} />
-          <Route path='/' element={<Home />} />
-          <Route path='/properties/:id' element={<PropertyDetailPage />} />
-          <Route path='/rentals/:id' element={<RentalDetailPage />} />
-          <Route path='/terms' element={<TermsOfService />} />
-          <Route path='/privacy' element={<PrivacyPolicy />} />
-          <Route path='/subscriptions' element={<SubscriptionsPage />} />
-          <Route path='/pricing' element={<SubscriptionsPage />} />
-          <Route path='/a-propos' element={<AboutFounderPage />} />
-          <Route path='/parcours-fondateur' element={<AboutFounderPage />} />
-          <Route path='/about' element={<AboutFounderPage />} />
-
-          {/* Routes protégées générales */}
-          <Route path="/dashboard" element={
-            <ProtectedRoute>
-              <DashBoard />
-            </ProtectedRoute>
-          } />
-          <Route path="/profile" element={
-            <ProtectedRoute>
-              <Profile />
-            </ProtectedRoute>
-          } />
-
-          {/* Espace Visites Client */}
-          <Route path="/my-visits" element={
-            <ProtectedRoute>
-              <ClientVisitsView />
-            </ProtectedRoute>
-          } />
-
-          {/* Espace Réservations Client */}
-          <Route path="/my-bookings" element={
-            <ProtectedRoute>
-              <MyBookings />
-            </ProtectedRoute>
-          } />
-
-          {/* Espace Réservations Hôte */}
-          <Route path="/host-bookings" element={
-            <RoleBasedRoute allowedRoles={['residence_owner', 'host']}>
-              <HostBookings />
-            </RoleBasedRoute>
-          } />
-
-          {/* Routes protégées Propriétaires & Hôtes */}
-          <Route path="/myprops" element={
-            <RoleBasedRoute allowedRoles={['residence_owner', 'host', 'rental_owner', 'agency', 'real_estate_company', 'seller', 'individual_host']}>
-              <MyProperties />
-            </RoleBasedRoute>
-          } />
-          {/* Routes de création unifiée d'annonces */}
-          <Route path='/addproperty' element={
-            <RoleBasedRoute allowedRoles={['residence_owner', 'rental_owner', 'agency', 'real_estate_company', 'seller', 'host', 'individual_host']}>
-              <HostRegisterPropertyWizard />
-            </RoleBasedRoute>
-          } />
-          <Route path='/properties/new' element={
-            <RoleBasedRoute allowedRoles={['residence_owner', 'rental_owner', 'agency', 'real_estate_company', 'seller', 'host', 'individual_host']}>
-              <HostRegisterPropertyWizard />
-            </RoleBasedRoute>
-          } />
-          <Route path='/host/register-property' element={
-            <RoleBasedRoute allowedRoles={['residence_owner', 'rental_owner', 'agency', 'real_estate_company', 'seller', 'host', 'individual_host']}>
-              <HostRegisterPropertyWizard />
-            </RoleBasedRoute>
-          } />
-          <Route path='/properties/:id/edit' element={
-            <RoleBasedRoute allowedRoles={['residence_owner', 'rental_owner', 'agency', 'real_estate_company', 'seller', 'host', 'individual_host']}>
-              <EditPropertyPage />
-            </RoleBasedRoute>
-          } />
-
-          {/* Routes protégées Bailleur / Propriétaire de Location (rental_owner) */}
-          <Route path="/meslogements" element={
-            <RoleBasedRoute allowedRoles={['rental_owner', 'host', 'agency']}>
-              <MyRentalProperties />
-            </RoleBasedRoute>
-          } />
-          <Route path="/add-monthly-property" element={
-            <RoleBasedRoute allowedRoles={['rental_owner', 'host']}>
-              <AddMonthlyProperty />
-            </RoleBasedRoute>
-          } />
-          <Route path="/rentals/new" element={
-            <RoleBasedRoute allowedRoles={['rental_owner', 'host']}>
-              <AddMonthlyProperty />
-            </RoleBasedRoute>
-          } />
-
-          {/* Gestion des visites pour propriétaires */}
-          <Route path="/visits" element={
-            <RoleBasedRoute allowedRoles={['rental_owner', 'residence_owner', 'host', 'agency', 'real_estate_company', 'individual_host', 'seller']}>
-              <HostVisitsView />
-            </RoleBasedRoute>
-          } />
-
-          {/* Back-office Super Administration */}
-          <Route path="/admin" element={
-            <RoleBasedRoute allowedRoles={['admin']}>
-              <AdminDashboard />
-            </RoleBasedRoute>
-          } />
-          <Route path="/admin/plans" element={
-            <RoleBasedRoute allowedRoles={['admin']}>
-              <AdminPlansPage />
-            </RoleBasedRoute>
-          } />
-
-          {/* Page 404 introuvable */}
-          <Route path="*" element={<NotFound />} />
-
-        </Routes>
-        <Footer />
-        </PullToRefresh>
-      </BrowserRouter>
-    </>
-  )
+    <BrowserRouter>
+      <AndroidBackButtonListener />
+      <AppLayout />
+    </BrowserRouter>
+  );
 }
 
-export default App
+export default App;

@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
+import { registerUser, clearAuthError } from '../features/auth/authSlice';
 import BrandLogo from '../components/common/BrandLogo';
 
 export default function RegisterClient() {
