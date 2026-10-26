@@ -17,6 +17,7 @@ import {
   FileText,
   Video,
   Clapperboard,
+  Sparkles,
 } from 'lucide-react';
 import api from '../../../services/api';
 import {
