@@ -17,7 +17,7 @@ import {
   FileText,
   Video,
   Clapperboard,
-  Sparkles,
+  Check,
 } from 'lucide-react';
 import api from '../../../services/api';
 import {
@@ -356,8 +356,8 @@ export default function WizardStepPhotosReview() {
             Formats acceptés : JPG, PNG, WEBP (Max 10 Mo par photo)
           </p>
           <div className="mt-3 inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">
-            <Sparkles className="w-3.5 h-3.5 text-emerald-600" />
-            <span>Optimisation WebP active : vos photos sont allégées pour un chargement rapide sur réseaux 3G/4G</span>
+            <Check className="w-3.5 h-3.5 text-emerald-600" />
+            <span>vos photos sont allégées pour un chargement rapide</span>
           </div>
         </div>
 

@@ -115,6 +115,18 @@ const authSlice = createSlice({
     clearAuthError: (state) => {
       state.error = null;
     },
+    setCredentials: (state, action) => {
+      state.user = action.payload.user;
+      state.isAuthenticated = true;
+      state.isCheckingAuth = false;
+      state.error = null;
+      if (action.payload.user) {
+        localStorage.setItem('user', JSON.stringify(action.payload.user));
+      }
+      if (action.payload.token) {
+        localStorage.setItem('token', action.payload.token);
+      }
+    },
   },
 
   extraReducers: (builder) => {
@@ -215,6 +227,6 @@ const authSlice = createSlice({
   },
 });
 
-export const { logout, clearAuthError } = authSlice.actions;
+export const { logout, clearAuthError, setCredentials } = authSlice.actions;
 
 export default authSlice.reducer;

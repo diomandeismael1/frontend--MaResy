@@ -147,7 +147,18 @@ export default function HostVisitsView() {
 
   // Modale de refus
   const [rejectModalVisit, setRejectModalVisit] = useState(null);
+  const [rejectReason, setRejectReason] = useState('');
+  const [rejectError, setRejectError] = useState(null);
   const [isSubmittingReject, setIsSubmittingReject] = useState(false);
+
+  const HOST_REJECT_REASONS = [
+    "Créneau horaire indisponible",
+    "Logement déjà réservé ou loué",
+    "Dossier ou profil incomplet",
+    "Impossibilité de se déplacer à cette date",
+    "Rénovations ou maintenance en cours",
+    "Autre motif",
+  ];
 
   // Toast
   const [toastMessage, setToastMessage] = useState(null);
@@ -221,19 +232,36 @@ export default function HostVisitsView() {
     }
   };
 
-  // Action refuser
+  // Action refuser avec motif obligatoire
   const handleRejectSubmit = async () => {
     if (!rejectModalVisit) return;
+    const trimmedReason = rejectReason.trim();
+    if (!trimmedReason) {
+      setRejectError("Le motif du refus est obligatoire. Veuillez sélectionner ou renseigner une raison.");
+      return;
+    }
+
     try {
       setIsSubmittingReject(true);
-      await api.put(`/visit-requests/${rejectModalVisit.id}/status`, { status: 'rejected' });
+      setRejectError(null);
+      await api.put(`/visit-requests/${rejectModalVisit.id}/status`, {
+        status: 'rejected',
+        reason: trimmedReason,
+        host_notes: trimmedReason
+      });
       setVisits((prev) =>
-        prev.map((v) => (v.id === rejectModalVisit.id ? { ...v, status: 'rejected' } : v))
+        prev.map((v) =>
+          v.id === rejectModalVisit.id
+            ? { ...v, status: 'rejected', cancellation_reason: trimmedReason, host_notes: trimmedReason }
+            : v
+        )
       );
       showToast("La demande de visite a été refusée.");
       setRejectModalVisit(null);
-    } catch {
-      showToast("Erreur lors du refus de la visite.");
+      setRejectReason('');
+      setRejectError(null);
+    } catch (err) {
+      setRejectError(err?.response?.data?.message || "Erreur lors du refus de la visite.");
     } finally {
       setIsSubmittingReject(false);
     }
@@ -704,6 +732,19 @@ export default function HostVisitsView() {
                         </div>
                       )}
 
+                      {/* MOTIF DE REFUS OU D'ANNULATION */}
+                      {visit.cancellation_reason && (
+                        <div className="bg-rose-50/90 border border-rose-200/80 rounded-xl p-2.5 text-xs text-rose-900 mt-2 flex items-start gap-2">
+                          <AlertCircle className="w-3.5 h-3.5 text-rose-600 shrink-0 mt-0.5" />
+                          <div>
+                            <span className="font-bold block text-rose-950">
+                              {visit.status === 'rejected' ? 'Motif du refus :' : "Motif de l'annulation :"}
+                            </span>
+                            <p className="mt-0.5 leading-relaxed text-[11px] italic">« {visit.cancellation_reason} »</p>
+                          </div>
+                        </div>
+                      )}
+
                       <p className="text-[11px] text-slate-400 pt-1">
                         Demande reçue le{' '}
                         {new Date(visit.created_at).toLocaleDateString('fr-FR', {
@@ -867,37 +908,105 @@ export default function HostVisitsView() {
         </div>
       )}
 
-      {/* ── MODALE DÉCLINER / ANNULER ── */}
+      {/* ── MODALE DÉCLINER AVEC MOTIF OBLIGATOIRE ── */}
       {rejectModalVisit && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-in fade-in duration-200">
-          <div className="bg-white rounded-3xl max-w-md w-full p-6 sm:p-7 shadow-2xl border border-slate-100 animate-in zoom-in-95 duration-200 relative">
+          <div className="bg-white rounded-3xl max-w-lg w-full p-6 sm:p-7 shadow-2xl border border-slate-100 animate-in zoom-in-95 duration-200 relative space-y-4">
             <button
               onClick={() => {
-                if (!isSubmittingReject) setRejectModalVisit(null);
+                if (!isSubmittingReject) {
+                  setRejectModalVisit(null);
+                  setRejectReason('');
+                  setRejectError(null);
+                }
               }}
               className="absolute top-5 right-5 text-slate-400 hover:text-slate-600 cursor-pointer"
             >
               <X className="w-5 h-5" />
             </button>
 
-            <div className="w-12 h-12 bg-rose-50 rounded-2xl text-rose-600 flex items-center justify-center mb-4">
-              <Ban className="w-6 h-6" />
+            <div className="flex items-start gap-4">
+              <div className="w-12 h-12 bg-rose-50 rounded-2xl text-rose-600 flex items-center justify-center shrink-0">
+                <Ban className="w-6 h-6" />
+              </div>
+              <div className="flex-1">
+                <h3 className="text-lg font-black text-slate-900">
+                  Décliner la demande de visite ?
+                </h3>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  Pour le logement <strong className="text-slate-800">« {rejectModalVisit.property?.title || rejectModalVisit.property_title || 'ce logement'} »</strong>.
+                </p>
+              </div>
             </div>
 
-            <h3 className="text-lg font-black text-slate-900 mb-1">
-              Décliner la demande ?
-            </h3>
-            <p className="text-xs sm:text-sm text-slate-500 leading-relaxed mb-6">
-              Êtes-vous sûr de vouloir décliner cette demande de visite pour le bien{' '}
-              <strong className="text-slate-800">
-                « {rejectModalVisit.property?.title || rejectModalVisit.property_title || 'ce logement'} »
-              </strong> ?
+            <p className="text-xs text-slate-600 bg-slate-50 p-3.5 rounded-2xl border border-slate-100">
+              Veuillez obligatoirement indiquer un motif. Il sera communiqué en toute transparence au prospect pour lui expliquer le refus.
             </p>
 
-            <div className="flex items-center justify-end gap-3 pt-2">
+            {/* Suggestions rapides */}
+            <div className="space-y-1.5">
+              <label className="text-[11px] font-bold text-slate-600 block">
+                Motifs fréquents (cliquez pour sélectionner) :
+              </label>
+              <div className="flex flex-wrap gap-1.5">
+                {HOST_REJECT_REASONS.map((reason) => {
+                  const isSelected = rejectReason === reason;
+                  return (
+                    <button
+                      key={reason}
+                      type="button"
+                      onClick={() => {
+                        setRejectReason(reason);
+                        setRejectError(null);
+                      }}
+                      className={`text-[11px] px-2.5 py-1 rounded-lg border font-medium transition cursor-pointer text-left ${
+                        isSelected
+                          ? 'bg-rose-50 text-rose-700 border-rose-300 font-bold shadow-xs'
+                          : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
+                      }`}
+                    >
+                      {reason}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Champ textarea motif obligatoire */}
+            <div className="space-y-1.5">
+              <div className="flex items-center justify-between">
+                <label className="text-xs font-bold text-slate-800">
+                  Motif du refus <span className="text-rose-600">*</span>
+                </label>
+                <span className="text-[10px] text-slate-400">
+                  {rejectReason.length} caractères
+                </span>
+              </div>
+              <textarea
+                rows={3}
+                value={rejectReason}
+                onChange={(e) => {
+                  setRejectReason(e.target.value);
+                  if (rejectError) setRejectError(null);
+                }}
+                placeholder="Expliquez la raison du refus (obligatoire)..."
+                className="w-full rounded-2xl border border-slate-200 p-3 text-xs text-slate-800 focus:border-rose-500 focus:outline-none focus:ring-2 focus:ring-rose-500/20 transition resize-none placeholder:text-slate-400"
+              />
+              {rejectError && (
+                <p className="text-xs font-bold text-rose-600 animate-in fade-in duration-150">
+                  ⚠️ {rejectError}
+                </p>
+              )}
+            </div>
+
+            <div className="flex items-center justify-end gap-3 pt-2 border-t border-slate-100">
               <button
                 type="button"
-                onClick={() => setRejectModalVisit(null)}
+                onClick={() => {
+                  setRejectModalVisit(null);
+                  setRejectReason('');
+                  setRejectError(null);
+                }}
                 disabled={isSubmittingReject}
                 className="px-4 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold rounded-xl transition cursor-pointer disabled:opacity-50"
               >
@@ -907,8 +1016,8 @@ export default function HostVisitsView() {
               <button
                 type="button"
                 onClick={handleRejectSubmit}
-                disabled={isSubmittingReject}
-                className="px-5 py-2.5 bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold rounded-xl transition shadow-md shadow-rose-200 active:scale-95 cursor-pointer disabled:opacity-50 flex items-center gap-2"
+                disabled={isSubmittingReject || !rejectReason.trim()}
+                className="px-5 py-2.5 bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold rounded-xl transition shadow-md shadow-rose-200 active:scale-95 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-2"
               >
                 {isSubmittingReject ? (
                   <>
@@ -916,7 +1025,7 @@ export default function HostVisitsView() {
                     <span>En cours...</span>
                   </>
                 ) : (
-                  <span>Oui, décliner</span>
+                  <span>Confirmer le refus</span>
                 )}
               </button>
             </div>

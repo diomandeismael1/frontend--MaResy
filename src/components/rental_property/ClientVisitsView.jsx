@@ -148,6 +148,17 @@ export default function ClientVisitsView() {
   const [cancellingVisit, setCancellingVisit] = useState(null);
   const [isCancelling, setIsCancelling] = useState(false);
   const [cancelError, setCancelError] = useState(null);
+  const [cancelReason, setCancelReason] = useState('');
+  const [cancelReasonError, setCancelReasonError] = useState('');
+
+  const CLIENT_CANCEL_REASONS = [
+    "Imprévu personnel / indisponibilité",
+    "J'ai déjà trouvé un autre logement",
+    "Créneau horaire plus du tout convenable",
+    "Changement de budget ou de projet",
+    "Critères de localisation inadaptés",
+    "Autre motif",
+  ];
 
   // Toast temporaire
   const [toastMessage, setToastMessage] = useState(null);
@@ -192,14 +203,30 @@ export default function ClientVisitsView() {
 
   const handleConfirmCancel = async () => {
     if (!cancellingVisit) return;
+    const trimmedReason = cancelReason.trim();
+    if (!trimmedReason) {
+      setCancelReasonError("Veuillez obligatoirement sélectionner ou saisir un motif d'annulation.");
+      return;
+    }
+
     try {
       setIsCancelling(true);
       setCancelError(null);
-      await api.put(`/visit-requests/${cancellingVisit.id}/cancel`);
+      setCancelReasonError('');
+      await api.put(`/visit-requests/${cancellingVisit.id}/cancel`, {
+        reason: trimmedReason,
+        cancellation_reason: trimmedReason
+      });
       setVisits((prev) =>
-        prev.map((v) => (v.id === cancellingVisit.id ? { ...v, status: 'cancelled' } : v))
+        prev.map((v) =>
+          v.id === cancellingVisit.id
+            ? { ...v, status: 'cancelled', cancellation_reason: trimmedReason }
+            : v
+        )
       );
       setCancellingVisit(null);
+      setCancelReason('');
+      setCancelReasonError('');
       setToastMessage("Votre demande de visite a bien été annulée.");
       setTimeout(() => setToastMessage(null), 4000);
     } catch (err) {
@@ -627,6 +654,19 @@ export default function ClientVisitsView() {
                         </div>
                       )}
 
+                      {/* MOTIF DE REFUS OU D'ANNULATION */}
+                      {visit.cancellation_reason && (
+                        <div className="bg-rose-50/90 border border-rose-200/80 rounded-2xl p-3 text-xs text-rose-900 mt-2 flex items-start gap-2.5">
+                          <AlertCircle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
+                          <div>
+                            <span className="font-bold block text-rose-950">
+                              {visit.status === 'rejected' ? 'Motif du refus :' : "Motif de l'annulation :"}
+                            </span>
+                            <p className="mt-0.5 leading-relaxed italic">« {visit.cancellation_reason} »</p>
+                          </div>
+                        </div>
+                      )}
+
                       {/* MESSAGE ENVOYÉ PAR LE CLIENT */}
                       {visit.message && (
                         <p className="text-[11px] text-slate-500 italic bg-slate-50 border border-slate-100 rounded-xl p-2.5 mt-1">
@@ -704,15 +744,17 @@ export default function ClientVisitsView() {
 
       </div>
 
-      {/* ── MODALE DE CONFIRMATION D'ANNULATION MODERNE ── */}
+      {/* ── MODALE DE CONFIRMATION D'ANNULATION AVEC MOTIF OBLIGATOIRE ── */}
       {cancellingVisit && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-in fade-in duration-200">
-          <div className="bg-white rounded-3xl max-w-md w-full p-6 sm:p-7 shadow-2xl border border-slate-100 animate-in zoom-in-95 duration-200 relative">
+          <div className="bg-white rounded-3xl max-w-lg w-full p-6 sm:p-7 shadow-2xl border border-slate-100 animate-in zoom-in-95 duration-200 relative space-y-4">
             <button
               onClick={() => {
                 if (!isCancelling) {
                   setCancellingVisit(null);
                   setCancelError(null);
+                  setCancelReason('');
+                  setCancelReasonError('');
                 }
               }}
               className="absolute top-5 right-5 text-slate-400 hover:text-slate-600 cursor-pointer"
@@ -720,34 +762,95 @@ export default function ClientVisitsView() {
               <X className="w-5 h-5" />
             </button>
 
-            <div className="w-12 h-12 bg-rose-50 rounded-2xl text-rose-600 flex items-center justify-center mb-4">
-              <Ban className="w-6 h-6" />
+            <div className="flex items-start gap-4">
+              <div className="w-12 h-12 bg-rose-50 rounded-2xl text-rose-600 flex items-center justify-center shrink-0">
+                <Ban className="w-6 h-6" />
+              </div>
+              <div className="flex-1">
+                <h3 className="text-lg font-black text-slate-900">
+                  Annuler la demande de visite ?
+                </h3>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  Pour le logement <strong className="text-slate-800">« {cancellingVisit.property?.title || cancellingVisit.property_title || 'ce logement'} »</strong> prévu le <strong>{parseVisitDate(cancellingVisit.visit_date).full}</strong>.
+                </p>
+              </div>
             </div>
 
-            <h3 className="text-lg font-black text-slate-900 mb-1">
-              Confirmer l'annulation ?
-            </h3>
-            <p className="text-xs sm:text-sm text-slate-500 leading-relaxed mb-4">
-              Êtes-vous sûr de vouloir annuler votre demande de visite pour le bien{' '}
-              <strong className="text-slate-800">
-                « {cancellingVisit.property?.title || cancellingVisit.property_title || 'ce logement'} »
-              </strong>{' '}
-              prévue le <strong>{parseVisitDate(cancellingVisit.visit_date).full}</strong> ?
+            <p className="text-xs text-slate-600 bg-slate-50 p-3.5 rounded-2xl border border-slate-100">
+              L'ajout d'un motif est obligatoire pour informer l'hôte et libérer le créneau dans son agenda.
             </p>
 
+            {/* Suggestions rapides */}
+            <div className="space-y-1.5">
+              <label className="text-[11px] font-bold text-slate-600 block">
+                Motifs fréquents (cliquez pour sélectionner) :
+              </label>
+              <div className="flex flex-wrap gap-1.5">
+                {CLIENT_CANCEL_REASONS.map((reason) => {
+                  const isSelected = cancelReason === reason;
+                  return (
+                    <button
+                      key={reason}
+                      type="button"
+                      onClick={() => {
+                        setCancelReason(reason);
+                        setCancelReasonError('');
+                      }}
+                      className={`text-[11px] px-2.5 py-1 rounded-lg border font-medium transition cursor-pointer text-left ${
+                        isSelected
+                          ? 'bg-rose-50 text-rose-700 border-rose-300 font-bold shadow-xs'
+                          : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
+                      }`}
+                    >
+                      {reason}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Champ textarea motif obligatoire */}
+            <div className="space-y-1.5">
+              <div className="flex items-center justify-between">
+                <label className="text-xs font-bold text-slate-800">
+                  Motif d'annulation <span className="text-rose-600">*</span>
+                </label>
+                <span className="text-[10px] text-slate-400">
+                  {cancelReason.length} caractères
+                </span>
+              </div>
+              <textarea
+                rows={3}
+                value={cancelReason}
+                onChange={(e) => {
+                  setCancelReason(e.target.value);
+                  if (cancelReasonError) setCancelReasonError('');
+                }}
+                placeholder="Précisez la raison de votre annulation (obligatoire)..."
+                className="w-full rounded-2xl border border-slate-200 p-3 text-xs text-slate-800 focus:border-rose-500 focus:outline-none focus:ring-2 focus:ring-rose-500/20 transition resize-none placeholder:text-slate-400"
+              />
+              {cancelReasonError && (
+                <p className="text-xs font-bold text-rose-600 animate-in fade-in duration-150">
+                  ⚠️ {cancelReasonError}
+                </p>
+              )}
+            </div>
+
             {cancelError && (
-              <div className="p-3 bg-rose-50 text-rose-700 text-xs rounded-xl border border-rose-200 mb-4 flex items-center gap-2">
+              <div className="p-3 bg-rose-50 text-rose-700 text-xs rounded-xl border border-rose-200 flex items-center gap-2">
                 <AlertCircle className="w-4 h-4 shrink-0" />
                 <span>{cancelError}</span>
               </div>
             )}
 
-            <div className="flex items-center justify-end gap-3 pt-2">
+            <div className="flex items-center justify-end gap-3 pt-2 border-t border-slate-100">
               <button
                 type="button"
                 onClick={() => {
                   setCancellingVisit(null);
                   setCancelError(null);
+                  setCancelReason('');
+                  setCancelReasonError('');
                 }}
                 disabled={isCancelling}
                 className="px-4 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold rounded-xl transition cursor-pointer disabled:opacity-50"
@@ -758,8 +861,8 @@ export default function ClientVisitsView() {
               <button
                 type="button"
                 onClick={handleConfirmCancel}
-                disabled={isCancelling}
-                className="px-4 py-2.5 bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold rounded-xl transition shadow-md shadow-rose-200 active:scale-95 cursor-pointer disabled:opacity-50 flex items-center gap-2"
+                disabled={isCancelling || !cancelReason.trim()}
+                className="px-5 py-2.5 bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold rounded-xl transition shadow-md shadow-rose-200 active:scale-95 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-2"
               >
                 {isCancelling ? (
                   <>
@@ -767,7 +870,7 @@ export default function ClientVisitsView() {
                     <span>Annulation...</span>
                   </>
                 ) : (
-                  <span>Oui, annuler la visite</span>
+                  <span>Valider l'annulation</span>
                 )}
               </button>
             </div>

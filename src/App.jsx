@@ -18,7 +18,7 @@ import HostRegisterPropertyWizard from './components/property/HostRegisterProper
 import AddMonthlyProperty from './components/rental_property/AddMonthlyProperty'
 import { fetchMe, logout } from './features/auth/authSlice'
 import { FetchFavorites } from './features/favorites/favoriteSlice'
-import { Route, BrowserRouter, Routes, useLocation } from 'react-router-dom'
+import { Route, BrowserRouter, Routes, useLocation, Navigate } from 'react-router-dom'
 import PullToRefresh from './components/common/PullToRefresh'
 import BottomNav from './components/layout/BottomNav'
 import ReelsPage from './pages/ReelsPage'
@@ -29,6 +29,7 @@ import ClientVisitsView from './components/rental_property/ClientVisitsView'
 import MyRentalProperties from './components/rental_property/MyRentalProperties'
 import RegisterOwner from './pages/RegisterOwner'
 import VerifyEmail from './pages/VerifyEmail'
+import VerifyOtpPage from './pages/VerifyOtpPage'
 import VerificationPending from './pages/VerificationPending'
 import MyBookings from './components/bookings/MyBookings'
 import HostBookings from './components/bookings/BookingHost'
@@ -67,7 +68,8 @@ function AppLayout() {
         <Route path="/register/owner" element={<RegisterOwner />} />
         <Route path="/forgot-password" element={<ForgotPassword />} />
         <Route path="/reset-password" element={<ResetPassword />} />
-        <Route path="/verify-email" element={<VerifyEmail />} />
+        <Route path="/verify-otp" element={<VerifyOtpPage />} />
+        <Route path="/verify-email" element={<Navigate to="/verify-otp" replace />} />
         <Route path="/verify-email-sent" element={<VerificationPending />} />
         <Route path="/" element={<Home />} />
         <Route path="/reels" element={<ReelsPage />} />

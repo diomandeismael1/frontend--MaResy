@@ -729,6 +729,14 @@ export default function Profile() {
                       </div>
                     )}
 
+                    {/* Motif d'annulation si annulée */}
+                    {booking.status === 'cancelled' && booking.cancellation_reason && (
+                      <div className="text-[11px] bg-rose-50 border border-rose-200/80 p-2 rounded-xl text-rose-800">
+                        <span className="font-bold block text-[10px] text-rose-900">Motif d'annulation :</span>
+                        <p className="italic leading-snug">« {booking.cancellation_reason} »</p>
+                      </div>
+                    )}
+
                     <div className="text-xs space-y-1.5 pt-1 border-t border-slate-100">
                       <div className="flex justify-between text-slate-500">
                         <span>Période :</span>

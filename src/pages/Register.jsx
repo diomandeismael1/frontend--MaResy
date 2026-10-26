@@ -58,6 +58,18 @@ export default function RegisterClient() {
       return;
     }
 
+    const cleanPhone = form.phone.trim();
+    if (!cleanPhone) {
+      setClientError('Le numéro de téléphone WhatsApp est obligatoire.');
+      return;
+    }
+
+    const digitsOnly = cleanPhone.replace(/\D/g, '');
+    if (digitsOnly.length < 10) {
+      setClientError('Veuillez saisir un numéro de téléphone valide (ex: +225 07 00 00 00 00, minimum 10 chiffres).');
+      return;
+    }
+
     if (!agreeTerms) {
       setClientError("Veuillez accepter les conditions d'utilisation et la politique de confidentialité pour continuer.");
       return;
@@ -67,7 +79,7 @@ export default function RegisterClient() {
       first_name: form.first_name.trim(),
       last_name: form.last_name.trim(),
       email: form.email.trim().toLowerCase(),
-      phone: form.phone.trim(),
+      phone: cleanPhone,
       password: form.password,
       role: 'client',
       terms_accepted: true,
@@ -75,7 +87,10 @@ export default function RegisterClient() {
 
     const res = await dispatch(registerUser(payload));
     if (registerUser.fulfilled.match(res)) {
-      navigate('/verify-email-sent', { state: { email: payload.email } });
+      const targetPhone = res.payload?.phone_number || payload.phone;
+      navigate(`/verify-otp?phone=${encodeURIComponent(targetPhone)}`, {
+        state: { phone: targetPhone, email: payload.email },
+      });
     }
   };
 
@@ -158,17 +173,18 @@ export default function RegisterClient() {
 
               <div>
                 <label className="block text-xs font-semibold text-slate-700 mb-1" htmlFor="phone">
-                  Téléphone <span className="text-emerald-600">*</span>
+                  Numéro WhatsApp <span className="text-emerald-600">*</span>
                 </label>
                 <input
                   id="phone"
                   type="tel"
                   required
-                  placeholder="+225 0700000000"
+                  placeholder="+225 07 00 00 00 00"
                   value={form.phone}
                   onChange={handleChange('phone')}
                   className="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500"
                 />
+                <p className="text-[10px] text-slate-400 mt-0.5">Code de vérification OTP envoyé par WhatsApp.</p>
               </div>
             </div>
 

@@ -94,16 +94,28 @@ export default function Login() {
 
         {/* ERROR */}
         {error && (
-          <div className="bg-red-100 border border-red-300 text-red-600 px-4 py-3 rounded-xl mb-4 text-sm">
+          <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-2xl mb-4 text-xs font-medium">
             {error}
           </div>
         )}
-        {error?.toLowerCase().includes('confirmer') && <div className="mb-4 text-sm">
-          <button type="button" onClick={resendVerification} disabled={resending || !formData.email} className="font-semibold text-rose-600 underline disabled:opacity-50">
-            {resending ? 'Envoi…' : 'Renvoyer l’e-mail de confirmation'}
-          </button>
-          {resendMessage && <p className="mt-2 text-slate-600">{resendMessage}</p>}
-        </div>}
+        {(error?.toLowerCase().includes('confirmer') || error?.toLowerCase().includes('whatsapp') || error?.toLowerCase().includes('valider')) && (
+          <div className="mb-5 p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-slate-800 text-xs space-y-2">
+            <p className="font-semibold text-emerald-900 flex items-center gap-1.5">
+              <span>💬</span> Validation par code WhatsApp requise
+            </p>
+            <p className="text-slate-600">
+              Un code à 6 chiffres vous a été envoyé pour activer votre compte.
+            </p>
+            <button
+              type="button"
+              onClick={() => navigate(`/verify-otp?email=${encodeURIComponent(formData.email)}`)}
+              className="w-full mt-1.5 bg-[#123C32] hover:bg-[#28665A] text-white py-2.5 px-4 rounded-xl font-bold transition flex items-center justify-center gap-2 shadow-sm"
+            >
+              <span>Saisir mon code de vérification WhatsApp</span>
+              <span>→</span>
+            </button>
+          </div>
+        )}
 
         {/* FORM */}
         <form

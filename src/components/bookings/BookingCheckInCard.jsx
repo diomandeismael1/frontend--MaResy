@@ -52,6 +52,17 @@ const BookingCheckInCard = ({ booking, onReceiptClick }) => {
   );
   const [showCancelModal, setShowCancelModal] = useState(false);
   const [actionError, setActionError] = useState(null);
+  const [cancelReason, setCancelReason] = useState('');
+  const [cancelReasonError, setCancelReasonError] = useState('');
+
+  const QUICK_CANCELLATION_REASONS = [
+    "Logement non conforme aux photos",
+    "Problème d'insalubrité ou de propreté",
+    "Équipements essentiels absents ou en panne",
+    "Impossibilité d'accéder au logement",
+    "Hôte injoignable",
+    "Changement de programme imprévu",
+  ];
 
   const status = booking?.status || 'confirmed';
   const checkInAt = booking?.check_in_at;
@@ -91,12 +102,20 @@ const BookingCheckInCard = ({ booking, onReceiptClick }) => {
     }
   };
 
-  // Action : Confirmation de l'annulation dans le délai
+  // Action : Confirmation de l'annulation dans le délai avec motif obligatoire
   const handleConfirmCancel = async () => {
+    const trimmedReason = cancelReason.trim();
+    if (!trimmedReason) {
+      setCancelReasonError("Le motif d'annulation est obligatoire. Veuillez sélectionner ou saisir une raison.");
+      return;
+    }
+
     setActionError(null);
+    setCancelReasonError('');
     try {
-      await dispatch(cancelBooking(booking.id)).unwrap();
+      await dispatch(cancelBooking({ bookingId: booking.id, reason: trimmedReason })).unwrap();
       setShowCancelModal(false);
+      setCancelReason('');
     } catch (err) {
       setActionError(err || "L'annulation n'a pas pu être effectuée.");
     }
@@ -309,13 +328,19 @@ const BookingCheckInCard = ({ booking, onReceiptClick }) => {
 
       {/* CAS 5 : Réservation annulée */}
       {status === 'cancelled' && (
-        <div className="p-4 bg-rose-50 border border-rose-200 rounded-2xl flex items-start sm:items-center gap-3 text-xs text-rose-800">
-          <AlertTriangle className="w-5 h-5 text-rose-600 shrink-0 mt-0.5 sm:mt-0" />
-          <div className="space-y-0.5">
+        <div className="p-4 bg-rose-50 border border-rose-200 rounded-2xl flex items-start gap-3 text-xs text-rose-800">
+          <AlertTriangle className="w-5 h-5 text-rose-600 shrink-0 mt-0.5" />
+          <div className="space-y-1.5 flex-1">
             <p className="font-bold text-rose-950">Réservation annulée</p>
             <p>
               Cette réservation a été annulée durant la période autorisée. Les fonds sous séquestre ne seront pas transférés à l'hôte.
             </p>
+            {booking.cancellation_reason && (
+              <div className="mt-2 p-3 bg-white/90 rounded-xl border border-rose-200 text-slate-700 shadow-2xs">
+                <span className="font-bold text-rose-900 block text-[11px] mb-0.5">Motif d'annulation :</span>
+                <p className="italic text-slate-800 leading-relaxed">« {booking.cancellation_reason} »</p>
+              </div>
+            )}
           </div>
         </div>
       )}
@@ -340,36 +365,96 @@ const BookingCheckInCard = ({ booking, onReceiptClick }) => {
         )}
       </div>
 
-      {/* ── MODALE DE CONFIRMATION D'ANNULATION (3H) ── */}
+      {/* ── MODALE DE CONFIRMATION D'ANNULATION (3H) AVEC MOTIF OBLIGATOIRE ── */}
       {showCancelModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-in fade-in duration-200">
-          <div className="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slate-100 space-y-5">
+          <div className="bg-white rounded-3xl max-w-lg w-full p-6 sm:p-7 shadow-2xl border border-slate-100 space-y-5 animate-in zoom-in-95 duration-200">
             <div className="flex items-start gap-4">
               <div className="p-3 bg-rose-100 text-rose-600 rounded-2xl shrink-0">
                 <AlertTriangle className="w-6 h-6" />
               </div>
-              <div>
+              <div className="flex-1">
                 <h3 className="text-lg font-black text-slate-900">
                   Confirmer l'annulation du séjour ?
                 </h3>
-                <p className="text-xs text-slate-500 mt-1">
-                  Fenêtre de garantie de 3 heures active.
+                <p className="text-xs text-slate-500 mt-0.5">
+                  Garantie de 3 heures active. Veuillez obligatoirement motiver votre demande.
                 </p>
               </div>
             </div>
 
-            <p className="text-xs text-slate-600 leading-relaxed bg-slate-50 p-4 rounded-2xl border border-slate-100">
-              Vous êtes sur le point d'annuler votre réservation suite à un problème ou une non-conformité constatée à votre entrée dans les lieux.
-              <br /><br />
-              Les fonds conservés sous séquestre ne seront pas versés à l'hôte et votre remboursement sera déclenché.
+            <p className="text-xs text-slate-600 leading-relaxed bg-slate-50 p-3.5 rounded-2xl border border-slate-100">
+              Les fonds conservés sous séquestre ne seront pas reversés à l'hôte. Conformément aux conditions de garantie, l'annulation nécessite un motif explicatif vérifiable.
             </p>
 
-            <div className="flex items-center justify-end gap-3 pt-2">
+            {/* Suggestions rapides de motifs */}
+            <div className="space-y-1.5">
+              <label className="text-[11px] font-bold text-slate-600 block">
+                Motifs fréquents (cliquez pour sélectionner) :
+              </label>
+              <div className="flex flex-wrap gap-1.5">
+                {QUICK_CANCELLATION_REASONS.map((reason) => {
+                  const isSelected = cancelReason === reason;
+                  return (
+                    <button
+                      key={reason}
+                      type="button"
+                      onClick={() => {
+                        setCancelReason(reason);
+                        setCancelReasonError('');
+                      }}
+                      className={`text-[11px] px-2.5 py-1 rounded-lg border font-medium transition cursor-pointer text-left ${
+                        isSelected
+                          ? 'bg-rose-50 text-rose-700 border-rose-300 font-bold shadow-xs'
+                          : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
+                      }`}
+                    >
+                      {reason}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Champ motif obligatoire */}
+            <div className="space-y-1.5">
+              <div className="flex items-center justify-between">
+                <label className="text-xs font-bold text-slate-800">
+                  Motif d'annulation <span className="text-rose-600">*</span>
+                </label>
+                <span className="text-[10px] text-slate-400">
+                  {cancelReason.length} caractères
+                </span>
+              </div>
+              <textarea
+                rows={3}
+                value={cancelReason}
+                onChange={(e) => {
+                  setCancelReason(e.target.value);
+                  if (cancelReasonError) setCancelReasonError('');
+                }}
+                placeholder="Décrivez précisément la non-conformité constatée ou la raison de votre annulation (obligatoire)..."
+                className="w-full rounded-2xl border border-slate-200 p-3 text-xs text-slate-800 focus:border-rose-500 focus:outline-none focus:ring-2 focus:ring-rose-500/20 transition resize-none placeholder:text-slate-400"
+              />
+              {cancelReasonError && (
+                <p className="text-xs font-bold text-rose-600 animate-in fade-in duration-150">
+                  ⚠️ {cancelReasonError}
+                </p>
+              )}
+            </div>
+
+            <div className="flex items-center justify-end gap-3 pt-2 border-t border-slate-100">
               <button
                 type="button"
-                onClick={() => setShowCancelModal(false)}
+                onClick={() => {
+                  if (!loading.cancel) {
+                    setShowCancelModal(false);
+                    setCancelReason('');
+                    setCancelReasonError('');
+                  }
+                }}
                 disabled={loading.cancel}
-                className="px-4 py-2.5 rounded-xl border border-slate-200 text-slate-700 text-xs font-bold hover:bg-slate-50 transition"
+                className="px-4 py-2.5 rounded-xl border border-slate-200 text-slate-700 text-xs font-bold hover:bg-slate-50 transition cursor-pointer"
               >
                 Garder ma réservation
               </button>
@@ -377,8 +462,8 @@ const BookingCheckInCard = ({ booking, onReceiptClick }) => {
               <button
                 type="button"
                 onClick={handleConfirmCancel}
-                disabled={loading.cancel}
-                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold transition shadow-sm disabled:opacity-50"
+                disabled={loading.cancel || !cancelReason.trim()}
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold transition shadow-sm disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
               >
                 {loading.cancel ? (
                   <>
@@ -388,7 +473,7 @@ const BookingCheckInCard = ({ booking, onReceiptClick }) => {
                 ) : (
                   <>
                     <AlertTriangle className="w-4 h-4" />
-                    <span>Confirmer l'annulation</span>
+                    <span>Valider l'annulation</span>
                   </>
                 )}
               </button>

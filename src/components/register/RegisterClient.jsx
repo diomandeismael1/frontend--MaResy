@@ -50,16 +50,27 @@ export default function RegisterClient() {
       return;
     }
 
+    const cleanPhone = (form.phone || '').trim();
+    const digitsOnly = cleanPhone.replace(/\D/g, '');
+    if (digitsOnly.length < 10) {
+      setClientError("Veuillez renseigner un numéro WhatsApp valide (au moins 10 chiffres pour la Côte d'Ivoire, ex: 0700000000).");
+      return;
+    }
+
     const res = await dispatch(
       registerUser({
         ...form,
+        phone: cleanPhone,
         role: 'client',
         terms_accepted: true,
       })
     );
 
     if (registerUser.fulfilled.match(res)) {
-      navigate('/verify-email-sent', { state: { email: form.email } });
+      const targetPhone = res.payload?.phone_number || res.payload?.user?.phone_number || cleanPhone;
+      navigate(`/verify-otp?phone=${encodeURIComponent(targetPhone)}`, {
+        state: { phone: targetPhone, email: form.email },
+      });
     }
   };
 

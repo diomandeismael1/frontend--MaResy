@@ -18,6 +18,8 @@ import {
   ArrowRight,
   ShieldCheck,
   Building,
+  X,
+  Ban,
 } from "lucide-react";
 
 import api from "../services/api";
@@ -156,6 +158,16 @@ export default function Dashboard() {
   const [actionLoading, setActionLoading] = useState(null);
   const [error, setError] = useState(null);
   const [boostingProperty, setBoostingProperty] = useState(null);
+  const [rejectModalVisit, setRejectModalVisit] = useState(null);
+  const [rejectReason, setRejectReason] = useState("");
+  const [rejectReasonError, setRejectReasonError] = useState("");
+
+  const QUICK_REJECT_REASONS = [
+    "Créneau horaire indisponible",
+    "Logement déjà réservé ou loué",
+    "Dossier incomplet",
+    "Autre motif",
+  ];
 
   useEffect(() => {
     fetchDashboardData();
@@ -275,12 +287,17 @@ export default function Dashboard() {
   }, [allProperties]);
 
   // ------------------ ACTIONS STATUT VISITE (API EXACTE PUT /visit-requests/:id/status) ------------------
-  const handleStatusChange = async (visitId, newStatus) => {
+  const handleStatusChange = async (visitId, newStatus, reason = null) => {
     setActionLoading(visitId);
     try {
-      await api.put(`/visit-requests/${visitId}/status`, { status: newStatus });
+      const payload = { status: newStatus };
+      if (reason) {
+        payload.reason = reason;
+        payload.host_notes = reason;
+      }
+      await api.put(`/visit-requests/${visitId}/status`, payload);
       setVisits((prev) =>
-        prev.map((v) => (v.id === visitId ? { ...v, status: newStatus } : v))
+        prev.map((v) => (v.id === visitId ? { ...v, status: newStatus, cancellation_reason: reason || v.cancellation_reason } : v))
       );
     } catch (err) {
       console.error("Erreur changement statut visite :", err);
@@ -292,6 +309,19 @@ export default function Dashboard() {
     } finally {
       setActionLoading(null);
     }
+  };
+
+  const handleConfirmRejectVisit = async () => {
+    if (!rejectModalVisit) return;
+    const trimmed = rejectReason.trim();
+    if (!trimmed) {
+      setRejectReasonError("Le motif du refus est obligatoire.");
+      return;
+    }
+    await handleStatusChange(rejectModalVisit.id, "rejected", trimmed);
+    setRejectModalVisit(null);
+    setRejectReason("");
+    setRejectReasonError("");
   };
 
   // ------------------ REDIRECTION CLIENT ------------------
@@ -606,7 +636,11 @@ export default function Dashboard() {
                                 <button
                                   type="button"
                                   disabled={actionLoading === visit.id}
-                                  onClick={() => handleStatusChange(visit.id, "cancelled")}
+                                  onClick={() => {
+                                    setRejectModalVisit(visit);
+                                    setRejectReason("");
+                                    setRejectReasonError("");
+                                  }}
                                   className="rounded-xl bg-slate-100 px-3 py-1.5 text-xs font-bold text-slate-600 border border-slate-200 transition hover:bg-rose-50 hover:text-rose-600 disabled:opacity-50 cursor-pointer"
                                 >
                                   Refuser
@@ -891,6 +925,121 @@ export default function Dashboard() {
           }}
           property={boostingProperty}
         />
+      )}
+
+      {/* MODALE DE REFUS DE VISITE */}
+      {rejectModalVisit && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-in fade-in duration-200">
+          <div className="bg-white rounded-3xl max-w-lg w-full p-6 sm:p-7 shadow-2xl border border-slate-100 animate-in zoom-in-95 duration-200 relative space-y-4">
+            <button
+              onClick={() => {
+                if (!actionLoading) {
+                  setRejectModalVisit(null);
+                  setRejectReason("");
+                  setRejectReasonError("");
+                }
+              }}
+              className="absolute top-5 right-5 text-slate-400 hover:text-slate-600 cursor-pointer"
+            >
+              <X className="w-5 h-5" />
+            </button>
+
+            <div className="flex items-start gap-4">
+              <div className="w-12 h-12 bg-rose-50 rounded-2xl text-rose-600 flex items-center justify-center shrink-0">
+                <Ban className="w-6 h-6" />
+              </div>
+              <div className="flex-1">
+                <h3 className="text-lg font-black text-slate-900">
+                  Décliner la visite ?
+                </h3>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  Demande de {rejectModalVisit.client_name || "Visiteur"} pour {rejectModalVisit.property?.title || rejectModalVisit.rental_property?.title || rejectModalVisit.property_title || "ce bien"}.
+                </p>
+              </div>
+            </div>
+
+            <p className="text-xs text-slate-600 bg-slate-50 p-3 rounded-2xl border border-slate-100">
+              Veuillez préciser la raison du refus. Le prospect en sera immédiatement informé.
+            </p>
+
+            {/* Suggestions rapides */}
+            <div className="space-y-1.5">
+              <label className="text-[11px] font-bold text-slate-600 block">
+                Motifs fréquents :
+              </label>
+              <div className="flex flex-wrap gap-1.5">
+                {QUICK_REJECT_REASONS.map((r) => (
+                  <button
+                    key={r}
+                    type="button"
+                    onClick={() => {
+                      setRejectReason(r);
+                      setRejectReasonError("");
+                    }}
+                    className={`text-[11px] px-2.5 py-1 rounded-lg border font-medium transition cursor-pointer text-left ${
+                      rejectReason === r
+                        ? "bg-rose-50 text-rose-700 border-rose-300 font-bold"
+                        : "bg-white text-slate-600 border-slate-200 hover:bg-slate-50"
+                    }`}
+                  >
+                    {r}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Textarea obligatoire */}
+            <div className="space-y-1.5">
+              <div className="flex items-center justify-between">
+                <label className="text-xs font-bold text-slate-800">
+                  Motif du refus <span className="text-rose-600">*</span>
+                </label>
+                <span className="text-[10px] text-slate-400">
+                  {rejectReason.length} caractères
+                </span>
+              </div>
+              <textarea
+                rows={3}
+                value={rejectReason}
+                onChange={(e) => {
+                  setRejectReason(e.target.value);
+                  if (rejectReasonError) setRejectReasonError("");
+                }}
+                placeholder="Renseignez le motif du refus (obligatoire)..."
+                className="w-full rounded-2xl border border-slate-200 p-3 text-xs text-slate-800 focus:border-rose-500 focus:outline-none focus:ring-2 focus:ring-rose-500/20 transition resize-none placeholder:text-slate-400"
+              />
+              {rejectReasonError && (
+                <p className="text-xs font-bold text-rose-600">
+                  ⚠️ {rejectReasonError}
+                </p>
+              )}
+            </div>
+
+            <div className="flex items-center justify-end gap-3 pt-2 border-t border-slate-100">
+              <button
+                type="button"
+                onClick={() => {
+                  setRejectModalVisit(null);
+                  setRejectReason("");
+                  setRejectReasonError("");
+                }}
+                disabled={actionLoading === rejectModalVisit.id}
+                className="px-4 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold rounded-xl transition cursor-pointer disabled:opacity-50"
+              >
+                Annuler
+              </button>
+
+              <button
+                type="button"
+                onClick={handleConfirmRejectVisit}
+                disabled={actionLoading === rejectModalVisit.id || !rejectReason.trim()}
+                className="px-5 py-2.5 bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold rounded-xl transition shadow-md shadow-rose-200 active:scale-95 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-2"
+              >
+                {actionLoading === rejectModalVisit.id ? "Refus en cours..." : "Confirmer le refus"}
+              </button>
+            </div>
+          </div>
+        </div>
       )}
     </div>
   );

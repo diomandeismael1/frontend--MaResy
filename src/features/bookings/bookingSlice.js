@@ -79,13 +79,15 @@ export const checkInBooking = createAsyncThunk(
 // Annuler une réservation (client propriétaire)
 export const cancelBooking = createAsyncThunk(
   'bookings/cancel',
-  async (bookingId, { rejectWithValue }) => {
+  async (arg, { rejectWithValue }) => {
     try {
-      const res = await api.post(`/bookings/${bookingId}/cancel`);
+      const bookingId = typeof arg === 'object' && arg !== null ? arg.bookingId : arg;
+      const reason = typeof arg === 'object' && arg !== null ? arg.reason : undefined;
+      const res = await api.post(`/bookings/${bookingId}/cancel`, { reason });
       return { bookingId, booking: res.data?.booking || res.data };
     } catch (err) {
       return rejectWithValue(
-        err.response?.data?.error || "Impossible d'annuler cette réservation"
+        err.response?.data?.error || err.response?.data?.message || "Impossible d'annuler cette réservation"
       );
     }
   }
@@ -307,15 +309,17 @@ const bookingsSlice = createSlice({
         // Met à jour le statut dans myBookings sans refetch
         const inMy = state.myBookings.find(b => b.id === bookingId);
         if (inMy) {
-          inMy.status         = 'cancelled';
-          inMy.payment_status = 'cancelled';
+          inMy.status              = 'cancelled';
+          inMy.payment_status      = 'cancelled';
+          inMy.cancellation_reason = booking?.cancellation_reason || inMy.cancellation_reason;
         }
 
         // Met à jour dans hostBookings aussi si présent
         const inHost = state.hostBookings.find(b => b.id === bookingId);
         if (inHost) {
-          inHost.status         = 'cancelled';
-          inHost.payment_status = 'cancelled';
+          inHost.status              = 'cancelled';
+          inHost.payment_status      = 'cancelled';
+          inHost.cancellation_reason = booking?.cancellation_reason || inHost.cancellation_reason;
         }
 
         // Met à jour le détail courant si c'est la même réservation

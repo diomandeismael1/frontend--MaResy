@@ -33,7 +33,10 @@ import {
   Wifi,
   Wind,
   Tv,
-  Utensils
+  Utensils,
+  Video,
+  Clapperboard,
+  Play,
 } from 'lucide-react';
 import { getPropertyImages } from '../utils/propertyHelpers';
 
@@ -57,6 +60,7 @@ export default function PropertyDetailPage() {
   const [property, setProperty] = useState(null);
   const [loading, setLoading] = useState(true);
   const [activeImageIndex, setActiveImageIndex] = useState(0);
+  const [mediaMode, setMediaMode] = useState('photos'); // 'photos' | 'video'
   const [bookingOpen, setBookingOpen] = useState(false);
 
   // Widget réservation
@@ -293,48 +297,137 @@ export default function PropertyDetailPage() {
       )}
 
       <main className="max-w-7xl mx-auto px-4 md:px-8 pt-6">
-        {/* GALERIE D'IMAGES */}
+        {/* GALERIE D'IMAGES & VIDÉO */}
         <section className="mb-8">
-          <div className="relative h-[340px] md:h-[480px] w-full rounded-3xl overflow-hidden shadow-sm border border-slate-200 bg-slate-100">
-            <img
-              src={images[activeImageIndex]}
-              alt={property.title}
-              className="w-full h-full object-cover transition-all duration-300"
-            />
+          {/* Commutateur Photos / Vidéo si une vidéo est disponible */}
+          {property.video_url && (
+            <div className="flex items-center gap-2 mb-3">
+              <button
+                type="button"
+                onClick={() => setMediaMode('photos')}
+                className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-2 transition cursor-pointer shadow-xs ${
+                  mediaMode === 'photos'
+                    ? 'bg-[#123C32] text-white shadow-sm'
+                    : 'bg-white text-slate-700 hover:bg-slate-100 border border-slate-200'
+                }`}
+              >
+                <Camera className="w-4 h-4 text-[#E5C78B]" />
+                <span>Photos ({images.length})</span>
+              </button>
 
-            {images.length > 1 && (
+              <button
+                type="button"
+                onClick={() => setMediaMode('video')}
+                className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-2 transition cursor-pointer shadow-xs ${
+                  mediaMode === 'video'
+                    ? 'bg-[#123C32] text-[#E5C78B] shadow-sm ring-2 ring-[#E5C78B]'
+                    : 'bg-white text-slate-700 hover:bg-slate-100 border border-slate-200'
+                }`}
+              >
+                <Clapperboard className="w-4 h-4 text-[#E5C78B]" />
+                <span>Visite Vidéo</span>
+                <span className="w-2 h-2 rounded-full bg-[#E5C78B] animate-pulse" />
+              </button>
+            </div>
+          )}
+
+          <div className="relative h-[340px] md:h-[480px] w-full rounded-3xl overflow-hidden shadow-sm border border-slate-200 bg-black">
+            {mediaMode === 'video' && property.video_url ? (
+              <video
+                src={property.video_url}
+                poster={property.video_thumbnail || images[0] || undefined}
+                controls
+                autoPlay
+                playsInline
+                className="w-full h-full object-contain bg-black"
+              />
+            ) : (
               <>
-                <button
-                  onClick={() => setActiveImageIndex((prev) => (prev === 0 ? images.length - 1 : prev - 1))}
-                  className="absolute left-4 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-white/80 hover:bg-white backdrop-blur shadow flex items-center justify-center"
-                >
-                  <ChevronLeft className="w-5 h-5 text-slate-700" />
-                </button>
-                <button
-                  onClick={() => setActiveImageIndex((prev) => (prev === images.length - 1 ? 0 : prev + 1))}
-                  className="absolute right-4 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-white/80 hover:bg-white backdrop-blur shadow flex items-center justify-center"
-                >
-                  <ChevronRight className="w-5 h-5 text-slate-700" />
-                </button>
+                <img
+                  src={images[activeImageIndex]}
+                  alt={property.title}
+                  className="w-full h-full object-cover transition-all duration-300"
+                />
+
+                {images.length > 1 && (
+                  <>
+                    <button
+                      onClick={() => setActiveImageIndex((prev) => (prev === 0 ? images.length - 1 : prev - 1))}
+                      className="absolute left-4 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-white/80 hover:bg-white backdrop-blur shadow flex items-center justify-center cursor-pointer"
+                    >
+                      <ChevronLeft className="w-5 h-5 text-slate-700" />
+                    </button>
+                    <button
+                      onClick={() => setActiveImageIndex((prev) => (prev === images.length - 1 ? 0 : prev + 1))}
+                      className="absolute right-4 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-white/80 hover:bg-white backdrop-blur shadow flex items-center justify-center cursor-pointer"
+                    >
+                      <ChevronRight className="w-5 h-5 text-slate-700" />
+                    </button>
+                  </>
+                )}
+
+                {/* Bouton raccourci vidéo flottant sur l'image si vidéo dispo */}
+                {property.video_url && (
+                  <button
+                    type="button"
+                    onClick={() => setMediaMode('video')}
+                    className="absolute bottom-4 right-4 px-3.5 py-2 rounded-2xl bg-black/75 hover:bg-black text-white text-xs font-bold backdrop-blur-md border border-white/20 shadow-lg flex items-center gap-2 cursor-pointer transition active:scale-95 group"
+                  >
+                    <div className="w-6 h-6 rounded-full bg-[#E5C78B] text-[#123C32] flex items-center justify-center">
+                      <Play className="w-3.5 h-3.5 fill-current ml-0.5" />
+                    </div>
+                    <span>Voir la vidéo</span>
+                  </button>
+                )}
               </>
             )}
           </div>
 
-          {images.length > 1 && (
-            <div className="flex gap-3 mt-4 overflow-x-auto pb-2 scrollbar-none">
-              {images.map((imgUrl, idx) => (
-                <button
-                  key={idx}
-                  onClick={() => setActiveImageIndex(idx)}
-                  className={`relative w-24 h-20 rounded-2xl overflow-hidden flex-shrink-0 border-2 transition ${
-                    activeImageIndex === idx ? 'border-emerald-600 scale-105' : 'border-transparent opacity-65 hover:opacity-100'
-                  }`}
-                >
-                  <img src={imgUrl} alt="" className="w-full h-full object-cover" />
-                </button>
-              ))}
-            </div>
-          )}
+          {/* Miniatures avec option vidéo */}
+          <div className="flex gap-3 mt-4 overflow-x-auto pb-2 scrollbar-none items-center">
+            {property.video_url && (
+              <button
+                type="button"
+                onClick={() => setMediaMode('video')}
+                className={`relative w-24 h-20 rounded-2xl overflow-hidden flex-shrink-0 border-2 transition bg-slate-900 group cursor-pointer ${
+                  mediaMode === 'video'
+                    ? 'border-[#E5C78B] ring-2 ring-[#E5C78B]/50 scale-105'
+                    : 'border-transparent opacity-80 hover:opacity-100'
+                }`}
+              >
+                {property.video_thumbnail || images[0] ? (
+                  <img
+                    src={property.video_thumbnail || images[0]}
+                    alt="Miniature vidéo"
+                    className="w-full h-full object-cover opacity-60"
+                  />
+                ) : null}
+                <div className="absolute inset-0 flex flex-col items-center justify-center text-white">
+                  <div className="w-7 h-7 rounded-full bg-[#E5C78B] text-[#123C32] flex items-center justify-center shadow-md">
+                    <Play className="w-3.5 h-3.5 fill-current ml-0.5" />
+                  </div>
+                  <span className="text-[10px] font-bold mt-1 text-[#E5C78B]">Vidéo</span>
+                </div>
+              </button>
+            )}
+
+            {images.map((imgUrl, idx) => (
+              <button
+                key={idx}
+                onClick={() => {
+                  setMediaMode('photos');
+                  setActiveImageIndex(idx);
+                }}
+                className={`relative w-24 h-20 rounded-2xl overflow-hidden flex-shrink-0 border-2 transition cursor-pointer ${
+                  mediaMode === 'photos' && activeImageIndex === idx
+                    ? 'border-emerald-600 scale-105'
+                    : 'border-transparent opacity-65 hover:opacity-100'
+                }`}
+              >
+                <img src={imgUrl} alt="" className="w-full h-full object-cover" />
+              </button>
+            ))}
+          </div>
         </section>
 
         {/* CONTENU PRINCIPAL */}
@@ -424,6 +517,70 @@ export default function PropertyDetailPage() {
                 {property.description || 'Aucune description fournie.'}
               </p>
             </div>
+
+            {/* 🎬 VISITE VIDÉO IMMERSIVE IMOYA */}
+            {property.video_url ? (
+              <div className="bg-gradient-to-br from-slate-900 via-slate-950 to-[#123C32] text-white p-6 sm:p-7 rounded-3xl shadow-xl border border-white/10 space-y-4">
+                <div className="flex items-center justify-between flex-wrap gap-2">
+                  <div className="flex items-center gap-2.5">
+                    <div className="p-2 rounded-xl bg-[#E5C78B] text-[#123C32]">
+                      <Clapperboard className="w-5 h-5" />
+                    </div>
+                    <div>
+                      <h3 className="font-bold text-base sm:text-lg text-white flex items-center gap-2">
+                        <span>Visite Vidéo du logement</span>
+                        <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-[#E5C78B] text-[#123C32]">
+                          Réels IMOYA
+                        </span>
+                      </h3>
+                      <p className="text-xs text-slate-400">
+                        Découvrez le bien en conditions réelles comme si vous y étiez.
+                      </p>
+                    </div>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => navigate('/reels')}
+                    className="px-4 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-[#E5C78B] font-bold text-xs flex items-center gap-1.5 border border-white/20 transition active:scale-95 cursor-pointer"
+                  >
+                    <Play className="w-3.5 h-3.5 fill-current" />
+                    <span>Ouvrir dans les Réels →</span>
+                  </button>
+                </div>
+
+                <div className="relative max-w-lg mx-auto aspect-9/16 sm:aspect-16/9 rounded-2xl overflow-hidden bg-black border border-white/10 shadow-2xl">
+                  <video
+                    src={property.video_url}
+                    poster={property.video_thumbnail || images[0] || undefined}
+                    controls
+                    playsInline
+                    className="w-full h-full object-contain"
+                  />
+                </div>
+              </div>
+            ) : isOwner ? (
+              <div className="p-5 rounded-3xl bg-[#123C32]/5 border border-[#123C32]/20 flex flex-col sm:flex-row items-center justify-between gap-4">
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-2xl bg-[#123C32] text-[#E5C78B] flex items-center justify-center shrink-0">
+                    <Video className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <h4 className="font-bold text-sm text-slate-800">Ajoutez une courte visite vidéo</h4>
+                    <p className="text-xs text-slate-500">
+                      Les annonces avec vidéo apparaissent dans l'onglet « Réels » et obtiennent jusqu'à 3x plus de réservations.
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => navigate(`/properties/${property.entity_id || property.id}/edit`)}
+                  className="px-4 py-2 rounded-xl bg-[#123C32] hover:bg-[#28665A] text-[#E5C78B] font-bold text-xs shrink-0 transition"
+                >
+                  Ajouter une vidéo
+                </button>
+              </div>
+            ) : null}
 
             {/* CONDITIONS FINANCIÈRES DÉTAILLÉES */}
             <div className="bg-slate-100/70 p-5 rounded-3xl border border-slate-200 space-y-3">

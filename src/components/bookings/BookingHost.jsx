@@ -222,6 +222,14 @@ const HostBookings = () => {
                           >
                             {b.status === 'confirmed' ? 'Confirmée' : 'Annulée'}
                           </span>
+                          {b.status === 'cancelled' && b.cancellation_reason && (
+                            <p
+                              className="text-[10px] text-rose-700 font-medium italic mt-1 max-w-[170px] truncate"
+                              title={`Motif : ${b.cancellation_reason}`}
+                            >
+                              Motif : « {b.cancellation_reason} »
+                            </p>
+                          )}
                         </td>
 
                         {/* Actions */}

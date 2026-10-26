@@ -124,6 +124,13 @@ export default function RegisterOwner() {
       }
     }
 
+    const cleanPhone = form.phone.trim();
+    const digitsOnly = cleanPhone.replace(/\D/g, '');
+    if (digitsOnly.length < 10) {
+      setClientError("Veuillez renseigner un numéro WhatsApp valide (au moins 10 chiffres pour la Côte d'Ivoire, ex: 0700000000).");
+      return;
+    }
+
     const payload = {
       account_type: accountType,
       first_name: form.first_name.trim(),
@@ -149,7 +156,10 @@ export default function RegisterOwner() {
 
     const res = await dispatch(registerUser(payload));
     if (registerUser.fulfilled.match(res)) {
-      navigate('/verify-email-sent', { state: { email: payload.email } });
+      const targetPhone = res.payload?.phone_number || res.payload?.user?.phone_number || payload.phone;
+      navigate(`/verify-otp?phone=${encodeURIComponent(targetPhone)}`, {
+        state: { phone: targetPhone, email: payload.email },
+      });
     }
   };
 
@@ -273,17 +283,20 @@ export default function RegisterOwner() {
 
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 mb-1" htmlFor="phone">
-                    Numéro de Téléphone <span className="text-rose-500">*</span>
+                    Numéro WhatsApp <span className="text-emerald-600 font-normal">(pour validation par code OTP)</span> <span className="text-rose-500">*</span>
                   </label>
                   <input
                     id="phone"
                     type="tel"
                     required
-                    placeholder="+225 0700000000"
+                    placeholder="+225 07 00 00 00 00"
                     value={form.phone}
                     onChange={handleChange('phone')}
                     className="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-rose-500/20 focus:border-rose-500"
                   />
+                  <p className="text-[11px] text-slate-500 mt-1">
+                    Format recommandé : +225 07 •• •• •• •• (10 chiffres).
+                  </p>
                 </div>
               </div>
 
