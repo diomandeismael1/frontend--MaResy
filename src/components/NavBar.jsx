@@ -66,13 +66,6 @@ export default function Navbar() {
               Accueil
             </Link>
 
-            <Link to="/?type=residence" className="text-text-main hover:text-secondary font-medium transition-colors">
-              Résidences & Locations
-            </Link>
-
-            <Link to="/?type=sale_house" className="text-text-main hover:text-secondary font-medium transition-colors">
-              Acheter / Terrains
-            </Link>
 
             {(!isAuthenticated || role !== 'client') && (
               <Link to="/subscriptions" className="text-text-main hover:text-secondary font-medium transition-colors">
@@ -340,22 +333,6 @@ export default function Navbar() {
             className="block px-3 py-2 rounded-xl text-base font-medium text-text-main hover:bg-background"
           >
             Accueil
-          </Link>
-
-          <Link
-            to="/?type=residence"
-            onClick={() => setIsMobileMenuOpen(false)}
-            className="block px-3 py-2 rounded-xl text-base font-medium text-text-main hover:bg-background"
-          >
-            Résidences & Locations
-          </Link>
-
-          <Link
-            to="/?type=sale_house"
-            onClick={() => setIsMobileMenuOpen(false)}
-            className="block px-3 py-2 rounded-xl text-base font-medium text-text-main hover:bg-background"
-          >
-            Acheter / Terrains
           </Link>
 
           {(!isAuthenticated || role !== 'client') && (

@@ -37,6 +37,7 @@ import SubscriptionsPage from './pages/SubscriptionsPage'
 import AdminDashboard from './pages/AdminDashboard'
 import AdminPlansPage from './pages/admin/AdminPlansPage'
 import AboutFounderPage from './pages/AboutFounderPage'
+import EditPropertyPage from './pages/EditPropertyPage'
 import NotFound from './pages/NotFound'
 import './App.css'
 
@@ -142,6 +143,11 @@ function App() {
           <Route path='/host/register-property' element={
             <RoleBasedRoute allowedRoles={['residence_owner', 'rental_owner', 'agency', 'real_estate_company', 'seller', 'host', 'individual_host']}>
               <HostRegisterPropertyWizard />
+            </RoleBasedRoute>
+          } />
+          <Route path='/properties/:id/edit' element={
+            <RoleBasedRoute allowedRoles={['residence_owner', 'rental_owner', 'agency', 'real_estate_company', 'seller', 'host', 'individual_host']}>
+              <EditPropertyPage />
             </RoleBasedRoute>
           } />
 

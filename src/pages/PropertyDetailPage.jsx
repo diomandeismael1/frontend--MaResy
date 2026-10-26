@@ -225,7 +225,7 @@ export default function PropertyDetailPage() {
                 <span className="hidden sm:inline">Photos</span>
               </button>
               <button
-                onClick={() => setIsEditModalOpen(true)}
+                onClick={() => navigate(`/properties/${property.entity_id || property.id}/edit`)}
                 className="bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 px-3 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5"
               >
                 <Pencil className="w-3.5 h-3.5" />
