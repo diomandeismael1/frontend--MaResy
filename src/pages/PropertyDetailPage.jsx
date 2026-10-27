@@ -8,6 +8,7 @@ import EditPropertyModal from '../components/property/EditPropertyModal';
 import ImageManagerModal from '../components/common/ImageManagerModal';
 import VisitRequestModal from '../components/rental_property/VisitRequestModal';
 import BoostModal from '../components/property/BoostModal';
+import ReelCommentsDrawer from '../components/reels/ReelCommentsDrawer';
 import { 
   Camera, 
   Pencil, 
@@ -752,6 +753,18 @@ export default function PropertyDetailPage() {
               </div>
             </div>
 
+            {/* 💬 QUESTIONS & COMMENTAIRES SYNCHRONISÉS AVEC LES RÉELS */}
+            <ReelCommentsDrawer
+              mode="inline"
+              propertyId={property.id}
+              propertyTitle={property.title}
+              propertyOwnerId={property.host_id || property.host?.id}
+              currentUser={user}
+              isAuthenticated={Boolean(isAuthenticated || user)}
+              onRequireAuth={() =>
+                navigate(`/login?redirect=${encodeURIComponent(window.location.pathname)}`)
+              }
+            />
           </div>
 
           {/* COLONNE DROITE : CARD RÉSERVATION & ACTIONS */}

@@ -1,9 +1,11 @@
 // src/pages/ReelsPage.jsx
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
+import { useSelector, useDispatch } from 'react-redux';
 import {
   ArrowLeft,
   Heart,
+  MessageCircle,
   Bookmark,
   Share2,
   Volume2,
@@ -18,62 +20,95 @@ import {
   Loader2,
   PlusCircle,
   Check,
+  Lock,
+  X,
+  LogIn,
+  UserPlus,
 } from 'lucide-react';
-import api from '../services/api';
-import BrandLogo from '../components/common/BrandLogo';
+import {
+  fetchReelsFeed,
+  togglePropertyLike,
+  togglePropertyFavorite,
+} from '../services/reelService';
+import { FetchFavorites } from '../features/favorites/favoriteSlice';
+import ReelCommentsDrawer from '../components/reels/ReelCommentsDrawer';
 
 // Données de démonstration si aucune vidéo n'est encore enregistrée en base
 const DEMO_REELS = [
   {
     id: 'demo-residence-1',
-    title: 'Villa Perle d\'Ivoire avec Piscine Privée',
-    description: 'Somptueuse résidence meublée 4 pièces tout confort à Cocody Angré 8ème Tranche. Décoration raffinée, climatisation complète, groupe électrogène et sécurité H24.',
+    title: "Villa Perle d'Ivoire avec Piscine Privée",
+    description:
+      'Somptueuse résidence meublée 4 pièces tout confort à Cocody Angré 8ème Tranche. Décoration raffinée, climatisation complète, groupe électrogène automatique, fibre optique haut débit et sécurité H24 avec parking privé.',
     price: 65000,
     price_per_night: 65000,
     price_frequency: 'night',
     city: 'Abidjan',
-    commune: 'Cocody',
-    quarter: 'Angré 8ème Tranche',
-    video_url: 'https://assets.mixkit.co/videos/preview/mixkit-modern-apartment-living-room-42844-large.mp4',
-    cover_image: 'https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?auto=format&fit=crop&w=1080&q=80',
+    commune: 'Cocody Angré',
+    quarter: '8ème Tranche',
+    video_url:
+      'https://assets.mixkit.co/videos/preview/mixkit-modern-apartment-living-room-42844-large.mp4',
+    cover_image:
+      'https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?auto=format&fit=crop&w=1080&q=80',
+    host_id: 'demo-host-1',
     host_name: 'Kouassi Kouamé',
     listing_type: 'residence',
     type_residence: 'residence',
     is_boosted: true,
+    like_count: 28,
+    comment_count: 2,
+    is_liked_by_me: false,
+    is_favorited_by_me: false,
   },
   {
     id: 'demo-residence-2',
     title: 'Appartement Haut Standing Vue Lagune',
-    description: 'Superbe 3 pièces entièrement meublé et équipé au Plateau. Balcon panoramique sur la lagune Ébrié, fibre optique haut débit et conciergerie privée.',
+    description:
+      'Superbe 3 pièces entièrement meublé et équipé au Plateau. Balcon panoramique sur la lagune Ébrié, fibre optique haut débit, salle de sport et conciergerie privée disponible 7j/7.',
     price: 85000,
     price_per_night: 85000,
     price_frequency: 'night',
     city: 'Abidjan',
     commune: 'Plateau',
     quarter: 'Centre des Affaires',
-    video_url: 'https://assets.mixkit.co/videos/preview/mixkit-interior-of-a-luxurious-modern-house-41525-large.mp4',
-    cover_image: 'https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=1080&q=80',
+    video_url:
+      'https://assets.mixkit.co/videos/preview/mixkit-interior-of-a-luxurious-modern-house-41525-large.mp4',
+    cover_image:
+      'https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=1080&q=80',
+    host_id: 'demo-host-2',
     host_name: 'Agence Ivoire Prestige',
     listing_type: 'residence',
     type_residence: 'residence',
     is_boosted: true,
+    like_count: 42,
+    comment_count: 0,
+    is_liked_by_me: false,
+    is_favorited_by_me: false,
   },
   {
     id: 'demo-residence-3',
     title: 'Villa Duplex Jardin & Piscine - Zone 4',
-    description: 'Havre de paix au cœur de Marcory Zone 4. Idéal pour séjours d\'affaires ou vacances en famille. Proche des meilleurs restaurants et commerces.',
+    description:
+      "Havre de paix au cœur de Marcory Zone 4. Idéal pour séjours d'affaires ou vacances en famille. Proche des meilleurs restaurants, centres commerciaux et accès rapide à l'aéroport.",
     price: 110000,
     price_per_night: 110000,
     price_frequency: 'night',
     city: 'Abidjan',
-    commune: 'Marcory',
+    commune: 'Marcory Zone 4',
     quarter: 'Zone 4C',
-    video_url: 'https://assets.mixkit.co/videos/preview/mixkit-set-of-plate-napkin-and-fork-served-on-dining-table-41527-large.mp4',
-    cover_image: 'https://images.unsplash.com/photo-1512917774080-9991f1c4c750?auto=format&fit=crop&w=1080&q=80',
+    video_url:
+      'https://assets.mixkit.co/videos/preview/mixkit-set-of-plate-napkin-and-fork-served-on-dining-table-41527-large.mp4',
+    cover_image:
+      'https://images.unsplash.com/photo-1512917774080-9991f1c4c750?auto=format&fit=crop&w=1080&q=80',
+    host_id: 'demo-host-3',
     host_name: 'Mme Bamba Fatou',
     listing_type: 'residence',
     type_residence: 'residence',
     is_boosted: false,
+    like_count: 19,
+    comment_count: 0,
+    is_liked_by_me: false,
+    is_favorited_by_me: false,
   },
 ];
 
@@ -81,8 +116,74 @@ const DEMO_REELS = [
 function formatPrice(amount, frequency = 'night') {
   if (!amount) return 'Prix sur demande';
   const formatted = Math.round(amount).toLocaleString('fr-FR');
-  const unit = frequency === 'month' ? '/ mois' : frequency === 'total' ? 'FCFA' : '/ nuit';
+  const unit =
+    frequency === 'month' ? '/ mois' : frequency === 'total' ? '' : '/ nuit';
   return `${formatted} FCFA ${unit}`.trim();
+}
+
+/**
+ * Modale d'invitation à la connexion lorsqu'un visiteur non authentifié tente d'interagir
+ */
+function AuthPromptModal({ isOpen, onClose }) {
+  const navigate = useNavigate();
+  if (!isOpen) return null;
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm animate-in fade-in duration-200"
+      onClick={(e) => {
+        e.stopPropagation();
+        onClose();
+      }}
+    >
+      <div
+        onClick={(e) => e.stopPropagation()}
+        className="relative w-full max-w-sm rounded-3xl bg-[#0F1816] border border-[#E5C78B]/40 p-6 text-center text-white shadow-2xl space-y-4"
+      >
+        <button
+          type="button"
+          onClick={onClose}
+          className="absolute top-3.5 right-3.5 w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 text-slate-300 flex items-center justify-center transition cursor-pointer"
+          aria-label="Fermer"
+        >
+          <X className="w-4 h-4" />
+        </button>
+
+        <div className="w-14 h-14 rounded-2xl bg-[#123C32] border border-[#E5C78B] text-[#E5C78B] flex items-center justify-center mx-auto shadow-lg">
+          <Lock className="w-6 h-6" />
+        </div>
+
+        <div className="space-y-1.5">
+          <h3 className="text-base sm:text-lg font-extrabold text-white">
+            Connectez-vous pour interagir avec cette annonce
+          </h3>
+          <p className="text-xs text-slate-300 leading-relaxed">
+            Aimez vos vidéos préférées, sauvegardez des biens en favoris et posez directement vos questions aux propriétaires vérifiés IMOYA.
+          </p>
+        </div>
+
+        <div className="flex flex-col gap-2.5 pt-2">
+          <button
+            type="button"
+            onClick={() => navigate('/login?redirect=/reels')}
+            className="w-full py-3 px-4 rounded-2xl bg-[#E5C78B] hover:brightness-110 text-[#123C32] font-extrabold text-xs sm:text-sm flex items-center justify-center gap-2 shadow-lg transition cursor-pointer"
+          >
+            <LogIn className="w-4 h-4" />
+            <span>Se connecter</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => navigate('/register?redirect=/reels')}
+            className="w-full py-3 px-4 rounded-2xl bg-[#123C32] hover:bg-[#1b5748] text-white border border-[#E5C78B]/40 font-bold text-xs sm:text-sm flex items-center justify-center gap-2 transition cursor-pointer"
+          >
+            <UserPlus className="w-4 h-4 text-[#E5C78B]" />
+            <span>Créer un compte gratuit</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  );
 }
 
 /**
@@ -93,22 +194,47 @@ function ReelItem({
   isActive,
   isMuted,
   onToggleMute,
-  onNext,
-  onPrev,
+  isAuthenticated,
+  onRequireAuth,
+  onOpenComments,
+  isCommentsOpen,
 }) {
   const navigate = useNavigate();
+  const dispatch = useDispatch();
   const videoRef = useRef(null);
 
   const [isPlaying, setIsPlaying] = useState(true);
   const [showPlayPulse, setShowPlayPulse] = useState(false);
   const [pulseIcon, setPulseIcon] = useState('play'); // 'play' ou 'pause'
-  const [isLiked, setIsLiked] = useState(false);
-  const [isSaved, setIsSaved] = useState(false);
-  const [likeCount, setLikeCount] = useState(Math.floor(Math.random() * 24) + 12);
+
+  // États d'interaction synchronisés avec le backend
+  const [isLiked, setIsLiked] = useState(Boolean(reel.is_liked_by_me));
+  const [likeCount, setLikeCount] = useState(Number(reel.like_count ?? 0));
+  const [isFavorited, setIsFavorited] = useState(Boolean(reel.is_favorited_by_me));
+  const [commentCount, setCommentCount] = useState(Number(reel.comment_count ?? 0));
+
+  // États UI : animations & description dépliable
+  const [likePulse, setLikePulse] = useState(false);
   const [showDoubleTapHeart, setShowDoubleTapHeart] = useState(false);
+  const [isDescExpanded, setIsDescExpanded] = useState(false);
   const [copiedToast, setCopiedToast] = useState(false);
+  const [showShareMenu, setShowShareMenu] = useState(false);
 
   const lastTapRef = useRef(0);
+  const isDemo = String(reel.id || '').startsWith('demo-');
+
+  useEffect(() => {
+    setIsLiked(Boolean(reel.is_liked_by_me));
+    setLikeCount(Number(reel.like_count ?? 0));
+    setIsFavorited(Boolean(reel.is_favorited_by_me));
+    setCommentCount(Number(reel.comment_count ?? 0));
+  }, [
+    reel.id,
+    reel.is_liked_by_me,
+    reel.like_count,
+    reel.is_favorited_by_me,
+    reel.comment_count,
+  ]);
 
   // Synchronisation de la lecture avec l'état actif (IntersectionObserver)
   useEffect(() => {
@@ -117,17 +243,24 @@ function ReelItem({
 
     if (isActive) {
       video.muted = isMuted;
-      video.play().then(() => {
-        setIsPlaying(true);
-      }).catch(() => {
-        // En cas de blocage d'autoplay avec son, on force en muet
-        video.muted = true;
-        video.play().then(() => setIsPlaying(true)).catch(() => {});
-      });
+      video
+        .play()
+        .then(() => {
+          setIsPlaying(true);
+        })
+        .catch(() => {
+          video.muted = true;
+          video
+            .play()
+            .then(() => setIsPlaying(true))
+            .catch(() => {});
+        });
     } else {
       video.pause();
       video.currentTime = 0;
       setIsPlaying(false);
+      setIsDescExpanded(false);
+      setShowShareMenu(false);
     }
   }, [isActive, isMuted]);
 
@@ -138,10 +271,52 @@ function ReelItem({
     }
   }, [isMuted]);
 
+  // Action Like (avec appel API + animation d'impulsion)
+  const triggerLike = async (forceLikeOnly = false) => {
+    if (!isAuthenticated) {
+      onRequireAuth();
+      return;
+    }
+
+    if (forceLikeOnly && isLiked) {
+      setShowDoubleTapHeart(true);
+      setTimeout(() => setShowDoubleTapHeart(false), 800);
+      return;
+    }
+
+    const prevLiked = isLiked;
+    const prevCount = likeCount;
+    const nextLiked = forceLikeOnly ? true : !prevLiked;
+    const nextCount = nextLiked ? prevCount + 1 : Math.max(0, prevCount - 1);
+
+    setIsLiked(nextLiked);
+    setLikeCount(nextCount);
+    setLikePulse(true);
+    setTimeout(() => setLikePulse(false), 350);
+
+    if (isDemo) return;
+
+    try {
+      const data = await togglePropertyLike(reel.id);
+      if (typeof data?.liked === 'boolean') setIsLiked(data.liked);
+      if (typeof data?.like_count === 'number') setLikeCount(data.like_count);
+    } catch (err) {
+      // Rollback en cas d'erreur
+      setIsLiked(prevLiked);
+      setLikeCount(prevCount);
+      if (err.response?.status === 401) {
+        onRequireAuth();
+      }
+    }
+  };
+
   // Clic simple pour Pause/Play et Double clic pour Like
   const handleContainerClick = (e) => {
-    // Si le clic provient d'un bouton ou lien d'action, on ne fait rien
-    if (e.target.closest('button') || e.target.closest('a')) {
+    if (
+      e.target.closest('button') ||
+      e.target.closest('a') ||
+      e.target.closest('[data-no-video-toggle]')
+    ) {
       return;
     }
 
@@ -149,18 +324,15 @@ function ReelItem({
     const timeSinceLastTap = now - lastTapRef.current;
 
     if (timeSinceLastTap < 300) {
-      // Double tap -> J'aime
-      setIsLiked(true);
-      setLikeCount((c) => (isLiked ? c : c + 1));
       setShowDoubleTapHeart(true);
       setTimeout(() => setShowDoubleTapHeart(false), 800);
+      triggerLike(true);
       lastTapRef.current = 0;
       return;
     }
 
     lastTapRef.current = now;
 
-    // Simple tap -> Bascule Play / Pause
     const video = videoRef.current;
     if (!video) return;
 
@@ -180,38 +352,91 @@ function ReelItem({
 
   const handleLikeClick = (e) => {
     e.stopPropagation();
-    setIsLiked((prev) => {
-      setLikeCount((c) => (prev ? c - 1 : c + 1));
-      return !prev;
+    triggerLike(false);
+  };
+
+  // Action Favori (POST /api/properties/:id/favorite + synchro Redux)
+  const handleFavoriteClick = async (e) => {
+    e.stopPropagation();
+    if (!isAuthenticated) {
+      onRequireAuth();
+      return;
+    }
+
+    const prevFav = isFavorited;
+    setIsFavorited(!prevFav);
+
+    if (isDemo) return;
+
+    try {
+      const data = await togglePropertyFavorite(reel.id);
+      if (typeof data?.favorited === 'boolean') {
+        setIsFavorited(data.favorited);
+      }
+      dispatch(FetchFavorites());
+    } catch (err) {
+      setIsFavorited(prevFav);
+      if (err.response?.status === 401) {
+        onRequireAuth();
+      }
+    }
+  };
+
+  // Action Commentaires (ouvre le Bottom Sheet)
+  const handleCommentsClick = (e) => {
+    e.stopPropagation();
+    onOpenComments(reel, (updatedCount) => {
+      setCommentCount(updatedCount);
     });
   };
 
-  const handleSaveClick = (e) => {
-    e.stopPropagation();
-    setIsSaved((prev) => !prev);
-  };
+  // Action Partager (Web Share API natif ou partage WhatsApp / Copie de lien)
+  const propertyUrl = `${window.location.origin}/properties/${reel.id}`;
+  const shareText = `Découvrez "${reel.title}" (${reel.commune || reel.city}) à ${formatPrice(
+    reel.price || reel.price_per_night,
+    reel.price_frequency
+  )} sur IMOYA : ${propertyUrl}`;
 
   const handleShareClick = async (e) => {
     e.stopPropagation();
     const shareData = {
       title: `${reel.title} sur IMOYA`,
-      text: `Découvrez cette annonce immobilière en vidéo sur IMOYA : ${reel.title} (${reel.city})`,
-      url: `${window.location.origin}/properties/${reel.id}`,
+      text: `Découvrez cette annonce immobilière en vidéo sur IMOYA : ${reel.title} (${reel.commune || reel.city})`,
+      url: propertyUrl,
     };
 
-    if (navigator.share && navigator.canShare && navigator.canShare(shareData)) {
+    if (navigator.share && (!navigator.canShare || navigator.canShare(shareData))) {
       try {
         await navigator.share(shareData);
-      } catch {}
-    } else {
-      // Fallback : copie du lien dans le presse-papiers
-      try {
-        await navigator.clipboard.writeText(shareData.url);
-        setCopiedToast(true);
-        setTimeout(() => setCopiedToast(false), 2500);
-      } catch {}
+        return;
+      } catch (err) {
+        if (err?.name === 'AbortError') return;
+      }
     }
+
+    setShowShareMenu((prev) => !prev);
   };
+
+  const handleCopyLink = async (e) => {
+    e.stopPropagation();
+    try {
+      await navigator.clipboard.writeText(propertyUrl);
+      setCopiedToast(true);
+      setShowShareMenu(false);
+      setTimeout(() => setCopiedToast(false), 2500);
+    } catch {}
+  };
+
+  const handleWhatsAppShare = (e) => {
+    e.stopPropagation();
+    const waUrl = `https://wa.me/?text=${encodeURIComponent(shareText)}`;
+    window.open(waUrl, '_blank', 'noopener,noreferrer');
+    setShowShareMenu(false);
+  };
+
+  const descriptionText = reel.description || '';
+  const hasLongDescription = descriptionText.length > 95;
+  const communeDisplay = reel.commune || reel.quarter || reel.city || 'Abidjan';
 
   return (
     <div
@@ -231,7 +456,7 @@ function ReelItem({
 
       {/* DÉGRADÉS D'OMBRES POUR LA LISIBILITÉ DU TEXTE */}
       <div className="absolute inset-0 pointer-events-none bg-gradient-to-b from-black/50 via-transparent to-black/85" />
-      <div className="absolute inset-x-0 bottom-0 h-72 pointer-events-none bg-gradient-to-t from-black via-black/60 to-transparent" />
+      <div className="absolute inset-x-0 bottom-0 h-80 pointer-events-none bg-gradient-to-t from-black via-black/65 to-transparent" />
 
       {/* ── ANIMATION DE PAUSE / PLAY AU TAP ── */}
       {showPlayPulse && (
@@ -263,53 +488,143 @@ function ReelItem({
         </div>
       )}
 
-      {/* ── ACTIONS FLOTTANTES CÔTÉ DROIT ── */}
-      <div className="absolute right-3.5 bottom-28 z-30 flex flex-col items-center gap-4">
+      {/* ── BARRE D'ACTIONS LATÉRALE DROITE (ACTION RAIL) ── */}
+      <div className="absolute right-3.5 bottom-24 sm:bottom-28 z-30 flex flex-col items-center gap-4">
         {/* Hôte / Avatar */}
-        <div className="relative group">
+        <div
+          onClick={(e) => {
+            e.stopPropagation();
+            if (!isDemo) navigate(`/properties/${reel.id}`);
+          }}
+          className="relative group cursor-pointer"
+          title={`Annonce publiée par ${reel.host_name || 'Hôte IMOYA'}`}
+        >
           <div className="w-11 h-11 rounded-full p-0.5 bg-gradient-to-tr from-[#E5C78B] to-emerald-400 shadow-lg">
             <div className="w-full h-full rounded-full bg-[#123C32] text-[#E5C78B] font-bold text-xs flex items-center justify-center overflow-hidden">
               {reel.host_avatar ? (
-                <img src={reel.host_avatar} alt={reel.host_name} className="w-full h-full object-cover" />
+                <img
+                  src={reel.host_avatar}
+                  alt={reel.host_name}
+                  className="w-full h-full object-cover"
+                />
               ) : (
                 reel.host_name?.charAt(0) || 'I'
               )}
             </div>
           </div>
-          <span className="absolute -bottom-1 -right-1 bg-emerald-500 text-white rounded-full p-0.5 border border-black">
+          <span className="absolute -bottom-1 -right-1 bg-[#123C32] text-[#E5C78B] rounded-full p-0.5 border border-[#E5C78B]">
             <ShieldCheck className="w-3 h-3" />
           </span>
         </div>
 
-        {/* Bouton J'aime */}
+        {/* 1. Bouton Like (Heart) */}
         <button
           type="button"
           onClick={handleLikeClick}
-          className="flex flex-col items-center gap-1 text-white active:scale-75 transition-transform"
+          className="flex flex-col items-center gap-1 text-white active:scale-75 transition-transform cursor-pointer"
           title="J'aime cette vidéo"
         >
-          <div className={`w-11 h-11 rounded-full flex items-center justify-center backdrop-blur-md border transition-colors ${
-            isLiked ? 'bg-rose-500/20 border-rose-500/40 text-rose-500' : 'bg-black/40 border-white/20 text-white'
-          }`}>
-            <Heart className={`w-5 h-5 ${isLiked ? 'fill-rose-500' : ''}`} />
+          <div
+            className={`w-11 h-11 rounded-full flex items-center justify-center backdrop-blur-md border transition-all duration-200 ${
+              likePulse ? 'scale-125' : 'scale-100'
+            } ${
+              isLiked
+                ? 'bg-rose-500/25 border-rose-500/60 text-rose-500 shadow-[0_0_15px_rgba(244,63,94,0.4)]'
+                : 'bg-black/45 border-white/20 text-white hover:bg-black/60'
+            }`}
+          >
+            <Heart
+              className={`w-5 h-5 transition-transform duration-200 ${
+                isLiked ? 'fill-rose-500 text-rose-500 scale-110' : 'text-white'
+              }`}
+            />
           </div>
-          <span className="text-[11px] font-semibold drop-shadow">{likeCount}</span>
+          <span className="text-[11px] font-bold drop-shadow">{likeCount}</span>
         </button>
 
-        {/* Bouton Enregistrer / Favori */}
+        {/* 2. Bouton Commentaires (MessageCircle) */}
         <button
           type="button"
-          onClick={handleSaveClick}
-          className="flex flex-col items-center gap-1 text-white active:scale-75 transition-transform"
-          title="Sauvegarder l'annonce"
+          onClick={handleCommentsClick}
+          className="flex flex-col items-center gap-1 text-white active:scale-75 transition-transform cursor-pointer"
+          title="Voir et poster des commentaires"
         >
-          <div className={`w-11 h-11 rounded-full flex items-center justify-center backdrop-blur-md border transition-colors ${
-            isSaved ? 'bg-[#E5C78B]/20 border-[#E5C78B]/60 text-[#E5C78B]' : 'bg-black/40 border-white/20 text-white'
-          }`}>
-            <Bookmark className={`w-5 h-5 ${isSaved ? 'fill-[#E5C78B]' : ''}`} />
+          <div
+            className={`w-11 h-11 rounded-full flex items-center justify-center backdrop-blur-md border transition-colors ${
+              isCommentsOpen
+                ? 'bg-[#123C32] border-[#E5C78B] text-[#E5C78B]'
+                : 'bg-black/45 border-white/20 text-white hover:bg-black/60'
+            }`}
+          >
+            <MessageCircle className="w-5 h-5" />
           </div>
-          <span className="text-[11px] font-semibold drop-shadow">{isSaved ? 'Enregistré' : 'Favori'}</span>
+          <span className="text-[11px] font-bold drop-shadow">{commentCount}</span>
         </button>
+
+        {/* 3. Bouton Favoris (Bookmark - Or doux #E5C78B) */}
+        <button
+          type="button"
+          onClick={handleFavoriteClick}
+          className="flex flex-col items-center gap-1 text-white active:scale-75 transition-transform cursor-pointer"
+          title="Sauvegarder dans mes favoris"
+        >
+          <div
+            className={`w-11 h-11 rounded-full flex items-center justify-center backdrop-blur-md border transition-all duration-200 ${
+              isFavorited
+                ? 'bg-[#E5C78B]/25 border-[#E5C78B] text-[#E5C78B] shadow-[0_0_15px_rgba(229,199,139,0.35)]'
+                : 'bg-black/45 border-white/20 text-white hover:bg-black/60'
+            }`}
+          >
+            <Bookmark
+              className={`w-5 h-5 transition-transform duration-200 ${
+                isFavorited ? 'fill-[#E5C78B] text-[#E5C78B] scale-110' : 'text-white'
+              }`}
+            />
+          </div>
+          <span className="text-[11px] font-semibold drop-shadow">
+            {isFavorited ? 'Enregistré' : 'Favori'}
+          </span>
+        </button>
+
+        {/* 4. Bouton Partager (Share2) avec option WhatsApp & Copie */}
+        <div className="relative">
+          <button
+            type="button"
+            onClick={handleShareClick}
+            className="flex flex-col items-center gap-1 text-white active:scale-75 transition-transform cursor-pointer"
+            title="Partager cette annonce"
+          >
+            <div className="w-11 h-11 rounded-full bg-black/45 border border-white/20 backdrop-blur-md flex items-center justify-center hover:bg-black/60">
+              <Share2 className="w-5 h-5" />
+            </div>
+            <span className="text-[11px] font-semibold drop-shadow">Partager</span>
+          </button>
+
+          {showShareMenu && (
+            <div
+              data-no-video-toggle="true"
+              onClick={(e) => e.stopPropagation()}
+              className="absolute right-14 bottom-2 w-44 rounded-2xl bg-[#0F1816]/95 backdrop-blur-xl border border-[#E5C78B]/40 p-2 shadow-2xl space-y-1 z-40 animate-in fade-in zoom-in-95 duration-150"
+            >
+              <button
+                type="button"
+                onClick={handleWhatsAppShare}
+                className="w-full px-3 py-2 rounded-xl text-left text-xs font-bold text-emerald-400 hover:bg-white/10 flex items-center gap-2 transition cursor-pointer"
+              >
+                <span>📱</span>
+                <span>Partager WhatsApp</span>
+              </button>
+              <button
+                type="button"
+                onClick={handleCopyLink}
+                className="w-full px-3 py-2 rounded-xl text-left text-xs font-bold text-[#E5C78B] hover:bg-white/10 flex items-center gap-2 transition cursor-pointer"
+              >
+                <span>🔗</span>
+                <span>Copier le lien</span>
+              </button>
+            </div>
+          )}
+        </div>
 
         {/* Bouton Son (Muet / Actif) */}
         <button
@@ -318,79 +633,116 @@ function ReelItem({
             e.stopPropagation();
             onToggleMute();
           }}
-          className="flex flex-col items-center gap-1 text-white active:scale-75 transition-transform"
+          className="flex flex-col items-center gap-1 text-white active:scale-75 transition-transform cursor-pointer"
           title={isMuted ? 'Activer le son' : 'Couper le son'}
         >
-          <div className="w-11 h-11 rounded-full bg-black/40 border border-white/20 backdrop-blur-md flex items-center justify-center">
-            {isMuted ? <VolumeX className="w-5 h-5 text-slate-300" /> : <Volume2 className="w-5 h-5 text-[#E5C78B]" />}
+          <div className="w-10 h-10 rounded-full bg-black/45 border border-white/20 backdrop-blur-md flex items-center justify-center">
+            {isMuted ? (
+              <VolumeX className="w-4 h-4 text-slate-300" />
+            ) : (
+              <Volume2 className="w-4 h-4 text-[#E5C78B]" />
+            )}
           </div>
-          <span className="text-[10px] font-medium drop-shadow">{isMuted ? 'Muet' : 'Audio'}</span>
-        </button>
-
-        {/* Bouton Partager */}
-        <button
-          type="button"
-          onClick={handleShareClick}
-          className="flex flex-col items-center gap-1 text-white active:scale-75 transition-transform"
-          title="Partager cette annonce"
-        >
-          <div className="w-11 h-11 rounded-full bg-black/40 border border-white/20 backdrop-blur-md flex items-center justify-center">
-            <Share2 className="w-5 h-5" />
-          </div>
-          <span className="text-[11px] font-semibold drop-shadow">Partager</span>
+          <span className="text-[10px] font-medium drop-shadow">
+            {isMuted ? 'Muet' : 'Audio'}
+          </span>
         </button>
       </div>
 
-      {/* ── OVERLAY D'INFORMATIONS DU LOGEMENT (BAS GAUCHE) ── */}
-      <div className="absolute left-4 right-20 bottom-24 z-30 space-y-2.5 text-left pointer-events-none">
-        {/* Badge certification & Type de bien */}
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-[#123C32]/90 text-[#E5C78B] border border-[#E5C78B]/40 backdrop-blur-md shadow-sm">
-            <ShieldCheck className="w-3.5 h-3.5 text-[#E5C78B]" />
-            <span>Vérifié IMOYA · ACD</span>
-          </span>
-
-          {reel.is_boosted && (
-            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-500/90 text-white backdrop-blur-md shadow-sm">
-              <Sparkles className="w-3 h-3" />
-              <span>Coup de cœur</span>
+      {/* ── INCRUSTATION DE LA DESCRIPTION & DÉTAILS DU BIEN (BAS-GAUCHE) ── */}
+      <div
+        data-no-video-toggle="true"
+        onClick={(e) => e.stopPropagation()}
+        className="absolute left-3.5 right-20 bottom-20 sm:bottom-24 z-30 max-w-lg"
+      >
+        <div className="bg-black/45 backdrop-blur-md border border-white/15 rounded-2xl p-3.5 sm:p-4 shadow-2xl space-y-2.5 text-left">
+          {/* Badges certification & Boost */}
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-[#123C32] text-[#E5C78B] border border-[#E5C78B]/50">
+              <ShieldCheck className="w-3 h-3 text-[#E5C78B]" />
+              <span>Hôte vérifié IMOYA</span>
             </span>
+
+            {reel.is_boosted && (
+              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/90 text-white">
+                <Sparkles className="w-3 h-3" />
+                <span>Coup de cœur</span>
+              </span>
+            )}
+          </div>
+
+          {/* Nom du bien & Commune (ex: "Villa Perle d'Ivoire - Cocody Angré") */}
+          <div>
+            <h2 className="text-white text-sm sm:text-base font-extrabold leading-snug drop-shadow">
+              {reel.title}{' '}
+              <span className="text-[#E5C78B] font-bold">
+                — {communeDisplay}
+              </span>
+            </h2>
+            <div className="flex items-center gap-1 text-slate-300 text-[11px] mt-0.5 font-medium">
+              <MapPin className="w-3 h-3 text-[#E5C78B] shrink-0" />
+              <span className="truncate">
+                {communeDisplay}
+                {reel.city && !communeDisplay.includes(reel.city)
+                  ? `, ${reel.city}`
+                  : ''}
+              </span>
+            </div>
+          </div>
+
+          {/* Description tronquée à 2 lignes avec bouton dynamique « ...voir plus » / « voir moins » */}
+          {descriptionText && (
+            <div className="text-xs text-slate-200/95 leading-relaxed">
+              <p
+                className={
+                  isDescExpanded
+                    ? 'max-h-36 overflow-y-auto overscroll-contain pr-1 whitespace-pre-line'
+                    : 'line-clamp-2'
+                }
+              >
+                {descriptionText}
+              </p>
+              {hasLongDescription && (
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setIsDescExpanded((prev) => !prev);
+                  }}
+                  className="mt-1 text-[11px] font-extrabold text-[#E5C78B] hover:underline cursor-pointer"
+                >
+                  {isDescExpanded ? 'voir moins' : '...voir plus'}
+                </button>
+              )}
+            </div>
           )}
-        </div>
 
-        {/* Titre & Localisation */}
-        <div>
-          <h2 className="text-white text-base sm:text-lg font-extrabold leading-snug drop-shadow line-clamp-2">
-            {reel.title}
-          </h2>
-          <div className="flex items-center gap-1.5 text-slate-200 text-xs mt-1 drop-shadow font-medium">
-            <MapPin className="w-3.5 h-3.5 text-rose-400 shrink-0" />
-            <span className="truncate">{reel.commune ? `${reel.commune}, ` : ''}{reel.city}</span>
+          {/* Prix en FCFA & Bouton CTA « Voir l'annonce » */}
+          <div className="flex items-center justify-between gap-2.5 pt-1 border-t border-white/10">
+            <div className="min-w-0">
+              <span className="text-[10px] uppercase tracking-wider text-slate-300 block">
+                Tarif
+              </span>
+              <span className="text-sm sm:text-base font-extrabold text-[#E5C78B] truncate block">
+                {formatPrice(
+                  reel.price || reel.price_per_night,
+                  reel.price_frequency
+                )}
+              </span>
+            </div>
+
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                navigate(`/properties/${reel.id}`);
+              }}
+              className="shrink-0 flex items-center justify-center gap-1.5 py-2.5 px-4 rounded-xl bg-gradient-to-r from-[#123C32] to-[#28665A] hover:brightness-110 text-white font-bold text-xs shadow-lg border border-[#E5C78B]/50 active:scale-95 transition-all cursor-pointer group"
+            >
+              <Eye className="w-3.5 h-3.5 text-[#E5C78B] group-hover:scale-110 transition-transform" />
+              <span>Voir l'annonce</span>
+            </button>
           </div>
-        </div>
-
-        {/* Prix & Bouton Call To Action */}
-        <div className="flex items-center gap-3 pt-1 pointer-events-auto">
-          {/* Badge Prix */}
-          <div className="bg-black/60 backdrop-blur-md border border-white/20 px-3 py-1.5 rounded-xl">
-            <span className="text-xs text-slate-300 block">Tarif</span>
-            <span className="text-sm sm:text-base font-extrabold text-[#E5C78B]">
-              {formatPrice(reel.price || reel.price_per_night, reel.price_frequency)}
-            </span>
-          </div>
-
-          {/* Bouton Voir l'annonce */}
-          <button
-            type="button"
-            onClick={(e) => {
-              e.stopPropagation();
-              navigate(`/properties/${reel.id}`);
-            }}
-            className="flex-1 max-w-[170px] flex items-center justify-center gap-2 py-3 px-4 rounded-xl bg-gradient-to-r from-[#123C32] to-[#28665A] hover:brightness-110 text-white font-bold text-xs sm:text-sm shadow-xl border border-[#E5C78B]/40 active:scale-95 transition-all cursor-pointer group"
-          >
-            <Eye className="w-4 h-4 text-[#E5C78B] group-hover:scale-110 transition-transform" />
-            <span>Voir l'annonce</span>
-          </button>
         </div>
       </div>
     </div>
@@ -404,26 +756,36 @@ export default function ReelsPage() {
   const navigate = useNavigate();
   const containerRef = useRef(null);
 
+  const { user, isAuthenticated } = useSelector((state) => state.auth || {});
+  const isUserLoggedIn = Boolean(isAuthenticated || user);
+
   const [reels, setReels] = useState([]);
   const [loading, setLoading] = useState(true);
   const [activeIndex, setActiveIndex] = useState(0);
   const [isMuted, setIsMuted] = useState(true);
   const [selectedFilter, setSelectedFilter] = useState('all');
 
-  // Chargement des vidéos réelles depuis l'API backend
+  // État du tiroir de commentaires et de la modale d'authentification
+  const [commentDrawerReel, setCommentDrawerReel] = useState(null);
+  const [commentCountCallback, setCommentCountCallback] = useState(null);
+  const [authModalOpen, setAuthModalOpen] = useState(false);
+
+  // Chargement des vidéos depuis l'API backend
   const fetchReels = useCallback(async () => {
     setLoading(true);
     try {
-      const res = await api.get('/properties/reels');
-      const loaded = res.data?.reels || [];
+      const data = await fetchReelsFeed();
+      const loaded = data?.reels || [];
       if (loaded.length > 0) {
         setReels(loaded);
       } else {
-        // Fallback démo élégant pour tester immédiatement le lecteur
         setReels(DEMO_REELS);
       }
     } catch (err) {
-      console.warn('[ReelsPage] API indisponible ou vide, utilisation du feed démo:', err);
+      console.warn(
+        '[ReelsPage] API indisponible ou vide, utilisation du feed démo:',
+        err
+      );
       setReels(DEMO_REELS);
     } finally {
       setLoading(false);
@@ -437,7 +799,9 @@ export default function ReelsPage() {
   // Filtrage selon la catégorie sélectionnée
   const filteredReels = reels.filter((r) => {
     if (selectedFilter === 'all') return true;
-    return r.listing_type === selectedFilter || r.type_residence === selectedFilter;
+    return (
+      r.listing_type === selectedFilter || r.type_residence === selectedFilter
+    );
   });
 
   // Détection du scroll vertical pour activer la bonne vidéo (IntersectionObserver)
@@ -471,6 +835,26 @@ export default function ReelsPage() {
       observer.disconnect();
     };
   }, [filteredReels]);
+
+  const handleOpenComments = (reelItem, onCountUpdate) => {
+    setCommentDrawerReel(reelItem);
+    setCommentCountCallback(() => onCountUpdate);
+  };
+
+  const handleCommentCountChange = (newCount) => {
+    if (commentCountCallback) {
+      commentCountCallback(newCount);
+    }
+    if (commentDrawerReel) {
+      setReels((prev) =>
+        prev.map((item) =>
+          item.id === commentDrawerReel.id
+            ? { ...item, comment_count: newCount }
+            : item
+        )
+      );
+    }
+  };
 
   return (
     <div className="relative w-full h-[100dvh] bg-black overflow-hidden select-none">
@@ -550,13 +934,15 @@ export default function ReelsPage() {
           <div className="w-16 h-16 rounded-full bg-[#123C32] border border-[#E5C78B]/40 flex items-center justify-center text-[#E5C78B]">
             <Clapperboard className="w-8 h-8" />
           </div>
-          <h3 className="text-lg font-bold text-white">Aucune vidéo dans cette catégorie</h3>
+          <h3 className="text-lg font-bold text-white">
+            Aucune vidéo dans cette catégorie
+          </h3>
           <p className="text-xs text-slate-400 max-w-xs">
             Soyez le premier propriétaire à ajouter une visite vidéo pour propulser votre bien !
           </p>
           <button
             onClick={() => setSelectedFilter('all')}
-            className="px-4 py-2 rounded-xl bg-[#E5C78B] text-[#123C32] font-bold text-xs"
+            className="px-4 py-2 rounded-xl bg-[#E5C78B] text-[#123C32] font-bold text-xs cursor-pointer"
           >
             Voir tous les réels
           </button>
@@ -564,8 +950,14 @@ export default function ReelsPage() {
       ) : (
         <div
           ref={containerRef}
-          className="w-full h-full overflow-y-scroll snap-y snap-mandatory no-scrollbar"
-          style={{ scrollSnapType: 'y mandatory' }}
+          className={`w-full h-full no-scrollbar ${
+            commentDrawerReel
+              ? 'overflow-y-hidden'
+              : 'overflow-y-scroll snap-y snap-mandatory'
+          }`}
+          style={{
+            scrollSnapType: commentDrawerReel ? 'none' : 'y mandatory',
+          }}
         >
           {filteredReels.map((reel, index) => (
             <ReelItem
@@ -574,10 +966,42 @@ export default function ReelsPage() {
               isActive={index === activeIndex}
               isMuted={isMuted}
               onToggleMute={() => setIsMuted(!isMuted)}
+              isAuthenticated={isUserLoggedIn}
+              onRequireAuth={() => setAuthModalOpen(true)}
+              onOpenComments={handleOpenComments}
+              isCommentsOpen={commentDrawerReel?.id === reel.id}
             />
           ))}
         </div>
       )}
+
+      {/* ── TIROIR DES COMMENTAIRES (BOTTOM SHEET) ── */}
+      <ReelCommentsDrawer
+        isOpen={Boolean(commentDrawerReel)}
+        onClose={() => setCommentDrawerReel(null)}
+        propertyId={commentDrawerReel?.id}
+        propertyTitle={
+          commentDrawerReel
+            ? `${commentDrawerReel.title} — ${
+                commentDrawerReel.commune || commentDrawerReel.city || ''
+              }`
+            : ''
+        }
+        propertyOwnerId={
+          commentDrawerReel?.host_id || commentDrawerReel?.owner_id
+        }
+        currentUser={user}
+        isAuthenticated={isUserLoggedIn}
+        onRequireAuth={() => setAuthModalOpen(true)}
+        onCommentCountChange={handleCommentCountChange}
+        mode="drawer"
+      />
+
+      {/* ── MODALE D'INVITATION À LA CONNEXION ── */}
+      <AuthPromptModal
+        isOpen={authModalOpen}
+        onClose={() => setAuthModalOpen(false)}
+      />
     </div>
   );
 }
