@@ -1,6 +1,6 @@
 // src/pages/ReelsPage.jsx
 import React, { useState, useEffect, useRef, useCallback } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import { useNavigate, Link, useSearchParams } from 'react-router-dom';
 import { useSelector, useDispatch } from 'react-redux';
 import {
   ArrowLeft,
@@ -754,6 +754,7 @@ function ReelItem({
  */
 export default function ReelsPage() {
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
   const containerRef = useRef(null);
 
   const { user, isAuthenticated } = useSelector((state) => state.auth || {});
@@ -768,13 +769,20 @@ export default function ReelsPage() {
   // État du tiroir de commentaires et de la modale d'authentification
   const [commentDrawerReel, setCommentDrawerReel] = useState(null);
   const [commentCountCallback, setCommentCountCallback] = useState(null);
+  const [highlightCommentId, setHighlightCommentId] = useState(null);
+  const [missingPropertyNotice, setMissingPropertyNotice] = useState(false);
   const [authModalOpen, setAuthModalOpen] = useState(false);
 
-  // Chargement des vidéos depuis l'API backend
-  const fetchReels = useCallback(async () => {
+  const targetPropertyId = searchParams.get('propertyId');
+  const targetOpenComments = searchParams.get('openComments') === 'true';
+  const targetCommentId = searchParams.get('commentId');
+
+  // Chargement des vidéos depuis l'API backend (avec support deep link property_id)
+  const fetchReels = useCallback(async (propIdParam) => {
     setLoading(true);
     try {
-      const data = await fetchReelsFeed();
+      const params = propIdParam ? { property_id: propIdParam } : {};
+      const data = await fetchReelsFeed(params);
       const loaded = data?.reels || [];
       if (loaded.length > 0) {
         setReels(loaded);
@@ -793,8 +801,57 @@ export default function ReelsPage() {
   }, []);
 
   useEffect(() => {
-    fetchReels();
-  }, [fetchReels]);
+    fetchReels(targetPropertyId);
+  }, [fetchReels, targetPropertyId]);
+
+  // Consommation des paramètres de deep link (propertyId, openComments, commentId)
+  useEffect(() => {
+    if (loading || !targetPropertyId || reels.length === 0) return;
+
+    const matchIndex = reels.findIndex(
+      (item) => String(item.id) === String(targetPropertyId)
+    );
+
+    if (matchIndex !== -1) {
+      setSelectedFilter('all');
+      setActiveIndex(matchIndex);
+      const matchedReel = reels[matchIndex];
+
+      // Positionne le conteneur vertical sur le reel ciblé
+      setTimeout(() => {
+        const container = containerRef.current;
+        if (container && container.children[matchIndex]) {
+          container.children[matchIndex].scrollIntoView({ behavior: 'smooth' });
+        }
+      }, 100);
+
+      if (targetOpenComments) {
+        setCommentDrawerReel(matchedReel);
+      }
+      if (targetCommentId) {
+        setHighlightCommentId(targetCommentId);
+      }
+    } else {
+      // Bien introuvable ou supprimé : message discret sans crasher
+      setMissingPropertyNotice(true);
+      setTimeout(() => setMissingPropertyNotice(false), 4500);
+    }
+
+    // Nettoyage de l'URL pour éviter la réouverture en boucle
+    const nextParams = new URLSearchParams(searchParams);
+    nextParams.delete('propertyId');
+    nextParams.delete('openComments');
+    nextParams.delete('commentId');
+    setSearchParams(nextParams, { replace: true });
+  }, [
+    loading,
+    reels,
+    targetPropertyId,
+    targetOpenComments,
+    targetCommentId,
+    searchParams,
+    setSearchParams,
+  ]);
 
   // Filtrage selon la catégorie sélectionnée
   const filteredReels = reels.filter((r) => {
@@ -975,10 +1032,20 @@ export default function ReelsPage() {
         </div>
       )}
 
+      {/* ── BANNIÈRE BIEN INTROUVABLE (DEEP LINK) ── */}
+      {missingPropertyNotice && (
+        <div className="absolute top-28 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-2xl bg-[#123C32] border border-[#E5C78B] text-[#F8F6F0] text-xs font-bold shadow-2xl">
+          Ce bien immobilier n'est plus disponible dans les Réels.
+        </div>
+      )}
+
       {/* ── TIROIR DES COMMENTAIRES (BOTTOM SHEET) ── */}
       <ReelCommentsDrawer
         isOpen={Boolean(commentDrawerReel)}
-        onClose={() => setCommentDrawerReel(null)}
+        onClose={() => {
+          setCommentDrawerReel(null);
+          setHighlightCommentId(null);
+        }}
         propertyId={commentDrawerReel?.id}
         propertyTitle={
           commentDrawerReel
@@ -994,6 +1061,8 @@ export default function ReelsPage() {
         isAuthenticated={isUserLoggedIn}
         onRequireAuth={() => setAuthModalOpen(true)}
         onCommentCountChange={handleCommentCountChange}
+        highlightCommentId={highlightCommentId}
+        onHighlightConsumed={() => setHighlightCommentId(null)}
         mode="drawer"
       />
 

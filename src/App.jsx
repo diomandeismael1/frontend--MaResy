@@ -41,14 +41,24 @@ import AdminDashboard from './pages/AdminDashboard'
 import AdminPlansPage from './pages/admin/AdminPlansPage'
 import AboutFounderPage from './pages/AboutFounderPage'
 import EditPropertyPage from './pages/EditPropertyPage'
+import BookingDeepLinkPage from './pages/BookingDeepLinkPage'
+import VisitDeepLinkPage from './pages/VisitDeepLinkPage'
 import NotFound from './pages/NotFound'
 import useAndroidBackHandler from './hooks/useAndroidBackHandler'
 import useSafeArea from './hooks/useSafeArea'
+import usePushNotifications from './hooks/usePushNotifications'
+import { ToastProvider } from './components/common/ToastProvider'
 import './App.css'
 
 // Gestionnaire du bouton retour physique Android dans le contexte du BrowserRouter
 function AndroidBackButtonListener() {
   useAndroidBackHandler();
+  return null;
+}
+
+// Gestionnaire des notifications push FCM et du deep linking dans le BrowserRouter
+function PushNotificationsBootstrap() {
+  usePushNotifications();
   return null;
 }
 
@@ -102,10 +112,24 @@ function AppLayout() {
           </ProtectedRoute>
         } />
 
+        {/* Détail direct d'une demande de visite (Deep Link Push Notification) */}
+        <Route path="/dashboard/visits/:id" element={
+          <ProtectedRoute>
+            <VisitDeepLinkPage />
+          </ProtectedRoute>
+        } />
+
         {/* Espace Réservations Client */}
         <Route path="/my-bookings" element={
           <ProtectedRoute>
             <MyBookings />
+          </ProtectedRoute>
+        } />
+
+        {/* Détail direct d'une réservation (Deep Link Push Notification) */}
+        <Route path="/bookings/:id" element={
+          <ProtectedRoute>
+            <BookingDeepLinkPage />
           </ProtectedRoute>
         } />
 
@@ -215,8 +239,11 @@ function App() {
 
   return (
     <BrowserRouter>
-      <AndroidBackButtonListener />
-      <AppLayout />
+      <ToastProvider>
+        <AndroidBackButtonListener />
+        <PushNotificationsBootstrap />
+        <AppLayout />
+      </ToastProvider>
     </BrowserRouter>
   );
 }

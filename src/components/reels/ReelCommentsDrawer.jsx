@@ -10,6 +10,7 @@ import {
   Reply,
   Sparkles,
   Lock,
+  AlertCircle,
 } from 'lucide-react';
 import {
   fetchPropertyComments,
@@ -17,8 +18,8 @@ import {
 } from '../../services/reelService';
 
 /**
- * Formate une date ISO en temps relatif lisible en français (ex: "Il y a 2h")
- */
+  * Formate une date ISO en temps relatif lisible en français (ex: "Il y a 2h")
+  */
 export function formatRelativeTime(isoString) {
   if (!isoString) return "À l'instant";
   const date = new Date(isoString);
@@ -92,21 +93,35 @@ function CommentThreadItem({
   onSelectReply,
   isDark = true,
   depth = 0,
+  activeHighlightId = null,
 }) {
   const isOwner = Boolean(comment.is_owner || comment.author?.is_owner);
   const authorName = comment.author?.full_name || 'Utilisateur IMOYA';
   const avatarUrl = comment.author?.avatar_url;
   const initial = authorName.charAt(0).toUpperCase();
   const replies = Array.isArray(comment.replies) ? comment.replies : [];
+  const isHighlighted =
+    activeHighlightId !== null && String(comment.id) === String(activeHighlightId);
 
   return (
-    <div className={`${depth > 0 ? 'mt-3' : 'py-3.5 border-b last:border-b-0'} ${
-      depth === 0
-        ? isDark
-          ? 'border-white/10'
-          : 'border-slate-100'
-        : ''
-    }`}>
+    <div
+      id={`comment-${comment.id}`}
+      className={`transition-all duration-500 ${
+        depth > 0 ? 'mt-3' : 'py-3.5 border-b last:border-b-0'
+      } ${
+        depth === 0
+          ? isDark
+            ? 'border-white/10'
+            : 'border-slate-100'
+          : ''
+      } ${
+        isHighlighted
+          ? isDark
+            ? 'rounded-2xl px-3 py-2.5 bg-[#123C32]/60 ring-2 ring-[#E5C78B] shadow-lg'
+            : 'rounded-2xl px-3 py-2.5 bg-[#E5C78B]/20 ring-2 ring-[#123C32]'
+          : ''
+      }`}
+    >
       <div className="flex items-start gap-3">
         {/* Avatar */}
         <div
@@ -202,6 +217,7 @@ function CommentThreadItem({
                   onSelectReply={onSelectReply}
                   isDark={isDark}
                   depth={depth + 1}
+                  activeHighlightId={activeHighlightId}
                 />
               ))}
             </div>
@@ -226,6 +242,8 @@ export default function ReelCommentsDrawer({
   isAuthenticated = false,
   onRequireAuth,
   onCommentCountChange,
+  highlightCommentId = null,
+  onHighlightConsumed,
   mode = 'drawer', // 'drawer' | 'inline'
 }) {
   const [comments, setComments] = useState([]);
@@ -235,6 +253,8 @@ export default function ReelCommentsDrawer({
   const [content, setContent] = useState('');
   const [replyTo, setReplyTo] = useState(null); // { id, authorName }
   const [errorMsg, setErrorMsg] = useState('');
+  const [activeHighlightId, setActiveHighlightId] = useState(null);
+  const [missingCommentNotice, setMissingCommentNotice] = useState(false);
 
   const inputRef = useRef(null);
   const listRef = useRef(null);
@@ -294,6 +314,48 @@ export default function ReelCommentsDrawer({
       loadComments();
     }
   }, [isOpen, mode, loadComments]);
+
+  // Effet de scroll + surbrillance temporaire (~3s) vers le commentaire ciblé par deep link
+  useEffect(() => {
+    if (!highlightCommentId || loading || (!isOpen && mode === 'drawer')) {
+      return undefined;
+    }
+
+    // Cherche si le commentaire ou la réponse existe dans l'arbre chargé
+    const targetStr = String(highlightCommentId);
+    const existsInTree = comments.some(
+      (c) =>
+        String(c.id) === targetStr ||
+        (Array.isArray(c.replies) && c.replies.some((r) => String(r.id) === targetStr))
+    );
+
+    if (!existsInTree && comments.length >= 0) {
+      setMissingCommentNotice(true);
+      onHighlightConsumed?.();
+      const noticeTimer = setTimeout(() => setMissingCommentNotice(false), 4500);
+      return () => clearTimeout(noticeTimer);
+    }
+
+    setMissingCommentNotice(false);
+    setActiveHighlightId(targetStr);
+
+    const scrollTimer = setTimeout(() => {
+      const el = document.getElementById(`comment-${targetStr}`);
+      if (el && typeof el.scrollIntoView === 'function') {
+        el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+      onHighlightConsumed?.();
+    }, 150);
+
+    const clearTimer = setTimeout(() => {
+      setActiveHighlightId(null);
+    }, 3200);
+
+    return () => {
+      clearTimeout(scrollTimer);
+      clearTimeout(clearTimer);
+    };
+  }, [highlightCommentId, loading, comments, isOpen, mode, onHighlightConsumed]);
 
   // Sélectionner un commentaire auquel répondre
   const handleSelectReply = (target) => {
@@ -521,6 +583,7 @@ export default function ReelCommentsDrawer({
                 comment={comment}
                 onSelectReply={handleSelectReply}
                 isDark={false}
+                activeHighlightId={activeHighlightId}
               />
             ))
           )}
@@ -583,6 +646,14 @@ export default function ReelCommentsDrawer({
           )}
         </div>
 
+        {/* Bannière discrète si le commentaire ciblé n'existe plus */}
+        {missingCommentNotice && (
+          <div className="mx-4 mt-2.5 px-3 py-2 rounded-xl bg-amber-500/15 border border-amber-400/30 text-amber-200 text-xs flex items-center gap-2">
+            <AlertCircle className="w-4 h-4 text-amber-300 shrink-0" />
+            <span>Ce commentaire n'est plus disponible ou a été supprimé.</span>
+          </div>
+        )}
+
         {/* Liste déroulante des commentaires (scroll isolé du flux Reels) */}
         <div
           ref={listRef}
@@ -612,6 +683,7 @@ export default function ReelCommentsDrawer({
                 comment={comment}
                 onSelectReply={handleSelectReply}
                 isDark={true}
+                activeHighlightId={activeHighlightId}
               />
             ))
           )}
@@ -687,4 +759,3 @@ export default function ReelCommentsDrawer({
     </div>
   );
 }
-

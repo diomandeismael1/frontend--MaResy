@@ -5,22 +5,18 @@ import { loginUser, clearAuthError } from '../features/auth/authSlice';
 import BrandLogo from '../components/common/BrandLogo';
 
 export default function Login() {
-
   const dispatch = useDispatch();
   const navigate = useNavigate();
   const location = useLocation();
-  const {
-    loading,
-    error,
-    isAuthenticated,
-  } = useSelector((state) => state.auth);
+  const { loading, error, isAuthenticated } = useSelector((state) => state.auth);
 
   const searchParams = new URLSearchParams(location.search);
-  const redirectTarget =
-    searchParams.get('redirect') ||
-    location.state?.from?.pathname ||
-    (typeof location.state?.from === 'string' ? location.state.from : null) ||
-    '/';
+  const fromStateUrl = location.state?.from?.pathname
+    ? `${location.state.from.pathname}${location.state.from.search || ''}`
+    : typeof location.state?.from === 'string'
+      ? location.state.from
+      : null;
+  const redirectTarget = searchParams.get('redirect') || fromStateUrl || '/';
 
   const [formData, setFormData] = useState({
     email: '',
@@ -44,8 +40,6 @@ export default function Login() {
     }
   }, [isAuthenticated, navigate, redirectTarget]);
 
-  // Gestion des inputs
-
   function handleChange(e) {
     setFormData({
       ...formData,
@@ -53,21 +47,25 @@ export default function Login() {
     });
   }
 
-  // Submit login
-
   async function handleSubmit(e) {
     e.preventDefault();
     await dispatch(loginUser(formData));
   }
+
   async function resendVerification() {
     setResending(true);
     try {
-      const res = await import('../services/api').then(({ default: api }) => api.post('/auth/resend-verification', { email: formData.email }));
+      const res = await import('../services/api').then(({ default: api }) =>
+        api.post('/auth/resend-verification', { email: formData.email })
+      );
       setResendMessage(res.data.message);
     } catch {
       setResendMessage('Impossible de renvoyer le message. Réessayez plus tard.');
-    } finally { setResending(false); }
+    } finally {
+      setResending(false);
+    }
   }
+
   return (
     <div className="min-h-screen flex items-center justify-center bg-[#F8F6F0] px-4 py-12">
       <div className="bg-surface shadow-xl rounded-3xl w-full max-w-md p-8 border border-border-soft">
@@ -98,7 +96,9 @@ export default function Login() {
             {error}
           </div>
         )}
-        {(error?.toLowerCase().includes('confirmer') || error?.toLowerCase().includes('whatsapp') || error?.toLowerCase().includes('valider')) && (
+        {(error?.toLowerCase().includes('confirmer') ||
+          error?.toLowerCase().includes('whatsapp') ||
+          error?.toLowerCase().includes('valider')) && (
           <div className="mb-5 p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-slate-800 text-xs space-y-2">
             <p className="font-semibold text-emerald-900 flex items-center gap-1.5">
               <span>💬</span> Validation par code WhatsApp requise
@@ -118,11 +118,7 @@ export default function Login() {
         )}
 
         {/* FORM */}
-        <form
-          onSubmit={handleSubmit}
-          className="space-y-5"
-        >
-
+        <form onSubmit={handleSubmit} className="space-y-5">
           {/* EMAIL */}
           <div>
             <label className="block text-sm font-medium text-slate-700 mb-2">

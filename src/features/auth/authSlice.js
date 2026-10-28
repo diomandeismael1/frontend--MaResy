@@ -1,5 +1,6 @@
 import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
 import api from '../../services/api';
+import { unregisterDevice } from '../../services/pushNotifications';
 
 // Connexion utilisateur (les tokens sont gérés exclusivement via cookies HTTP-Only)
 export const loginUser = createAsyncThunk(
@@ -64,10 +65,15 @@ export const updateUserProfile = createAsyncThunk(
   }
 );
 
-// Déconnexion utilisateur (invalide les cookies côté serveur)
+// Déconnexion utilisateur (invalide les cookies côté serveur et révoque le token FCM)
 export const logoutUser = createAsyncThunk(
   'auth/logout',
   async () => {
+    try {
+      await unregisterDevice();
+    } catch (err) {
+      console.warn('Erreur lors de la révocation du token push:', err);
+    }
     try {
       await api.post('/auth/logout');
     } catch (err) {

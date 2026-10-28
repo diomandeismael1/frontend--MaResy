@@ -11,6 +11,9 @@
       "overlaysWebView": false,
       "style": "DARK",
       "backgroundColor": "#123C32"
+    },
+    "PushNotifications": {
+      "presentationOptions": []
     }
   }
 }
