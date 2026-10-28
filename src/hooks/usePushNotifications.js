@@ -169,6 +169,18 @@ export function usePushNotifications() {
           console.info('[PushNotifications] Permission non accordée:', permStatus.receive);
           return;
         }
+        // Protection anti-crash Android si google-services.json n'est pas encore présent dans l'APK
+        if (
+          typeof window !== 'undefined' &&
+          window.ImoyaNative &&
+          typeof window.ImoyaNative.isFirebaseConfigured === 'function' &&
+          !window.ImoyaNative.isFirebaseConfigured()
+        ) {
+          console.warn(
+            '[PushNotifications] google-services.json non détecté dans le build Android : PushNotifications.register() ignoré pour éviter le crash FirebaseApp.'
+          );
+          return;
+        }
         await PushNotifications.register();
       } catch (err) {
         console.warn('[PushNotifications] Erreur lors de requestPermissions/register:', err);
