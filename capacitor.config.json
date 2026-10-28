@@ -14,6 +14,10 @@
     },
     "PushNotifications": {
       "presentationOptions": []
+    },
+    "LocalNotifications": {
+      "smallIcon": "ic_launcher",
+      "iconColor": "#123C32"
     }
   }
 }
