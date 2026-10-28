@@ -43,6 +43,7 @@ import AboutFounderPage from './pages/AboutFounderPage'
 import EditPropertyPage from './pages/EditPropertyPage'
 import BookingDeepLinkPage from './pages/BookingDeepLinkPage'
 import VisitDeepLinkPage from './pages/VisitDeepLinkPage'
+import NotificationsPage from './pages/NotificationsPage'
 import NotFound from './pages/NotFound'
 import useAndroidBackHandler from './hooks/useAndroidBackHandler'
 import useSafeArea from './hooks/useSafeArea'
@@ -69,7 +70,8 @@ function AppLayout() {
   return (
     <PullToRefresh>
       {!isReelsPage && <NavBar />}
-      <Routes>
+      <div className={!isReelsPage ? 'pb-24 md:pb-0' : ''}>
+        <Routes>
         {/* Routes publiques */}
         <Route path="/comment-fonctionne" element={<HowItWorksPage />} />
         <Route path="/login" element={<Login />} />
@@ -102,6 +104,16 @@ function AppLayout() {
         <Route path="/profile" element={
           <ProtectedRoute>
             <Profile />
+          </ProtectedRoute>
+        } />
+        <Route path="/profil" element={
+          <ProtectedRoute>
+            <Profile />
+          </ProtectedRoute>
+        } />
+        <Route path="/notifications" element={
+          <ProtectedRoute>
+            <NotificationsPage />
           </ProtectedRoute>
         } />
 
@@ -207,6 +219,7 @@ function AppLayout() {
         {/* Page 404 introuvable */}
         <Route path="*" element={<NotFound />} />
       </Routes>
+      </div>
       {!isReelsPage && <Footer />}
       <BottomNav />
     </PullToRefresh>

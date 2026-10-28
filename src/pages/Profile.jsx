@@ -22,6 +22,12 @@ import {
   Zap,
   Rocket,
   X,
+  HelpCircle,
+  BookOpen,
+  Lock,
+  UserCheck,
+  ChevronRight,
+  MessageSquareWarning,
 } from 'lucide-react';
 
 import { logoutUser, fetchMe } from '../features/auth/authSlice';
@@ -970,6 +976,154 @@ export default function Profile() {
               );
             })()
           )}
+        </section>
+
+        {/* ========================================================= */}
+        {/* 5b. ASSISTANCE, INFORMATIONS & MENTIONS LÉGALES (MOBILE)  */}
+        {/* ========================================================= */}
+        <section className="bg-white rounded-3xl p-6 sm:p-8 border border-slate-100 shadow-sm space-y-5">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-xl bg-[#123C32] text-[#E5C78B] flex items-center justify-center shadow-xs">
+                <ShieldCheck className="w-5 h-5" />
+              </div>
+              <div>
+                <h2 className="text-lg font-extrabold text-slate-900">
+                  Assistance & Informations IMOYA
+                </h2>
+                <p className="text-xs text-slate-500">
+                  Centre d'aide, garanties et mentions légales
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <Link
+              to="/comment-fonctionne"
+              className="flex items-center justify-between p-4 rounded-2xl bg-[#F8F6F0]/70 hover:bg-[#F8F6F0] border border-[#E7E8E3] transition group"
+            >
+              <div className="flex items-center gap-3">
+                <div className="w-9 h-9 rounded-xl bg-[#123C32]/10 text-[#123C32] flex items-center justify-center">
+                  <HelpCircle className="w-4 h-4" />
+                </div>
+                <div>
+                  <p className="text-xs sm:text-sm font-bold text-slate-900">
+                    Comment ça marche
+                  </p>
+                  <p className="text-[11px] text-slate-500">
+                    Guide voyageur & propriétaire
+                  </p>
+                </div>
+              </div>
+              <ChevronRight className="w-4 h-4 text-slate-400 group-hover:text-[#123C32] transition" />
+            </Link>
+
+            <Link
+              to="/a-propos"
+              className="flex items-center justify-between p-4 rounded-2xl bg-[#F8F6F0]/70 hover:bg-[#F8F6F0] border border-[#E7E8E3] transition group"
+            >
+              <div className="flex items-center gap-3">
+                <div className="w-9 h-9 rounded-xl bg-[#123C32]/10 text-[#123C32] flex items-center justify-center">
+                  <UserCheck className="w-4 h-4" />
+                </div>
+                <div>
+                  <p className="text-xs sm:text-sm font-bold text-slate-900">
+                    À propos d'IMOYA
+                  </p>
+                  <p className="text-[11px] text-slate-500">
+                    Parcours du fondateur & vision
+                  </p>
+                </div>
+              </div>
+              <ChevronRight className="w-4 h-4 text-slate-400 group-hover:text-[#123C32] transition" />
+            </Link>
+
+            <a
+              href="mailto:support@imoya.ci"
+              className="flex items-center justify-between p-4 rounded-2xl bg-[#F8F6F0]/70 hover:bg-[#F8F6F0] border border-[#E7E8E3] transition group"
+            >
+              <div className="flex items-center gap-3">
+                <div className="w-9 h-9 rounded-xl bg-[#123C32]/10 text-[#123C32] flex items-center justify-center">
+                  <MessageSquareWarning className="w-4 h-4" />
+                </div>
+                <div>
+                  <p className="text-xs sm:text-sm font-bold text-slate-900">
+                    Contacter le support
+                  </p>
+                  <p className="text-[11px] text-slate-500">
+                    support@imoya.ci
+                  </p>
+                </div>
+              </div>
+              <ChevronRight className="w-4 h-4 text-slate-400 group-hover:text-[#123C32] transition" />
+            </a>
+
+            <Link
+              to="/subscriptions"
+              className="flex items-center justify-between p-4 rounded-2xl bg-[#F8F6F0]/70 hover:bg-[#F8F6F0] border border-[#E7E8E3] transition group"
+            >
+              <div className="flex items-center gap-3">
+                <div className="w-9 h-9 rounded-xl bg-[#E5C78B]/30 text-[#123C32] flex items-center justify-center">
+                  <Sparkles className="w-4 h-4" />
+                </div>
+                <div>
+                  <p className="text-xs sm:text-sm font-bold text-slate-900">
+                    Tarifs & Forfaits Hôtes
+                  </p>
+                  <p className="text-[11px] text-slate-500">
+                    Offres de publication & boosts
+                  </p>
+                </div>
+              </div>
+              <ChevronRight className="w-4 h-4 text-slate-400 group-hover:text-[#123C32] transition" />
+            </Link>
+
+            <Link
+              to="/terms"
+              className="flex items-center justify-between p-4 rounded-2xl bg-[#F8F6F0]/70 hover:bg-[#F8F6F0] border border-[#E7E8E3] transition group"
+            >
+              <div className="flex items-center gap-3">
+                <div className="w-9 h-9 rounded-xl bg-slate-100 text-slate-700 flex items-center justify-center">
+                  <BookOpen className="w-4 h-4" />
+                </div>
+                <div>
+                  <p className="text-xs sm:text-sm font-bold text-slate-900">
+                    Conditions Générales
+                  </p>
+                  <p className="text-[11px] text-slate-500">
+                    Garanties, réservations & règles
+                  </p>
+                </div>
+              </div>
+              <ChevronRight className="w-4 h-4 text-slate-400 group-hover:text-[#123C32] transition" />
+            </Link>
+
+            <Link
+              to="/privacy"
+              className="flex items-center justify-between p-4 rounded-2xl bg-[#F8F6F0]/70 hover:bg-[#F8F6F0] border border-[#E7E8E3] transition group"
+            >
+              <div className="flex items-center gap-3">
+                <div className="w-9 h-9 rounded-xl bg-slate-100 text-slate-700 flex items-center justify-center">
+                  <Lock className="w-4 h-4" />
+                </div>
+                <div>
+                  <p className="text-xs sm:text-sm font-bold text-slate-900">
+                    Politique de Confidentialité
+                  </p>
+                  <p className="text-[11px] text-slate-500">
+                    Protection de vos données
+                  </p>
+                </div>
+              </div>
+              <ChevronRight className="w-4 h-4 text-slate-400 group-hover:text-[#123C32] transition" />
+            </Link>
+          </div>
+
+          <div className="pt-3 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] text-slate-400">
+            <span>© {new Date().getFullYear()} IMOYA · Plateforme immobilière certifiée</span>
+            <span className="text-[#123C32] font-bold">🇨🇮 Abidjan · Côte d'Ivoire</span>
+          </div>
         </section>
       </div>
 

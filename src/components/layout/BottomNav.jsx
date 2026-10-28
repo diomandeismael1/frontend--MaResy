@@ -4,22 +4,18 @@ import { NavLink, useLocation } from 'react-router-dom';
 import { useSelector } from 'react-redux';
 import {
   Home,
-  Compass,
+  Bell,
   Clapperboard,
-  CalendarCheck,
-  CircleUser,
-  Sparkles,
+  User,
 } from 'lucide-react';
 
 export default function BottomNav() {
   const location = useLocation();
-  const { isAuthenticated, user } = useSelector((state) => state.auth);
+  const { isAuthenticated, user } = useSelector((state) => state.auth || {});
+  const unreadCount = useSelector((state) => Number(state.notifications?.unreadCount ?? 0));
 
-  const isReelsPage = location.pathname.startsWith('/reels');
-
-  // Liens dynamiques selon l'état de connexion
+  // Lien dynamique Profil selon l'état de connexion
   const profilePath = isAuthenticated ? '/profile' : '/login';
-  const bookingsPath = isAuthenticated ? '/my-bookings' : '/login';
 
   const navItems = [
     {
@@ -30,34 +26,29 @@ export default function BottomNav() {
       exact: true,
     },
     {
-      id: 'explore',
-      label: 'Explorer',
-      path: '/comment-fonctionne',
-      icon: Compass,
+      id: 'notifications',
+      label: 'Alertes',
+      path: '/notifications',
+      icon: Bell,
+      unreadCount,
     },
     {
       id: 'reels',
       label: 'Réels',
       path: '/reels',
       icon: Clapperboard,
-      badge: 'Nouveau',
-    },
-    {
-      id: 'bookings',
-      label: 'Réservations',
-      path: bookingsPath,
-      icon: CalendarCheck,
+      hasReelPulse: true,
     },
     {
       id: 'profile',
-      label: isAuthenticated ? (user?.first_name || 'Profil') : 'Connexion',
+      label: isAuthenticated ? (user?.first_name || 'Profil') : 'Profil',
       path: profilePath,
-      icon: CircleUser,
+      icon: User,
+      matchPaths: ['/profile', '/profil', '/login'],
     },
   ];
 
   const handleTabClick = () => {
-    // Petit retour haptique sur mobile
     if (typeof navigator !== 'undefined' && navigator.vibrate) {
       try {
         navigator.vibrate(10);
@@ -66,86 +57,97 @@ export default function BottomNav() {
   };
 
   return (
-    <nav
-      className={`
-        md:hidden fixed bottom-0 left-0 right-0 z-40
-        transition-colors duration-300 select-none
-        ${
-          isReelsPage
-            ? 'bg-black/80 backdrop-blur-xl border-t border-white/10 text-slate-300'
-            : 'bg-white/95 backdrop-blur-xl border-t border-[#E7E8E3] text-slate-500 shadow-[0_-4px_20px_rgba(0,0,0,0.04)]'
-        }
-      `}
+    <div
+      className="md:hidden fixed bottom-4 inset-x-0 z-40 px-4 pointer-events-none select-none"
       style={{
-        paddingBottom: 'env(safe-area-inset-bottom, 0px)',
+        paddingBottom: 'calc(0.5rem + env(safe-area-inset-bottom, 0px))',
       }}
-      aria-label="Navigation principale mobile"
     >
-      <div className="flex items-center justify-around h-16 max-w-md mx-auto px-2">
-        {navItems.map((item) => {
-          const Icon = item.icon;
-          const isActive = item.exact
-            ? location.pathname === item.path
-            : location.pathname.startsWith(item.path);
+      <nav
+        aria-label="Navigation principale mobile IMOYA"
+        className="pointer-events-auto max-w-md mx-auto rounded-[28px] bg-[#123C32]/95 backdrop-blur-xl border border-[#28665A]/80 shadow-[0_12px_30px_rgba(18,60,50,0.35)] px-2 py-1.5"
+      >
+        <div className="flex items-center justify-around h-14">
+          {navItems.map((item) => {
+            const Icon = item.icon;
+            const isActive = item.exact
+              ? location.pathname === item.path
+              : item.matchPaths
+              ? item.matchPaths.some((p) => location.pathname.startsWith(p))
+              : location.pathname.startsWith(item.path);
 
-          return (
-            <NavLink
-              key={item.id}
-              to={item.path}
-              onClick={handleTabClick}
-              className={`
-                relative flex flex-col items-center justify-center flex-1 h-full py-1
-                transition-all duration-200 group active:scale-95
-                ${
-                  isActive
-                    ? isReelsPage
-                      ? 'text-[#E5C78B]'
-                      : 'text-[#123C32]'
-                    : isReelsPage
-                    ? 'text-slate-400 hover:text-white'
-                    : 'text-slate-500 hover:text-slate-800'
-                }
-              `}
-            >
-              {/* Conteneur de l'icône avec badge éventuel */}
-              <div className="relative flex items-center justify-center">
-                <Icon
-                  className={`
-                    w-5 h-5 transition-transform duration-200
-                    ${isActive ? 'scale-110 stroke-[2.4]' : 'stroke-[1.8] group-hover:scale-105'}
-                  `}
-                />
+            const formattedBadge =
+              item.unreadCount > 99 ? '99+' : item.unreadCount;
 
-                {/* Badge visuel "Nouveau" pour l'onglet Réels */}
-                {item.badge && (
-                  <span className="absolute -top-1.5 -right-3 flex h-2 w-2">
-                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#E5C78B] opacity-75"></span>
-                    <span className="relative inline-flex rounded-full h-2 w-2 bg-[#E5C78B]"></span>
-                  </span>
-                )}
-              </div>
-
-              {/* Libellé de l'onglet */}
-              <span
+            return (
+              <NavLink
+                key={item.id}
+                to={item.path}
+                onClick={handleTabClick}
                 className={`
-                  text-[10px] tracking-tight mt-1 transition-all truncate max-w-[68px]
-                  ${isActive ? 'font-bold' : 'font-medium'}
+                  relative flex flex-col items-center justify-center flex-1 h-full py-1 rounded-2xl
+                  transition-all duration-200 group active:scale-95
+                  ${
+                    isActive
+                      ? 'text-[#E5C78B] scale-105'
+                      : 'text-slate-300/80 hover:text-white'
+                  }
                 `}
               >
-                {item.label}
-              </span>
+                {/* Conteneur de l'icône avec badges */}
+                <div className="relative flex items-center justify-center">
+                  <Icon
+                    className={`
+                      w-5 h-5 transition-transform duration-200
+                      ${
+                        isActive
+                          ? 'stroke-[2.4] drop-shadow-[0_0_6px_rgba(229,199,139,0.4)]'
+                          : 'stroke-[1.9] group-hover:scale-105'
+                      }
+                    `}
+                  />
 
-              {/* Indicateur doré de l'onglet actif */}
-              {isActive && (
+                  {/* Badge dynamique de notifications non lues */}
+                  {item.id === 'notifications' && item.unreadCount > 0 && (
+                    <span
+                      className="absolute -top-2 -right-3 min-w-[18px] h-[18px] px-1 rounded-full bg-[#E5C78B] text-[#123C32] text-[10px] font-extrabold flex items-center justify-center leading-none ring-2 ring-[#123C32] shadow-md animate-pulse"
+                      aria-label={`${item.unreadCount} notifications non lues`}
+                    >
+                      {formattedBadge}
+                    </span>
+                  )}
+
+                  {/* Pastille lumineuse animée distinctive sur l'onglet Réels */}
+                  {item.hasReelPulse && (
+                    <span className="absolute -top-1 -right-2.5 flex h-2 w-2">
+                      <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#E5C78B] opacity-75" />
+                      <span className="relative inline-flex rounded-full h-2 w-2 bg-[#E5C78B]" />
+                    </span>
+                  )}
+                </div>
+
+                {/* Libellé de l'onglet */}
                 <span
-                  className="absolute bottom-1 w-1.5 h-1.5 rounded-full bg-[#E5C78B] animate-in zoom-in duration-200 shadow-sm"
-                  aria-hidden="true"
-                />
-              )}
-            </NavLink>
-          );
-        })}
-      </div>
-    </nav>
+                  className={`
+                    text-[10px] tracking-tight mt-1 transition-all truncate max-w-[72px]
+                    ${isActive ? 'font-extrabold text-[#E5C78B]' : 'font-medium'}
+                  `}
+                >
+                  {item.label}
+                </span>
+
+                {/* Point lumineux centré sous l'icône active */}
+                {isActive && (
+                  <span
+                    className="absolute -bottom-0.5 w-1.5 h-1.5 rounded-full bg-[#E5C78B] shadow-[0_0_8px_#E5C78B] animate-in zoom-in duration-200"
+                    aria-hidden="true"
+                  />
+                )}
+              </NavLink>
+            );
+          })}
+        </div>
+      </nav>
+    </div>
   );
 }

@@ -893,25 +893,32 @@ export default function ReelsPage() {
     };
   }, [filteredReels]);
 
-  const handleOpenComments = (reelItem, onCountUpdate) => {
+  const handleOpenComments = useCallback((reelItem, onCountUpdate) => {
     setCommentDrawerReel(reelItem);
     setCommentCountCallback(() => onCountUpdate);
-  };
+  }, []);
 
-  const handleCommentCountChange = (newCount) => {
-    if (commentCountCallback) {
-      commentCountCallback(newCount);
-    }
-    if (commentDrawerReel) {
-      setReels((prev) =>
-        prev.map((item) =>
-          item.id === commentDrawerReel.id
-            ? { ...item, comment_count: newCount }
-            : item
-        )
-      );
-    }
-  };
+  const handleCommentCountChange = useCallback(
+    (newCount) => {
+      if (commentCountCallback) {
+        commentCountCallback(newCount);
+      }
+      if (commentDrawerReel?.id) {
+        setReels((prev) => {
+          let changed = false;
+          const next = prev.map((item) => {
+            if (item.id === commentDrawerReel.id && item.comment_count !== newCount) {
+              changed = true;
+              return { ...item, comment_count: newCount };
+            }
+            return item;
+          });
+          return changed ? next : prev;
+        });
+      }
+    },
+    [commentCountCallback, commentDrawerReel?.id]
+  );
 
   return (
     <div className="relative w-full h-[100dvh] bg-black overflow-hidden select-none">

@@ -6,7 +6,7 @@ export default function Footer() {
   const year = new Date().getFullYear();
 
   return (
-    <footer className="bg-[#0E2E26] text-slate-300 mt-auto border-t border-[#1C4D41] pb-24 md:pb-safe">
+    <footer className="hidden md:block bg-[#0E2E26] text-slate-300 mt-auto border-t border-[#1C4D41] pb-safe">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14">
         <div className="grid grid-cols-1 md:grid-cols-4 gap-10 mb-12">
           {/* COLONNE MARQUE & MISSION */}

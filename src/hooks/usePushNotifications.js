@@ -1,6 +1,6 @@
 import { useEffect, useRef, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useSelector } from 'react-redux';
+import { useSelector, useDispatch } from 'react-redux';
 import { PushNotifications } from '@capacitor/push-notifications';
 import { LocalNotifications } from '@capacitor/local-notifications';
 import { App as CapacitorApp } from '@capacitor/app';
@@ -11,6 +11,10 @@ import {
   registerDeviceTokenOnServer,
   unregisterDevice as unregisterDeviceService,
 } from '../services/pushNotifications';
+import {
+  fetchNotifications,
+  prependIncomingNotifications,
+} from '../features/notifications/notificationSlice';
 import { useToast } from '../components/common/ToastProvider';
 
 export { unregisterDeviceService as unregisterDevice };
@@ -34,6 +38,7 @@ function isFirebaseConfiguredOnDevice() {
 
 export function usePushNotifications() {
   const navigate = useNavigate();
+  const dispatch = useDispatch();
   const { showToast } = useToast();
   const { user, isAuthenticated, isCheckingAuth } = useSelector((state) => state.auth);
 
@@ -234,6 +239,9 @@ export function usePushNotifications() {
       const items = res.data?.notifications;
       if (!Array.isArray(items) || items.length === 0) return;
 
+      // Met à jour immédiatement le store Redux (badge non lu + liste)
+      dispatch(prependIncomingNotifications(items));
+
       for (const notif of items) {
         const title = notif.title || 'IMOYA';
         const body = notif.body || '';
@@ -277,10 +285,13 @@ export function usePushNotifications() {
     } catch {
       // Silencieux en cas de coupure réseau passagère
     }
-  }, [isCheckingAuth, isAuthenticated, user?.id]);
+  }, [isCheckingAuth, isAuthenticated, user?.id, dispatch]);
 
   useEffect(() => {
     if (isCheckingAuth || !isAuthenticated || !user?.id) return undefined;
+
+    // Charge l'historique initial et le compteur unread_count dès la connexion
+    dispatch(fetchNotifications());
 
     // Vérification immédiate à l'ouverture / connexion
     const initialTimer = setTimeout(() => {
@@ -296,7 +307,7 @@ export function usePushNotifications() {
       clearTimeout(initialTimer);
       clearInterval(intervalId);
     };
-  }, [isCheckingAuth, isAuthenticated, user?.id, checkPendingServerNotifications]);
+  }, [isCheckingAuth, isAuthenticated, user?.id, dispatch, checkPendingServerNotifications]);
 }
 
 export default usePushNotifications;

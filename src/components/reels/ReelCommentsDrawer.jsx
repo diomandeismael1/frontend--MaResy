@@ -258,6 +258,16 @@ export default function ReelCommentsDrawer({
 
   const inputRef = useRef(null);
   const listRef = useRef(null);
+  const onCommentCountChangeRef = useRef(onCommentCountChange);
+  const onHighlightConsumedRef = useRef(onHighlightConsumed);
+
+  useEffect(() => {
+    onCommentCountChangeRef.current = onCommentCountChange;
+  }, [onCommentCountChange]);
+
+  useEffect(() => {
+    onHighlightConsumedRef.current = onHighlightConsumed;
+  }, [onHighlightConsumed]);
 
   const isDemoProperty = String(propertyId || '').startsWith('demo-');
   const isCurrentUserOwner = Boolean(
@@ -278,7 +288,7 @@ export default function ReelCommentsDrawer({
       );
       setComments(demoList);
       setTotalCount(count);
-      onCommentCountChange?.(count);
+      onCommentCountChangeRef.current?.(count);
       return;
     }
 
@@ -300,14 +310,14 @@ export default function ReelCommentsDrawer({
             );
       setComments(loadedComments);
       setTotalCount(count);
-      onCommentCountChange?.(count);
+      onCommentCountChangeRef.current?.(count);
     } catch (err) {
       console.error('[ReelCommentsDrawer] Erreur chargement commentaires:', err);
       setErrorMsg('Impossible de charger les commentaires pour le moment.');
     } finally {
       setLoading(false);
     }
-  }, [propertyId, isDemoProperty, onCommentCountChange]);
+  }, [propertyId, isDemoProperty]);
 
   useEffect(() => {
     if (mode === 'inline' || isOpen) {
@@ -331,7 +341,7 @@ export default function ReelCommentsDrawer({
 
     if (!existsInTree && comments.length >= 0) {
       setMissingCommentNotice(true);
-      onHighlightConsumed?.();
+      onHighlightConsumedRef.current?.();
       const noticeTimer = setTimeout(() => setMissingCommentNotice(false), 4500);
       return () => clearTimeout(noticeTimer);
     }
@@ -344,7 +354,7 @@ export default function ReelCommentsDrawer({
       if (el && typeof el.scrollIntoView === 'function') {
         el.scrollIntoView({ behavior: 'smooth', block: 'center' });
       }
-      onHighlightConsumed?.();
+      onHighlightConsumedRef.current?.();
     }, 150);
 
     const clearTimer = setTimeout(() => {
@@ -355,7 +365,7 @@ export default function ReelCommentsDrawer({
       clearTimeout(scrollTimer);
       clearTimeout(clearTimer);
     };
-  }, [highlightCommentId, loading, comments, isOpen, mode, onHighlightConsumed]);
+  }, [highlightCommentId, loading, comments, isOpen, mode]);
 
   // Sélectionner un commentaire auquel répondre
   const handleSelectReply = (target) => {
@@ -420,7 +430,7 @@ export default function ReelCommentsDrawer({
         });
         const nextTotal = totalCount + 1;
         setTotalCount(nextTotal);
-        onCommentCountChange?.(nextTotal);
+        onCommentCountChangeRef.current?.(nextTotal);
         setContent('');
         setReplyTo(null);
         return;
@@ -452,7 +462,7 @@ export default function ReelCommentsDrawer({
           ? res.comment_count
           : totalCount + 1;
       setTotalCount(updatedTotal);
-      onCommentCountChange?.(updatedTotal);
+      onCommentCountChangeRef.current?.(updatedTotal);
       setContent('');
       setReplyTo(null);
 
@@ -608,10 +618,10 @@ export default function ReelCommentsDrawer({
       {/* Toile de fond légère qui laisse voir la vidéo en arrière-plan */}
       <div className="absolute inset-0 bg-black/45 backdrop-blur-[2px] transition-opacity" />
 
-      {/* Conteneur Bottom Sheet (68vh - 75vh) */}
+      {/* Conteneur Bottom Sheet (72vh - 78vh) */}
       <div
         onClick={(e) => e.stopPropagation()}
-        className="relative z-10 w-full max-w-2xl mx-auto h-[70dvh] sm:h-[74dvh] bg-[#0E1514]/95 backdrop-blur-xl border-t border-white/15 rounded-t-3xl shadow-2xl flex flex-col overflow-hidden animate-in slide-in-from-bottom duration-300"
+        className="relative z-10 w-full max-w-2xl mx-auto h-[76dvh] sm:h-[78dvh] bg-[#0E1514]/95 backdrop-blur-xl border-t border-white/15 rounded-t-3xl shadow-2xl flex flex-col overflow-hidden animate-in slide-in-from-bottom duration-300"
       >
         {/* Poignée supérieure & En-tête */}
         <div className="pt-2.5 pb-3 px-4 border-b border-white/10 shrink-0">
@@ -689,10 +699,10 @@ export default function ReelCommentsDrawer({
           )}
         </div>
 
-        {/* Barre de saisie en bas du tiroir */}
+        {/* Barre de saisie en bas du tiroir (décalée au-dessus du Floating Dock mobile) */}
         <div
-          className="p-3 sm:p-4 bg-[#090D0C] border-t border-white/10 shrink-0"
-          style={{ paddingBottom: 'calc(12px + env(safe-area-inset-bottom, 0px))' }}
+          className="p-3 sm:p-4 pb-24 md:pb-4 bg-[#090D0C] border-t border-white/10 shrink-0"
+          style={{ paddingBottom: 'calc(5.75rem + env(safe-area-inset-bottom, 0px))' }}
         >
           {/* Indicateur de réponse en cours */}
           {replyTo && (
