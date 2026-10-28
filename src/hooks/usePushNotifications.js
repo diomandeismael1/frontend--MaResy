@@ -21,6 +21,7 @@ export function usePushNotifications() {
   const pendingTargetRef = useRef(null);
   const registeredForUserRef = useRef(null);
   const showToastRef = useRef(showToast);
+  const listenersReadyRef = useRef(Promise.resolve());
 
   useEffect(() => {
     showToastRef.current = showToast;
@@ -36,21 +37,6 @@ export function usePushNotifications() {
     let isMounted = true;
 
     const setupListeners = async () => {
-      try {
-        // Création du canal de notification haute priorité Android 8+
-        await PushNotifications.createChannel({
-          id: 'imoya_default',
-          name: 'Notifications IMOYA',
-          description: 'Alertes commentaires, visites et réservations IMOYA',
-          importance: 5,
-          visibility: 1,
-          vibration: true,
-          lightColor: '#123C32',
-        });
-      } catch (err) {
-        console.warn('[PushNotifications] createChannel warning:', err);
-      }
-
       const regHandle = await PushNotifications.addListener('registration', (token) => {
         if (!isMounted) return;
         if (token?.value) {
@@ -100,9 +86,24 @@ export function usePushNotifications() {
         }
       );
       listenerHandles.push(actionHandle);
+
+      try {
+        // Création du canal après les écouteurs pour ne pas retarder la capture du jeton FCM.
+        await PushNotifications.createChannel({
+          id: 'imoya_default',
+          name: 'Notifications IMOYA',
+          description: 'Alertes commentaires, visites et réservations IMOYA',
+          importance: 5,
+          visibility: 1,
+          vibration: true,
+          lightColor: '#123C32',
+        });
+      } catch (err) {
+        console.warn('[PushNotifications] createChannel warning:', err);
+      }
     };
 
-    setupListeners();
+    listenersReadyRef.current = setupListeners();
 
     return () => {
       isMounted = false;
@@ -161,6 +162,9 @@ export function usePushNotifications() {
 
     const requestAndRegister = async () => {
       try {
+        // L'événement registration contient le jeton nécessaire à l'enregistrement serveur.
+        // Attendre l'installation de son écouteur évite de perdre cet événement au démarrage.
+        await listenersReadyRef.current;
         let permStatus = await PushNotifications.checkPermissions();
         if (permStatus.receive === 'prompt' || permStatus.receive === 'prompt-with-rationale') {
           permStatus = await PushNotifications.requestPermissions();
