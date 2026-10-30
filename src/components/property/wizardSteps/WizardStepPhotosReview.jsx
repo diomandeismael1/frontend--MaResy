@@ -1,4 +1,4 @@
-import React, { useState, useCallback } from 'react';
+import React, { useState, useCallback, useRef } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import {
   Camera,
@@ -23,7 +23,7 @@ import api from '../../../services/api';
 import {
   addMyProperties,
   uploadPropertyImages,
-  activateProperty,
+  completeRegistration,
   goToStep,
   prevStep,
   updateFormData,
@@ -32,7 +32,7 @@ import UpgradeModal from '../../subscription/UpgradeModal';
 
 export default function WizardStepPhotosReview() {
   const dispatch = useDispatch();
-  const { formData, submitting, uploading, error } = useSelector(
+  const { formData, createdProperty, submitting, uploading, error } = useSelector(
     (state) => state.myProperties
   );
 
@@ -42,6 +42,8 @@ export default function WizardStepPhotosReview() {
   const [localError, setLocalError] = useState(null);
   const [showUpgradeModal, setShowUpgradeModal] = useState(false);
   const [upgradeInfo, setUpgradeInfo] = useState({});
+  const [isPublishing, setIsPublishing] = useState(false);
+  const submittingRef = useRef(false);
 
   // Gestion vidéo pour le flux Réels
   const [videoFile, setVideoFile] = useState(formData.videoFile || null);
@@ -144,137 +146,155 @@ export default function WizardStepPhotosReview() {
     }
   };
 
-  // Soumission finale
+  // Soumission finale (idempotente et verrouillée contre les doubles clics)
   const handleFinalSubmit = async () => {
-    setLocalError(null);
-
-    // Préparation du payload conforme au modèle Property du backend
-    const effectivePrice =
-      formData.listing_type === 'residence'
-        ? parseFloat(formData.price_per_night || formData.price || 0)
-        : parseFloat(formData.price || 0);
-
-    const payload = {
-      listing_type: formData.listing_type || 'residence',
-      title: formData.title,
-      description: formData.description,
-      country: formData.country || "Côte d'Ivoire",
-      city: formData.city,
-      locality: formData.locality,
-      quarter: formData.quarter,
-      address: formData.address,
-      latitude: parseFloat(formData.lat),
-      longitude: parseFloat(formData.lng),
-      price: effectivePrice,
-      price_per_night:
-        formData.listing_type === 'residence' ? effectivePrice : 0,
-      monthly_rent:
-        formData.listing_type === 'rental' || formData.listing_type === 'rent_land'
-          ? (formData.rent_period === 'yearly' ? Math.round(effectivePrice / 12) : effectivePrice)
-          : (formData.monthly_rent ? parseFloat(formData.monthly_rent) : null),
-      rent_period: formData.rent_period || 'monthly',
-      caution_months: formData.caution_months
-        ? parseInt(formData.caution_months, 10)
-        : null,
-      advance_months: formData.advance_months
-        ? parseInt(formData.advance_months, 10)
-        : null,
-      agency_fee: formData.agency_fee ? parseFloat(formData.agency_fee) : null,
-      agency_fees: formData.agency_fee ? parseFloat(formData.agency_fee) : null,
-      surface_area: formData.surface_area
-        ? parseFloat(formData.surface_area)
-        : null,
-      land_surface_area: formData.land_surface_area
-        ? parseFloat(formData.land_surface_area)
-        : null,
-      num_rooms: formData.num_rooms ? parseInt(formData.num_rooms, 10) : 0,
-      rooms: formData.num_rooms ? parseInt(formData.num_rooms, 10) : 0,
-      bedrooms: formData.bedrooms ? parseInt(formData.bedrooms, 10) : 0,
-      bathrooms: formData.bathrooms ? parseInt(formData.bathrooms, 10) : 0,
-      max_guests: formData.max_guests ? parseInt(formData.max_guests, 10) : 0,
-      has_garage: Boolean(formData.has_garage),
-      year_built: formData.year_built ? parseInt(formData.year_built, 10) : null,
-      property_condition: formData.property_condition,
-      staggered_payment: Boolean(formData.staggered_payment),
-      title_deed_type: Array.isArray(formData.title_deed_type)
-        ? (formData.title_deed_type.length > 0 ? formData.title_deed_type.join(', ') : null)
-        : (formData.title_deed_type ? String(formData.title_deed_type).trim() : null),
-      topography: formData.topography,
-      land_usage: formData.land_usage,
-      lease_duration: formData.lease_duration,
-      is_serviced: Boolean(
-        formData.is_serviced ||
-          formData.serviced_water ||
-          formData.serviced_electricity
-      ),
-      serviced_water: Boolean(formData.serviced_water),
-      serviced_electricity: Boolean(formData.serviced_electricity),
-      serviced_access_road: Boolean(formData.serviced_access_road),
-      amenities: formData.amenities || [],
-    };
-
-    // 1. Création de la propriété
-    const createResult = await dispatch(addMyProperties(payload));
-
-    if (!addMyProperties.fulfilled.match(createResult)) {
-      const errPayload = createResult.payload;
-      if (errPayload?.code === 'LIMIT_REACHED') {
-        setUpgradeInfo({
-          currentPlanName: errPayload.plan?.name || 'Gratuit (Free)',
-          currentMaxListings: errPayload.max_active_listings || 1,
-          currentActiveListings: errPayload.current_active_listings || 1,
-          message: errPayload.message,
-        });
-        setShowUpgradeModal(true);
-        return;
-      }
-
-      setLocalError(
-        typeof errPayload === 'string'
-          ? errPayload
-          : (errPayload?.message || errPayload?.error || 'Une erreur est survenue lors de la création de la propriété.')
-      );
+    if (submittingRef.current || isPublishing || submitting || uploading || videoUploading) {
       return;
     }
 
+    submittingRef.current = true;
+    setIsPublishing(true);
+    setLocalError(null);
 
-    const createdProp = createResult.payload;
+    try {
+      // Préparation du payload conforme au modèle Property du backend
+      const effectivePrice =
+        formData.listing_type === 'residence'
+          ? parseFloat(formData.price_per_night || formData.price || 0)
+          : parseFloat(formData.price || 0);
 
-    // 2. Téléversement des photos si présentes
-    if (files.length > 0 && createdProp?.id) {
-      await dispatch(
-        uploadPropertyImages({
-          propertyId: createdProp.id,
-          files: files.filter((f) => f instanceof File),
-        })
-      );
-    }
+      const payload = {
+        listing_type: formData.listing_type || 'residence',
+        title: formData.title,
+        description: formData.description,
+        country: formData.country || "Côte d'Ivoire",
+        city: formData.city,
+        locality: formData.locality,
+        quarter: formData.quarter,
+        address: formData.address,
+        latitude: parseFloat(formData.lat),
+        longitude: parseFloat(formData.lng),
+        price: effectivePrice,
+        price_per_night:
+          formData.listing_type === 'residence' ? effectivePrice : 0,
+        monthly_rent:
+          formData.listing_type === 'rental' || formData.listing_type === 'rent_land'
+            ? (formData.rent_period === 'yearly' ? Math.round(effectivePrice / 12) : effectivePrice)
+            : (formData.monthly_rent ? parseFloat(formData.monthly_rent) : null),
+        rent_period: formData.rent_period || 'monthly',
+        caution_months: formData.caution_months
+          ? parseInt(formData.caution_months, 10)
+          : null,
+        advance_months: formData.advance_months
+          ? parseInt(formData.advance_months, 10)
+          : null,
+        agency_fee: formData.agency_fee ? parseFloat(formData.agency_fee) : null,
+        agency_fees: formData.agency_fee ? parseFloat(formData.agency_fee) : null,
+        surface_area: formData.surface_area
+          ? parseFloat(formData.surface_area)
+          : null,
+        land_surface_area: formData.land_surface_area
+          ? parseFloat(formData.land_surface_area)
+          : null,
+        num_rooms: formData.num_rooms ? parseInt(formData.num_rooms, 10) : 0,
+        rooms: formData.num_rooms ? parseInt(formData.num_rooms, 10) : 0,
+        bedrooms: formData.bedrooms ? parseInt(formData.bedrooms, 10) : 0,
+        bathrooms: formData.bathrooms ? parseInt(formData.bathrooms, 10) : 0,
+        max_guests: formData.max_guests ? parseInt(formData.max_guests, 10) : 0,
+        has_garage: Boolean(formData.has_garage),
+        year_built: formData.year_built ? parseInt(formData.year_built, 10) : null,
+        property_condition: formData.property_condition,
+        staggered_payment: Boolean(formData.staggered_payment),
+        title_deed_type: Array.isArray(formData.title_deed_type)
+          ? (formData.title_deed_type.length > 0 ? formData.title_deed_type.join(', ') : null)
+          : (formData.title_deed_type ? String(formData.title_deed_type).trim() : null),
+        topography: formData.topography,
+        land_usage: formData.land_usage,
+        lease_duration: formData.lease_duration,
+        is_serviced: Boolean(
+          formData.is_serviced ||
+            formData.serviced_water ||
+            formData.serviced_electricity
+        ),
+        serviced_water: Boolean(formData.serviced_water),
+        serviced_electricity: Boolean(formData.serviced_electricity),
+        serviced_access_road: Boolean(formData.serviced_access_road),
+        amenities: formData.amenities || [],
+      };
 
-    // 2.bis Téléversement de la vidéo si présente
-    if (videoFile instanceof File && createdProp?.id) {
-      try {
-        setVideoUploading(true);
-        const videoFormData = new FormData();
-        videoFormData.append('video', videoFile);
-        await api.post(`/properties/${createdProp.id}/video`, videoFormData, {
-          headers: { 'Content-Type': 'multipart/form-data' },
-          onUploadProgress: (progressEvent) => {
-            if (progressEvent.total) {
-              const pct = Math.round((progressEvent.loaded * 100) / progressEvent.total);
-              setVideoProgress(pct);
-            }
-          },
-        });
-      } catch (vidErr) {
-        console.warn('[WizardStepPhotosReview] Échec du téléversement vidéo:', vidErr);
-      } finally {
-        setVideoUploading(false);
+      // 1. Création de la propriété (ou réutilisation si déjà créée lors d'un essai précédent)
+      let targetProp = createdProperty?.id ? createdProperty : null;
+
+      if (!targetProp) {
+        const createResult = await dispatch(addMyProperties(payload));
+
+        if (!addMyProperties.fulfilled.match(createResult)) {
+          const errPayload = createResult.payload;
+          if (errPayload?.code === 'LIMIT_REACHED') {
+            setUpgradeInfo({
+              currentPlanName: errPayload.plan?.name || 'Gratuit (Free)',
+              currentMaxListings: errPayload.max_active_listings || 1,
+              currentActiveListings: errPayload.current_active_listings || 1,
+              message: errPayload.message,
+            });
+            setShowUpgradeModal(true);
+            return;
+          }
+
+          setLocalError(
+            typeof errPayload === 'string'
+              ? errPayload
+              : (errPayload?.message || errPayload?.error || 'Une erreur est survenue lors de la création de la propriété.')
+          );
+          return;
+        }
+
+        targetProp = createResult.payload;
       }
-    }
 
-    // 3. Activation finale
-    if (createdProp?.id) {
-      await dispatch(activateProperty(createdProp.id));
+      // 2. Téléversement des photos si présentes
+      const validFiles = files.filter((f) => f instanceof File);
+      if (validFiles.length > 0 && targetProp?.id) {
+        const uploadRes = await dispatch(
+          uploadPropertyImages({
+            propertyId: targetProp.id,
+            files: validFiles,
+          })
+        );
+        if (uploadPropertyImages.rejected.match(uploadRes)) {
+          console.warn('[WizardStepPhotosReview] Avertissement upload photos:', uploadRes.payload);
+        }
+      }
+
+      // 2.bis Téléversement de la vidéo si présente
+      if (videoFile instanceof File && targetProp?.id) {
+        try {
+          setVideoUploading(true);
+          const videoFormData = new FormData();
+          videoFormData.append('video', videoFile);
+          await api.post(`/properties/${targetProp.id}/video`, videoFormData, {
+            headers: { 'Content-Type': 'multipart/form-data' },
+            onUploadProgress: (progressEvent) => {
+              if (progressEvent.total) {
+                const pct = Math.round((progressEvent.loaded * 100) / progressEvent.total);
+                setVideoProgress(pct);
+              }
+            },
+          });
+        } catch (vidErr) {
+          console.warn('[WizardStepPhotosReview] Échec du téléversement vidéo:', vidErr);
+        } finally {
+          setVideoUploading(false);
+        }
+      }
+
+      // 3. Finalisation immédiate de l'enregistrement (la propriété est déjà publiée et active en base)
+      if (targetProp?.id) {
+        dispatch(completeRegistration());
+      }
+    } finally {
+      submittingRef.current = false;
+      setIsPublishing(false);
     }
   };
 
@@ -726,7 +746,7 @@ export default function WizardStepPhotosReview() {
       <div className="pt-4 flex items-center justify-between border-t border-slate-100 flex-wrap gap-3">
         <button
           type="button"
-          disabled={submitting || uploading}
+          disabled={isPublishing || submitting || uploading || videoUploading}
           onClick={() => dispatch(prevStep())}
           className="inline-flex items-center gap-2 px-6 py-3.5 rounded-2xl border border-slate-300 text-slate-700 font-bold hover:bg-slate-50 transition-all cursor-pointer disabled:opacity-50"
         >
@@ -736,15 +756,21 @@ export default function WizardStepPhotosReview() {
 
         <button
           type="button"
-          disabled={submitting || uploading}
+          disabled={isPublishing || submitting || uploading || videoUploading}
           onClick={handleFinalSubmit}
           className="inline-flex items-center gap-3 bg-gradient-to-r from-rose-500 via-rose-600 to-orange-500 hover:from-rose-600 hover:to-orange-600 text-white font-extrabold px-9 py-4 rounded-2xl shadow-xl shadow-rose-200 transition-all hover:scale-[1.02] active:scale-95 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
         >
-          {submitting || uploading ? (
+          {isPublishing || submitting || uploading || videoUploading ? (
             <>
               <Loader2 className="w-5 h-5 animate-spin" />
               <span>
-                {submitting ? 'Création de l’annonce...' : 'Téléversement des photos...'}
+                {submitting
+                  ? 'Création de l’annonce...'
+                  : uploading
+                  ? 'Téléversement des photos...'
+                  : videoUploading
+                  ? `Téléversement vidéo (${videoProgress}%)...`
+                  : 'Finalisation de la publication...'}
               </span>
             </>
           ) : (

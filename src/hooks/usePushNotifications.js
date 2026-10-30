@@ -245,7 +245,7 @@ export function usePushNotifications() {
       for (const notif of items) {
         const title = notif.title || 'IMOYA';
         const body = notif.body || '';
-        const targetUrl = sanitizeTargetUrl(notif.target_url || '/');
+        const targetUrl = sanitizeTargetUrl(notif.target_url || '/', notif);
 
         // Affiche une vraie notification système Android dans la barre de statut du téléphone
         if (isAndroidNative() && localPermissionGrantedRef.current) {

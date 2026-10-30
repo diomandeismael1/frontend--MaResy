@@ -279,7 +279,14 @@ const myRentalPropertiesSlice = createSlice({
         state.loading = false;
         state.success = true;
         state.createdProperty = action.payload;
-        state.rentalProperties.unshift(action.payload);
+        if (action.payload?.id) {
+          const exists = state.rentalProperties.some(
+            (p) => p.id === action.payload.id || p.entity_id === action.payload.entity_id
+          );
+          if (!exists) {
+            state.rentalProperties.unshift(action.payload);
+          }
+        }
       })
       .addCase(createRentalProperty.rejected, (state, action) => {
         state.loading = false;
@@ -296,6 +303,7 @@ const myRentalPropertiesSlice = createSlice({
       .addCase(updateRentalProperty.fulfilled, (state, action) => {
         state.loading = false;
         state.success = true;
+        state.createdProperty = action.payload;
         const index = state.rentalProperties.findIndex(
           (item) => item.id === action.payload.id || item.entity_id === action.payload.entity_id
         );
@@ -352,19 +360,21 @@ const myRentalPropertiesSlice = createSlice({
         // Mettre à jour l'annonce dans la liste
         if (action.payload?.id) {
           const index = state.rentalProperties.findIndex(
-            (item) => item.id === action.payload.id
+            (item) => item.id === action.payload.id || item.entity_id === action.payload.entity_id
           );
           if (index !== -1) {
             state.rentalProperties[index] = action.payload;
           }
-        }
-        if (state.createdProperty?.id === action.payload?.id) {
           state.createdProperty = action.payload;
         }
       })
       .addCase(activateProperty.rejected, (state, action) => {
         state.loading = false;
-        state.error = action.payload;
+        if (state.createdProperty?.id) {
+          state.done = true;
+        } else {
+          state.error = action.payload;
+        }
       })
 
       // --- Update Rental Property Status ---

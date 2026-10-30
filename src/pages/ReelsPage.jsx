@@ -490,14 +490,24 @@ function ReelItem({
 
       {/* ── BARRE D'ACTIONS LATÉRALE DROITE (ACTION RAIL) ── */}
       <div className="absolute right-3.5 bottom-24 sm:bottom-28 z-30 flex flex-col items-center gap-4">
-        {/* Hôte / Avatar */}
+        {/* Hôte / Avatar -> Ouvre le profil public du propriétaire */}
         <div
           onClick={(e) => {
             e.stopPropagation();
-            if (!isDemo) navigate(`/properties/${reel.id}`);
+            if (!isDemo) {
+              const targetHostId =
+                reel.host?.entity_id || reel.host?.id || reel.host_id;
+              if (targetHostId) {
+                navigate(
+                  `/hosts/${targetHostId}?fromProperty=${encodeURIComponent(reel.id)}`
+                );
+              } else {
+                navigate(`/properties/${reel.id}`);
+              }
+            }
           }}
           className="relative group cursor-pointer"
-          title={`Annonce publiée par ${reel.host_name || 'Hôte IMOYA'}`}
+          title={`Voir le profil et les annonces de ${reel.host_name || 'cet hôte'}`}
         >
           <div className="w-11 h-11 rounded-full p-0.5 bg-gradient-to-tr from-[#E5C78B] to-emerald-400 shadow-lg">
             <div className="w-full h-full rounded-full bg-[#123C32] text-[#E5C78B] font-bold text-xs flex items-center justify-center overflow-hidden">

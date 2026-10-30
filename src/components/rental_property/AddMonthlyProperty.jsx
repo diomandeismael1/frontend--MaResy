@@ -1,11 +1,13 @@
 // components/property/AddMonthlyProperty.jsx
+import { useEffect } from "react";
 import { Link } from "react-router-dom";
-import { useSelector } from "react-redux";
+import { useSelector, useDispatch } from "react-redux";
+import { resetRegistration } from "../../features/properties/myRentalPropertiesSlice";
 
 // Vous pouvez réutiliser les mêmes étapes ou importer des étapes spécifiques
 import StepMonthlyLocation from "../rental_property/steps/StepMonthlyLocation";
 import StepMonthlyDetails from "../rental_property/steps/StepMonthlyDetails";
-import StepMonthlyPhotos from "../../components/rental_property/steps/StepMonthlyPhotos"
+import StepMonthlyPhotos from "../../components/rental_property/steps/StepMonthlyPhotos";
 import StepDone from "../property/addProperties/steps/StepDone";
 
 const STEPS = [
@@ -32,8 +34,15 @@ const STEPS = [
 ];
 
 export default function AddMonthlyProperty() {
-  // Ajuster le nom de la tranche Redux si vous utilisez un état séparé (ex: state.myRentalProperties)
+  const dispatch = useDispatch();
   const { step, done } = useSelector((s) => s.myRentalProperties);
+
+  useEffect(() => {
+    if (done) {
+      dispatch(resetRegistration());
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const currentStep = done ? 4 : step;
 

@@ -8,7 +8,13 @@ import EditRentalModal from '../components/rental_property/EditRentalModal';
 import VersionHistoryModal from '../components/common/VersionHistoryModal';
 import ImageManagerModal from '../components/common/ImageManagerModal';
 import BoostModal from '../components/property/BoostModal';
-import { Heart, Camera, Clapperboard, Play, Video } from 'lucide-react';
+import OwnerProfileSection from '../components/property/OwnerProfileSection';
+import {
+  getHostPhone,
+  buildWhatsAppUrl,
+  buildPropertyWhatsAppMessage,
+} from '../utils/whatsapp';
+import { Heart, Camera, Clapperboard, Play, Video, MessageCircle, Phone } from 'lucide-react';
 
 // Mappage des icônes pour les aménagement/équipements de location
 const RENTAL_AMENITY_ICONS = {
@@ -516,6 +522,9 @@ export default function RentalDetailPage() {
                 <p className="text-slate-500 italic">Aucun équipement spécifique listé.</p>
               )}
             </div>
+
+            {/* 👤 FICHE DU PROPRIÉTAIRE / AGENCE & SES AUTRES ANNONCES */}
+            <OwnerProfileSection property={rental} />
           </div>
 
           {/* COLONNE DROITE : WIDGET TARIF ET ACTION DE VISITE */}
@@ -544,6 +553,7 @@ export default function RentalDetailPage() {
 
               {/* ACTION PRINCIPALE : PLANIFIER UNE VISITE */}
               <div className="space-y-3">
+                {/* ACTION PRINCIPALE : PLANIFIER UNE VISITE */}
                 <button
                   type="button"
                   onClick={() => setIsVisitModalOpen(true)}
@@ -552,15 +562,50 @@ export default function RentalDetailPage() {
                   <span>📅</span> Planifier une visite
                 </button>
 
-                {/* ACTION SECONDAIRE */}
-                <button
-                  type="button"
-                  onClick={() => {
-                    alert(`Numéro du propriétaire : ${user.phone || 'Contact Non renseigné'}`);}}
-                  className="w-full bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold py-3 rounded-2xl text-xs transition"
-                >
-                  📞 Appeler directement
-                </button>
+                {/* ACTIONS SECONDAIRES : WHATSAPP, APPEL & PROFIL PROPRIÉTAIRE */}
+                {(() => {
+                  const hostPhone = getHostPhone(rental.host);
+                  const hostWhatsapp = buildWhatsAppUrl(
+                    hostPhone,
+                    buildPropertyWhatsAppMessage(rental)
+                  );
+                  const hostTargetId = rental.host?.entity_id || rental.host?.id || rental.host_id;
+                  return (
+                    <>
+                      {hostWhatsapp && (
+                        <a
+                          href={hostWhatsapp}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="w-full bg-[#25D366] hover:bg-[#1ebe5d] text-white font-extrabold py-3.5 rounded-2xl shadow-sm transition active:scale-95 flex items-center justify-center gap-2 text-xs sm:text-sm"
+                        >
+                          <MessageCircle className="w-4 h-4 fill-current" />
+                          <span>Contacter sur WhatsApp</span>
+                        </a>
+                      )}
+                      {hostPhone && (
+                        <a
+                          href={`tel:${hostPhone}`}
+                          className="w-full bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold py-3 rounded-2xl text-xs transition flex items-center justify-center gap-2"
+                        >
+                          <Phone className="w-3.5 h-3.5" />
+                          <span>Appeler ({hostPhone})</span>
+                        </a>
+                      )}
+                      {hostTargetId && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            navigate(`/hosts/${hostTargetId}?fromProperty=${encodeURIComponent(rental.id)}`)
+                          }
+                          className="w-full bg-[#F8F6F0] hover:bg-[#123C32] text-[#123C32] hover:text-[#E5C78B] border border-[#123C32]/20 font-bold py-2.5 rounded-2xl text-xs transition cursor-pointer"
+                        >
+                          Voir le profil & les annonces du propriétaire
+                        </button>
+                      )}
+                    </>
+                  );
+                })()}
               </div>
 
             </div>

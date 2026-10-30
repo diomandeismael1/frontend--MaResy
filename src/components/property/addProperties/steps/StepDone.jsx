@@ -2,20 +2,42 @@
 import { useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useSelector, useDispatch } from 'react-redux';
-import { resetRegistration } from "../../../../features/properties/myPropertiesSlice"
+import { resetRegistration as resetPropertiesRegistration } from '../../../../features/properties/myPropertiesSlice';
+import { resetRegistration as resetRentalRegistration } from '../../../../features/properties/myRentalPropertiesSlice';
 
 export default function StepDone() {
-  const { createdUser, createdProperty, uploadedCount } = useSelector((s) => s.registerHost);
+  const registerHostState = useSelector((s) => s.registerHost);
+  const myRentalState = useSelector((s) => s.myRentalProperties);
+  const myPropertiesState = useSelector((s) => s.myProperties);
+  const authUser = useSelector((s) => s.auth?.user);
+
+  const createdUser = registerHostState?.createdUser || authUser;
+  const createdProperty =
+    myRentalState?.createdProperty ||
+    myPropertiesState?.createdProperty ||
+    registerHostState?.createdProperty;
+  const uploadedCount =
+    myRentalState?.uploadedCount ||
+    myPropertiesState?.uploadedCount ||
+    registerHostState?.uploadedCount ||
+    0;
+
   const dispatch = useDispatch();
   const navigate = useNavigate();
 
-  // Nettoyage du slice après 3s, puis redirection vers le dashboard
+  const handleResetAll = () => {
+    dispatch(resetPropertiesRegistration());
+    dispatch(resetRentalRegistration());
+  };
+
+  // Nettoyage du slice après 4s, puis redirection vers le dashboard
   useEffect(() => {
     const t = setTimeout(() => {
-      dispatch(resetRegistration());
+      handleResetAll();
       navigate('/dashboard');
     }, 4000);
     return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [dispatch, navigate]);
 
   return (
@@ -26,33 +48,34 @@ export default function StepDone() {
       </div>
 
       <h2 className="font-display text-2xl font-semibold text-ink-900 mb-2">
-        Bienvenue, {createdUser?.first_name} !
+        Félicitations{createdUser?.first_name ? `, ${createdUser.first_name}` : ''} !
       </h2>
       <p className="text-ink-500 text-sm mb-6">
-        Votre compte hôte et votre logement ont été créés avec succès.
+        Votre logement a été publié avec succès.
       </p>
 
       {/* Récapitulatif */}
       <div className="bg-sand-50 rounded-2xl p-4 text-left space-y-2 mb-6">
-        <div className="flex items-center gap-2 text-sm">
-          <span className="text-green-500">✓</span>
-          <span className="text-ink-700">Compte hôte créé — <strong>{createdUser?.email}</strong></span>
-        </div>
+        {createdUser?.email && (
+          <div className="flex items-center gap-2 text-sm">
+            <span className="text-green-500">✓</span>
+            <span className="text-ink-700">Compte hôte — <strong>{createdUser.email}</strong></span>
+          </div>
+        )}
         <div className="flex items-center gap-2 text-sm">
           <span className="text-green-500">✓</span>
           <span className="text-ink-700">
-            Logement publié — <strong>{createdProperty?.title}</strong>
+            Logement publié — <strong>{createdProperty?.title || 'Annonce en ligne'}</strong>
           </span>
         </div>
-        {uploadedCount > 0 && (
+        {uploadedCount > 0 ? (
           <div className="flex items-center gap-2 text-sm">
             <span className="text-green-500">✓</span>
             <span className="text-ink-700">
               <strong>{uploadedCount} photo{uploadedCount > 1 ? 's' : ''}</strong> ajoutée{uploadedCount > 1 ? 's' : ''}
             </span>
           </div>
-        )}
-        {uploadedCount === 0 && (
+        ) : (
           <div className="flex items-center gap-2 text-sm">
             <span className="text-amber-400">⚠</span>
             <span className="text-ink-500">Aucune photo — ajoutez-en depuis votre tableau de bord</span>
@@ -62,8 +85,11 @@ export default function StepDone() {
 
       <p className="text-ink-300 text-xs mb-4">Redirection automatique dans 4 secondes…</p>
 
-      <Link to="/dashboard" onClick={() => dispatch(resetRegistration())}
-        className="btn-primary inline-block px-8 py-3">
+      <Link
+        to="/dashboard"
+        onClick={handleResetAll}
+        className="btn-primary inline-block px-8 py-3"
+      >
         Accéder à mon tableau de bord →
       </Link>
     </div>

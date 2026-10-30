@@ -249,6 +249,7 @@ export default function ReelCommentsDrawer({
   const [comments, setComments] = useState([]);
   const [totalCount, setTotalCount] = useState(0);
   const [loading, setLoading] = useState(false);
+  const [hasLoaded, setHasLoaded] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [content, setContent] = useState('');
   const [replyTo, setReplyTo] = useState(null); // { id, authorName }
@@ -288,6 +289,7 @@ export default function ReelCommentsDrawer({
       );
       setComments(demoList);
       setTotalCount(count);
+      setHasLoaded(true);
       onCommentCountChangeRef.current?.(count);
       return;
     }
@@ -316,8 +318,13 @@ export default function ReelCommentsDrawer({
       setErrorMsg('Impossible de charger les commentaires pour le moment.');
     } finally {
       setLoading(false);
+      setHasLoaded(true);
     }
   }, [propertyId, isDemoProperty]);
+
+  useEffect(() => {
+    setHasLoaded(false);
+  }, [propertyId]);
 
   useEffect(() => {
     if (mode === 'inline' || isOpen) {
@@ -325,9 +332,9 @@ export default function ReelCommentsDrawer({
     }
   }, [isOpen, mode, loadComments]);
 
-  // Effet de scroll + surbrillance temporaire (~3s) vers le commentaire ciblé par deep link
+  // Effet de scroll + surbrillance temporaire vers le commentaire ou la réponse ciblé(e) par deep link
   useEffect(() => {
-    if (!highlightCommentId || loading || (!isOpen && mode === 'drawer')) {
+    if (!highlightCommentId || !hasLoaded || loading || (!isOpen && mode === 'drawer')) {
       return undefined;
     }
 
@@ -339,7 +346,7 @@ export default function ReelCommentsDrawer({
         (Array.isArray(c.replies) && c.replies.some((r) => String(r.id) === targetStr))
     );
 
-    if (!existsInTree && comments.length >= 0) {
+    if (!existsInTree) {
       setMissingCommentNotice(true);
       onHighlightConsumedRef.current?.();
       const noticeTimer = setTimeout(() => setMissingCommentNotice(false), 4500);
@@ -355,17 +362,21 @@ export default function ReelCommentsDrawer({
         el.scrollIntoView({ behavior: 'smooth', block: 'center' });
       }
       onHighlightConsumedRef.current?.();
-    }, 150);
-
-    const clearTimer = setTimeout(() => {
-      setActiveHighlightId(null);
-    }, 3200);
+    }, 200);
 
     return () => {
       clearTimeout(scrollTimer);
-      clearTimeout(clearTimer);
     };
-  }, [highlightCommentId, loading, comments, isOpen, mode]);
+  }, [highlightCommentId, hasLoaded, loading, comments, isOpen, mode]);
+
+  // Efface automatiquement la surbrillance après 4,5 secondes
+  useEffect(() => {
+    if (!activeHighlightId) return undefined;
+    const clearTimer = setTimeout(() => {
+      setActiveHighlightId(null);
+    }, 4500);
+    return () => clearTimeout(clearTimer);
+  }, [activeHighlightId]);
 
   // Sélectionner un commentaire auquel répondre
   const handleSelectReply = (target) => {
@@ -487,7 +498,10 @@ export default function ReelCommentsDrawer({
   // ── MODE INTÉGRÉ (INLINE SUR LA PAGE DE DÉTAIL PropertyDetailPage.jsx) ──
   if (mode === 'inline') {
     return (
-      <section className="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
+      <section
+        id="comments"
+        className="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden scroll-mt-24"
+      >
         {/* En-tête */}
         <div className="px-6 py-4 bg-gradient-to-r from-[#123C32] to-[#1b5245] text-white flex items-center justify-between flex-wrap gap-2">
           <div className="flex items-center gap-2.5">
@@ -569,8 +583,19 @@ export default function ReelCommentsDrawer({
           )}
         </form>
 
+        {/* Bannière discrète si le commentaire ciblé n'existe plus */}
+        {missingCommentNotice && (
+          <div className="mx-6 mt-4 px-3.5 py-2.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs flex items-center gap-2 font-medium">
+            <AlertCircle className="w-4 h-4 text-amber-600 shrink-0" />
+            <span>Ce commentaire n'est plus disponible ou a été supprimé.</span>
+          </div>
+        )}
+
         {/* Liste des commentaires */}
-        <div className="p-6 divide-y divide-slate-100 max-h-[520px] overflow-y-auto overscroll-contain">
+        <div
+          ref={listRef}
+          className="p-6 divide-y divide-slate-100 max-h-[520px] overflow-y-auto overscroll-contain"
+        >
           {loading ? (
             <div className="py-10 flex flex-col items-center justify-center gap-2 text-slate-400">
               <Loader2 className="w-6 h-6 animate-spin text-[#123C32]" />

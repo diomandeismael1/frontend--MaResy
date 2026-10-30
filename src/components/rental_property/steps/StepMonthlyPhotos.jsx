@@ -1,4 +1,4 @@
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useRef } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import {
   uploadPropertyImages,
@@ -11,7 +11,7 @@ export default function StepMonthlyPhotos() {
   const {
     createdProperty,
     uploading,
-    uploadedCount,
+    loading,
     error,
   } = useSelector((s) => s.myRentalProperties);
 
@@ -19,6 +19,7 @@ export default function StepMonthlyPhotos() {
   const [previews, setPreviews] = useState([]);
   const [dragOver, setDragOver] = useState(false);
   const [localError, setLocalError] = useState(null);
+  const submittingRef = useRef(false);
 
   // ADD FILES (avec libération mémoire des anciennes URLs blob)
   function addFiles(newFiles) {
@@ -49,19 +50,29 @@ export default function StepMonthlyPhotos() {
 
   // UPLOAD
   async function handleUpload() {
-  if(files.length === 0) return ;
-  const result = 
-    await dispatch(
-      uploadPropertyImages({propertyId:createdProperty.id, files})
-    );
-    if(uploadPropertyImages.fulfilled.match(result)){
-      dispatch(activateProperty(createdProperty.id))
+    if (files.length === 0 || submittingRef.current || uploading || loading) return;
+    submittingRef.current = true;
+    try {
+      const result = await dispatch(
+        uploadPropertyImages({ propertyId: createdProperty.id, files })
+      );
+      if (uploadPropertyImages.fulfilled.match(result)) {
+        await dispatch(activateProperty(createdProperty.id));
+      }
+    } finally {
+      submittingRef.current = false;
     }
   }
 
   // SKIP
-  function handleSkip() {
-      dispatch(activateProperty(createdProperty.id));
+  async function handleSkip() {
+    if (submittingRef.current || uploading || loading) return;
+    submittingRef.current = true;
+    try {
+      await dispatch(activateProperty(createdProperty.id));
+    } finally {
+      submittingRef.current = false;
+    }
   }
 
   return (
@@ -139,8 +150,8 @@ export default function StepMonthlyPhotos() {
           <button
             type="button"
             onClick={handleSkip}
-            disabled={uploading}
-            className="flex-1 py-4 rounded-2xl border border-slate-200 text-slate-700 font-semibold hover:bg-slate-50"
+            disabled={uploading || loading}
+            className="flex-1 py-4 rounded-2xl border border-slate-200 text-slate-700 font-semibold hover:bg-slate-50 disabled:opacity-50"
           >
             Ajouter plus tard
           </button>
@@ -148,10 +159,10 @@ export default function StepMonthlyPhotos() {
           <button
             type="button"
             onClick={handleUpload}
-            disabled={files.length === 0 || uploading}
+            disabled={files.length === 0 || uploading || loading}
             className="flex-1 py-4 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold disabled:opacity-50"
           >
-            {uploading ? 'Envoi en cours...' : `Publier avec ${files.length} photo(s)`}
+            {uploading || loading ? 'Envoi en cours...' : `Publier avec ${files.length} photo(s)`}
           </button>
         </div>
       </div>

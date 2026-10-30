@@ -20,7 +20,7 @@ import WizardStepPhotosReview from './wizardSteps/WizardStepPhotosReview';
 import WizardDone from './wizardSteps/WizardDone';
 import BrandLogo from '../common/BrandLogo';
 
-import { goToStep } from '../../features/properties/myPropertiesSlice';
+import { goToStep, resetRegistration } from '../../features/properties/myPropertiesSlice';
 
 const STEPS = [
   {
@@ -53,6 +53,14 @@ const STEPS = [
 export default function HostRegisterPropertyWizard() {
   const dispatch = useDispatch();
   const { step, done } = useSelector((state) => state.myProperties);
+
+  // Si une création précédente était terminée (done=true) et que l'utilisateur revient sur la page de création, réinitialiser le formulaire
+  useEffect(() => {
+    if (done) {
+      dispatch(resetRegistration());
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // Scroll to top whenever step changes
   useEffect(() => {

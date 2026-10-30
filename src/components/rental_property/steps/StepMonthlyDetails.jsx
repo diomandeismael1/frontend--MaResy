@@ -1,11 +1,12 @@
 //src/components/rental_property/steps/StepMonthlyDetail
 
-import { useState } from 'react';
+import { useState, useRef } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import {
   updateFormData,
   prevStep,
   createRentalProperty,
+  updateRentalProperty,
   nextStep
 } from '../../../features/properties/myRentalPropertiesSlice';
 import AmenitiesPicker from '../../property/AmenitiesPicker';
@@ -13,7 +14,8 @@ import AmenitiesPicker from '../../property/AmenitiesPicker';
 export default function StepMonthlyDetails() {
   const dispatch = useDispatch();
 
-  const { formData, loading, error } = useSelector((s) => s.myRentalProperties);
+  const { formData, createdProperty, loading, error } = useSelector((s) => s.myRentalProperties);
+  const submittingRef = useRef(false);
 
   const [local, setLocal] = useState({
     title: formData.title || '',
@@ -74,6 +76,8 @@ export default function StepMonthlyDetails() {
   }
 
   async function handleSubmit() {
+    if (submittingRef.current || loading) return;
+
     const errs = validate();
 
     if (Object.keys(errs).length > 0) {
@@ -81,31 +85,46 @@ export default function StepMonthlyDetails() {
       return;
     }
 
-    const payload = {
-      ...formData,
-      ...local,
-      monthly_rent: parseFloat(local.monthly_rent),
-      deposit_months: parseInt(local.deposit_months, 10),
-      advance_months: parseInt(local.advance_months, 10),
-      agency_fee: local.agency_fee ? parseFloat(local.agency_fee) : 0,
-      utility_deposit: local.utility_deposit ? parseFloat(local.utility_deposit) : 0,
-      bedrooms: parseInt(local.bedrooms, 10),
-      bathrooms: parseInt(local.bathrooms, 10),
-      living_rooms: parseInt(local.living_rooms, 10),
-      kitchens: parseInt(local.kitchens, 10),
-      total_area: local.total_area ? parseFloat(local.total_area) : null,
-      minimum_lease_months: parseInt(local.minimum_lease_months, 10),
-    };
+    submittingRef.current = true;
 
-    // 1. Sauvegarder localement dans Redux
-    dispatch(updateFormData(payload));
+    try {
+      const payload = {
+        ...formData,
+        ...local,
+        monthly_rent: parseFloat(local.monthly_rent),
+        deposit_months: parseInt(local.deposit_months, 10),
+        advance_months: parseInt(local.advance_months, 10),
+        agency_fee: local.agency_fee ? parseFloat(local.agency_fee) : 0,
+        utility_deposit: local.utility_deposit ? parseFloat(local.utility_deposit) : 0,
+        bedrooms: parseInt(local.bedrooms, 10),
+        bathrooms: parseInt(local.bathrooms, 10),
+        living_rooms: parseInt(local.living_rooms, 10),
+        kitchens: parseInt(local.kitchens, 10),
+        total_area: local.total_area ? parseFloat(local.total_area) : null,
+        minimum_lease_months: parseInt(local.minimum_lease_months, 10),
+      };
 
-    // 2. Envoyer au Backend
-    const result = await dispatch(createRentalProperty(payload));
+      // 1. Sauvegarder localement dans Redux
+      dispatch(updateFormData(payload));
 
-    // 3. Passer à l'étape suivante en cas de succès
-    if (createRentalProperty.fulfilled.match(result)) {
-      dispatch(nextStep());
+      // 2. Si le logement a déjà été créé à cette session, mettre à jour au lieu de créer un doublon
+      if (createdProperty?.id) {
+        const updateRes = await dispatch(updateRentalProperty({ id: createdProperty.id, data: payload }));
+        if (updateRentalProperty.fulfilled.match(updateRes)) {
+          dispatch(nextStep());
+        }
+        return;
+      }
+
+      // 3. Sinon, créer le logement sur le Backend
+      const result = await dispatch(createRentalProperty(payload));
+
+      // 4. Passer à l'étape suivante en cas de succès
+      if (createRentalProperty.fulfilled.match(result)) {
+        dispatch(nextStep());
+      }
+    } finally {
+      submittingRef.current = false;
     }
   }
 
@@ -389,7 +408,8 @@ export default function StepMonthlyDetails() {
           <button
             type="button"
             onClick={() => dispatch(prevStep())}
-            className="flex-1 py-4 rounded-2xl border border-slate-200 text-slate-700 font-semibold hover:bg-slate-50 transition"
+            disabled={loading}
+            className="flex-1 py-4 rounded-2xl border border-slate-200 text-slate-700 font-semibold hover:bg-slate-50 transition disabled:opacity-50"
           >
             ← Retour
           </button>
@@ -403,10 +423,10 @@ export default function StepMonthlyDetails() {
             {loading ? (
               <span className="flex items-center justify-center gap-3">
                 <span className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                Création en cours...
+                {createdProperty?.id ? 'Mise à jour en cours...' : 'Création en cours...'}
               </span>
             ) : (
-              'Créer la location →'
+              createdProperty?.id ? 'Continuer vers les photos →' : 'Créer la location →'
             )}
           </button>
         </div>

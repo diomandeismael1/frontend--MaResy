@@ -6,11 +6,57 @@
 
 export const ALLOWED_DEEP_LINK_PREFIXES = [
   '/reels',
+  '/properties',
+  '/rentals',
+  '/hosts',
   '/bookings',
   '/dashboard/visits',
   '/messages',
   '/notifications',
 ];
+
+/**
+ * Convertit une ancienne URL de notification de commentaire pointant vers /reels
+ * (ex: /reels?propertyId=123&openComments=true&commentId=45)
+ * vers la page de détail du bien directement dans la section commentaires :
+ * /properties/123?commentId=45#comments
+ *
+ * @param {string} rawUrl
+ * @param {object|null} notif
+ * @returns {string}
+ */
+export function normalizeCommentNotificationUrl(rawUrl, notif = null) {
+  if (typeof rawUrl !== 'string') return '/';
+  const trimmed = rawUrl.trim();
+  if (!trimmed) return '/';
+
+  // Si l'URL pointe vers /reels avec un identifiant de propriété (cas des anciennes notifications en base)
+  if (trimmed.startsWith('/reels?') || notif?.type === 'COMMENT_REPLY' || notif?.type === 'NEW_COMMENT') {
+    const queryIndex = trimmed.indexOf('?');
+    if (trimmed.startsWith('/reels') && queryIndex !== -1) {
+      const hashIndex = trimmed.indexOf('#', queryIndex);
+      const queryStr =
+        hashIndex !== -1
+          ? trimmed.slice(queryIndex + 1, hashIndex)
+          : trimmed.slice(queryIndex + 1);
+      const params = new URLSearchParams(queryStr);
+      const propertyId = params.get('propertyId') || params.get('property_id');
+      const commentId =
+        params.get('commentId') ||
+        params.get('comment_id') ||
+        (notif?.entity_id ? String(notif.entity_id) : '');
+
+      if (propertyId) {
+        const commentQuery = commentId
+          ? `?commentId=${encodeURIComponent(commentId)}`
+          : '';
+        return `/properties/${encodeURIComponent(propertyId)}${commentQuery}#comments`;
+      }
+    }
+  }
+
+  return trimmed;
+}
 
 /**
  * Vérifie qu'une cible est un chemin interne sûr et autorisé par la liste blanche.
@@ -45,19 +91,22 @@ export function isSafeInternalPath(rawUrl) {
     (prefix) =>
       pathname === prefix ||
       pathname.startsWith(`${prefix}/`) ||
-      (pathname === prefix && trimmed.startsWith(`${prefix}?`))
+      (pathname === prefix && (trimmed.startsWith(`${prefix}?`) || trimmed.startsWith(`${prefix}#`)))
   );
 }
 
 /**
- * Retourne le chemin nettoyé s'il est valide, sinon '/' (accueil).
+ * Retourne le chemin nettoyé s'il est valide (avec conversion automatique des notifications
+ * de commentaires vers la page de détail du bien), sinon '/' (accueil).
  * @param {unknown} rawUrl
+ * @param {object|null} notif
  * @returns {string}
  */
-export function sanitizeTargetUrl(rawUrl) {
-  if (!isSafeInternalPath(rawUrl)) {
+export function sanitizeTargetUrl(rawUrl, notif = null) {
+  if (typeof rawUrl !== 'string') return '/';
+  const normalized = normalizeCommentNotificationUrl(rawUrl, notif);
+  if (!isSafeInternalPath(normalized)) {
     return '/';
   }
-  return rawUrl.trim();
+  return normalized;
 }
-

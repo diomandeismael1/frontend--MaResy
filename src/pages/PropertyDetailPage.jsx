@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useParams, useNavigate, useLocation, useSearchParams } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
 import api from '../services/api';
 import { toggleFavorite } from '../features/favorites/favoriteSlice';
@@ -9,6 +9,12 @@ import ImageManagerModal from '../components/common/ImageManagerModal';
 import VisitRequestModal from '../components/rental_property/VisitRequestModal';
 import BoostModal from '../components/property/BoostModal';
 import ReelCommentsDrawer from '../components/reels/ReelCommentsDrawer';
+import OwnerProfileSection from '../components/property/OwnerProfileSection';
+import {
+  getHostPhone,
+  buildWhatsAppUrl,
+  buildPropertyWhatsAppMessage,
+} from '../utils/whatsapp';
 import { 
   Camera, 
   Pencil, 
@@ -28,6 +34,7 @@ import {
   ExternalLink,
   Phone,
   Mail,
+  MessageCircle,
   ChevronLeft,
   ChevronRight,
   Sparkles,
@@ -56,7 +63,12 @@ function renderAmenityIcon(name = '') {
 export default function PropertyDetailPage() {
   const { id } = useParams();
   const navigate = useNavigate();
+  const location = useLocation();
+  const [searchParams] = useSearchParams();
   const dispatch = useDispatch();
+
+  const urlCommentId = searchParams.get('commentId') || searchParams.get('comment_id') || null;
+  const [highlightCommentId, setHighlightCommentId] = useState(urlCommentId);
 
   const [property, setProperty] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -132,6 +144,26 @@ export default function PropertyDetailPage() {
     window.addEventListener('app:refresh', fetchProperty);
     return () => window.removeEventListener('app:refresh', fetchProperty);
   }, [id]);
+
+  useEffect(() => {
+    if (urlCommentId) {
+      setHighlightCommentId(urlCommentId);
+    }
+  }, [urlCommentId]);
+
+  useEffect(() => {
+    if (loading || !property) return undefined;
+    if (location.hash === '#comments' || Boolean(urlCommentId)) {
+      const timer = setTimeout(() => {
+        const commentsSection = document.getElementById('comments');
+        if (commentsSection && typeof commentsSection.scrollIntoView === 'function') {
+          commentsSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+      }, 100);
+      return () => clearTimeout(timer);
+    }
+    return undefined;
+  }, [loading, property, location.hash, urlCommentId]);
 
   if (loading) {
     return (
@@ -708,50 +740,8 @@ export default function PropertyDetailPage() {
               </div>
             </div>
 
-            {/* 👤 FICHE DU PROPRIÉTAIRE / AGENCE */}
-            <div className="bg-white p-6 rounded-3xl border border-slate-200 shadow-sm flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-              <div className="flex items-center gap-4">
-                <div className="w-14 h-14 rounded-2xl bg-emerald-100 text-emerald-700 flex items-center justify-center font-bold text-xl">
-                  {property.host?.company_name ? (
-                    <Building2 className="w-7 h-7 text-emerald-700" />
-                  ) : (
-                    (property.host?.first_name?.[0] || 'I')
-                  )}
-                </div>
-                <div>
-                  <div className="flex items-center gap-2">
-                    <h4 className="font-bold text-slate-800 text-base">
-                      {property.host?.company_name || `${property.host?.first_name || 'Hôte'} ${property.host?.last_name || 'IMOYA'}`}
-                    </h4>
-                    <span className="inline-flex items-center gap-1 text-[11px] font-semibold bg-emerald-50 text-emerald-700 px-2 py-0.5 rounded-full border border-emerald-200">
-                      <CheckCircle2 className="w-3 h-3 text-emerald-600" /> Vérifié
-                    </span>
-                  </div>
-                  <p className="text-xs text-slate-500 mt-0.5">
-                    {property.host?.rccm_number ? `RCCM : ${property.host.rccm_number}` : 'Membre certifié IMOYA'}
-                  </p>
-                </div>
-              </div>
-
-              <div className="flex items-center gap-2 w-full sm:w-auto">
-                {property.host?.phone && (
-                  <a
-                    href={`tel:${property.host.phone}`}
-                    className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border border-slate-200 text-xs font-bold text-slate-700 hover:bg-slate-50 transition"
-                  >
-                    <Phone className="w-3.5 h-3.5" /> Appeler
-                  </a>
-                )}
-                {property.host?.email && (
-                  <a
-                    href={`mailto:${property.host.email}`}
-                    className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-slate-900 text-white text-xs font-bold hover:bg-slate-800 transition"
-                  >
-                    <Mail className="w-3.5 h-3.5" /> Message
-                  </a>
-                )}
-              </div>
-            </div>
+            {/* 👤 FICHE DU PROPRIÉTAIRE / AGENCE & SES AUTRES ANNONCES */}
+            <OwnerProfileSection property={property} />
 
             {/* 💬 QUESTIONS & COMMENTAIRES SYNCHRONISÉS AVEC LES RÉELS */}
             <ReelCommentsDrawer
@@ -761,6 +751,8 @@ export default function PropertyDetailPage() {
               propertyOwnerId={property.host_id || property.host?.id}
               currentUser={user}
               isAuthenticated={Boolean(isAuthenticated || user)}
+              highlightCommentId={highlightCommentId}
+              onHighlightConsumed={() => setHighlightCommentId(null)}
               onRequireAuth={() =>
                 navigate(`/login?redirect=${encodeURIComponent(window.location.pathname)}`)
               }
@@ -886,6 +878,42 @@ export default function PropertyDetailPage() {
                   </button>
                 </div>
               )}
+
+              {/* BOUTON RAPIDE WHATSAPP & PROFIL PROPRIÉTAIRE DANS LA SIDEBAR */}
+              {property.status !== 'sold' && property.status !== 'archived' && (() => {
+                const hostPhone = getHostPhone(property.host);
+                const hostWhatsapp = buildWhatsAppUrl(
+                  hostPhone,
+                  buildPropertyWhatsAppMessage(property)
+                );
+                const hostTargetId = property.host?.entity_id || property.host?.id || property.host_id;
+                return (
+                  <div className="pt-3 border-t border-slate-100 space-y-2.5">
+                    {hostWhatsapp && (
+                      <a
+                        href={hostWhatsapp}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="w-full bg-[#25D366] hover:bg-[#1ebe5d] text-white font-extrabold py-3 rounded-2xl shadow-sm transition active:scale-95 flex items-center justify-center gap-2 text-xs sm:text-sm"
+                      >
+                        <MessageCircle className="w-4 h-4 fill-current" />
+                        <span>Contacter le propriétaire sur WhatsApp</span>
+                      </a>
+                    )}
+                    {hostTargetId && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          navigate(`/hosts/${hostTargetId}?fromProperty=${encodeURIComponent(property.id)}`)
+                        }
+                        className="w-full bg-[#F8F6F0] hover:bg-[#123C32] text-[#123C32] hover:text-[#E5C78B] border border-[#123C32]/20 font-bold py-2.5 rounded-2xl text-xs transition cursor-pointer"
+                      >
+                        Voir le profil & les autres annonces du propriétaire
+                      </button>
+                    )}
+                  </div>
+                );
+              })()}
             </div>
           </div>
 

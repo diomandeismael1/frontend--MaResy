@@ -255,6 +255,12 @@ const myPropertiesSlice = createSlice({
       state.error = null;
       state.done = false;
     },
+    completeRegistration(state) {
+      state.submitting = false;
+      state.uploading = false;
+      state.loading = false;
+      state.done = true;
+    },
     clearError(state) {
       state.error = null;
     },
@@ -291,13 +297,20 @@ const myPropertiesSlice = createSlice({
       .addCase(addMyProperties.pending, (state) => {
         state.loading = true;
         state.error = null;
-        state.createdProperty = null;
         state.submitting = true;
       })
       .addCase(addMyProperties.fulfilled, (state, action) => {
         state.loading = false;
         state.submitting = false;
         state.createdProperty = action.payload;
+        if (action.payload?.id) {
+          const exists = state.properties.some(
+            (p) => p.id === action.payload.id || p.entity_id === action.payload.entity_id
+          );
+          if (!exists) {
+            state.properties.unshift(action.payload);
+          }
+        }
       })
       .addCase(addMyProperties.rejected, (state, action) => {
         state.loading = false;
@@ -359,8 +372,22 @@ const myPropertiesSlice = createSlice({
       })
 
       // Activation
-      .addCase(activateProperty.fulfilled, (state) => {
+      .addCase(activateProperty.pending, (state) => {
+        state.submitting = true;
+        state.error = null;
+      })
+      .addCase(activateProperty.fulfilled, (state, action) => {
+        state.submitting = false;
         state.done = true;
+        if (action.payload?.id) {
+          state.createdProperty = action.payload;
+        }
+      })
+      .addCase(activateProperty.rejected, (state) => {
+        state.submitting = false;
+        if (state.createdProperty?.id) {
+          state.done = true;
+        }
       })
 
       // Update Status (sold, archived, published...)
@@ -411,6 +438,7 @@ export const {
   updateFormData,
   setPhotoFiles,
   resetRegistration,
+  completeRegistration,
   clearError,
   updatePropertyImagesInState,
 } = myPropertiesSlice.actions;

@@ -66,7 +66,7 @@ export default function NotificationsPage() {
     if (!notif.is_read && notif.id) {
       dispatch(markNotificationsAsRead([notif.id]));
     }
-    const target = sanitizeTargetUrl(notif.target_url || '/');
+    const target = sanitizeTargetUrl(notif.target_url || '/', notif);
     navigate(target);
   };
 

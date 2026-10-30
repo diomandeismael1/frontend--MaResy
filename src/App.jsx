@@ -24,6 +24,7 @@ import BottomNav from './components/layout/BottomNav'
 import ReelsPage from './pages/ReelsPage'
 import PropertyDetailPage from './pages/PropertyDetailPage'
 import RentalDetailPage from './pages/RentalDetailPage'
+import HostPublicProfilePage from './pages/HostPublicProfilePage'
 import HostVisitsView from './components/rental_property/HostVisitsView'
 import ClientVisitsView from './components/rental_property/ClientVisitsView'
 import MyRentalProperties from './components/rental_property/MyRentalProperties'
@@ -87,6 +88,7 @@ function AppLayout() {
         <Route path="/reels" element={<ReelsPage />} />
         <Route path="/properties/:id" element={<PropertyDetailPage />} />
         <Route path="/rentals/:id" element={<RentalDetailPage />} />
+        <Route path="/hosts/:id" element={<HostPublicProfilePage />} />
         <Route path="/terms" element={<TermsOfService />} />
         <Route path="/privacy" element={<PrivacyPolicy />} />
         <Route path="/subscriptions" element={<SubscriptionsPage />} />
