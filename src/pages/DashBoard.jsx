@@ -1,6 +1,7 @@
-import { useEffect, useMemo, useState } from "react";
-import { Link, Navigate } from "react-router-dom";
-import { useSelector, useDispatch } from "react-redux";
+// src/pages/DashBoard.jsx
+import { useEffect, useMemo, useState } from 'react';
+import { Link, Navigate, useNavigate } from 'react-router-dom';
+import { useSelector, useDispatch } from 'react-redux';
 
 import {
   Home,
@@ -14,74 +15,85 @@ import {
   User,
   MapPin,
   RefreshCw,
-  Check,
   ArrowRight,
   ShieldCheck,
   Building,
   X,
   Ban,
-} from "lucide-react";
+  Zap,
+  Sparkles,
+  ExternalLink,
+  Bell,
+  MessageCircle,
+  CheckCircle2,
+  Pencil,
+} from 'lucide-react';
 
-import api from "../services/api";
-import { fetchMyProperties } from "../features/properties/myPropertiesSlice";
-import { fetchMyRentalProperties } from "../features/properties/myRentalPropertiesSlice";
-import { fetchHostBookings } from "../features/bookings/bookingSlice";
-import { getPropertyCoverImage } from "../utils/propertyHelpers";
-import BoostModal from "../components/property/BoostModal";
+import api from '../services/api';
+import { fetchMyProperties } from '../features/properties/myPropertiesSlice';
+import { fetchMyRentalProperties } from '../features/properties/myRentalPropertiesSlice';
+import { fetchHostBookings } from '../features/bookings/bookingSlice';
+import {
+  getPropertyCoverImage,
+  formatPropertyPrice,
+  getListingBadge,
+} from '../utils/propertyHelpers';
+import { buildWhatsAppUrl } from '../utils/whatsapp';
+import BoostModal from '../components/property/BoostModal';
 
 // ============================================================
 // HELPERS
 // ============================================================
 
 const formatPrice = (value) => {
-  if (value === null || value === undefined || value === "" || isNaN(value)) return "0";
-  return Number(value).toLocaleString("fr-FR");
+  if (value === null || value === undefined || value === '' || isNaN(value)) return '0';
+  return Number(value).toLocaleString('fr-FR');
 };
 
 const formatDate = (date) => {
-  if (!date) return "Date inconnue";
+  if (!date) return 'Date non définie';
   const d = new Date(date);
-  if (Number.isNaN(d.getTime())) return "Date inconnue";
-  return d.toLocaleDateString("fr-FR", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
+  if (Number.isNaN(d.getTime())) return 'Date non définie';
+  return d.toLocaleDateString('fr-FR', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
   });
 };
 
 const formatTime = (date) => {
-  if (!date) return "";
+  if (!date) return '';
   const d = new Date(date);
-  if (Number.isNaN(d.getTime())) return "";
-  return d.toLocaleTimeString("fr-FR", {
-    hour: "2-digit",
-    minute: "2-digit",
+  if (Number.isNaN(d.getTime())) return '';
+  return d.toLocaleTimeString('fr-FR', {
+    hour: '2-digit',
+    minute: '2-digit',
   });
 };
 
 const getStatusConfig = (status) => {
   switch (status) {
-    case "confirmed":
+    case 'confirmed':
       return {
-        label: "Confirmée",
-        className: "bg-emerald-50 text-emerald-700 ring-emerald-600/20 border border-emerald-200",
+        label: 'Confirmée',
+        className: 'bg-emerald-50 text-emerald-800 border border-emerald-200',
       };
-    case "rejected":
-    case "cancelled":
+    case 'rejected':
+    case 'cancelled':
       return {
-        label: "Refusée",
-        className: "bg-rose-50 text-rose-700 ring-rose-600/20 border border-rose-200",
+        label: 'Refusée',
+        className: 'bg-rose-50 text-rose-700 border border-rose-200',
       };
-    case "completed":
+    case 'completed':
       return {
-        label: "Terminée",
-        className: "bg-blue-50 text-blue-700 ring-blue-600/20 border border-blue-200",
+        label: 'Effectuée',
+        className: 'bg-slate-100 text-slate-700 border border-slate-200',
       };
-    case "pending":
+    case 'pending':
     default:
       return {
-        label: "En attente",
-        className: "bg-amber-50 text-amber-700 ring-amber-600/20 border border-amber-200",
+        label: 'En attente',
+        className: 'bg-[#E5C78B]/25 text-[#123C32] border border-[#E5C78B]',
       };
   }
 };
@@ -90,49 +102,71 @@ const getStatusConfig = (status) => {
 // SUB-COMPONENTS
 // ============================================================
 
-function StatCard({ title, value, icon, accent, footer }) {
+function StatCard({ title, value, icon, iconBg, accent, footer, to }) {
+  const CardWrapper = to ? Link : 'div';
+  const wrapperProps = to ? { to } : {};
+
   return (
-    <div className="group relative overflow-hidden rounded-3xl border border-slate-200/80 bg-white p-6 shadow-sm transition-all duration-300 hover:shadow-md">
-      <div className="flex items-start justify-between">
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-wider text-slate-400">{title}</p>
+    <CardWrapper
+      {...wrapperProps}
+      className="group relative overflow-hidden rounded-3xl border border-[#E7E8E3] bg-white p-5 sm:p-6 shadow-xs transition-all duration-200 hover:border-[#123C32]/40 hover:shadow-md flex flex-col justify-between"
+    >
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <p className="text-xs font-extrabold uppercase tracking-wider text-slate-400">
+            {title}
+          </p>
           <p
-            className={`mt-2 text-3xl font-black tracking-tight ${accent || "text-slate-900"
-              }`}
+            className={`mt-2 text-2xl sm:text-3xl font-black tracking-tight truncate ${
+              accent || 'text-slate-900'
+            }`}
           >
             {value}
           </p>
         </div>
-        <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-slate-50 text-slate-600 transition duration-300 group-hover:scale-105 border border-slate-100">
+        <div
+          className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl transition duration-300 group-hover:scale-105 shadow-2xs ${
+            iconBg || 'bg-[#123C32] text-[#E5C78B]'
+          }`}
+        >
           {icon}
         </div>
       </div>
-      {footer && <div className="mt-5 text-xs text-slate-500 font-medium">{footer}</div>}
-    </div>
+      {footer && <div className="mt-4 pt-3 border-t border-slate-100 text-xs text-slate-500 font-medium">{footer}</div>}
+    </CardWrapper>
   );
 }
 
-function QuickAction({ to, icon, title, description, color }) {
-  const colors = {
-    rose: "hover:border-rose-300 bg-rose-50 text-rose-600",
-    blue: "hover:border-blue-300 bg-blue-50 text-blue-600",
-    amber: "hover:border-amber-300 bg-amber-50 text-amber-600",
-    purple: "hover:border-purple-300 bg-purple-50 text-purple-600",
-    emerald: "hover:border-emerald-300 bg-emerald-50 text-emerald-600",
+function QuickAction({ to, icon, title, description, variant = 'primary' }) {
+  const variants = {
+    primary: 'bg-[#123C32] text-[#E5C78B]',
+    emerald: 'bg-[#28665A] text-white',
+    gold: 'bg-[#E5C78B]/30 text-[#123C32] border border-[#E5C78B]',
+    soft: 'bg-[#123C32]/10 text-[#123C32]',
   };
 
   return (
     <Link
       to={to}
-      className="group rounded-3xl border border-slate-200/80 bg-white p-5 transition-all duration-300 hover:shadow-lg hover:-translate-y-0.5"
+      className="group rounded-3xl border border-[#E7E8E3] bg-white p-4 sm:p-5 transition-all duration-200 hover:border-[#123C32] hover:shadow-md hover:-translate-y-0.5 flex flex-col justify-between"
     >
-      <div
-        className={`mb-3 flex h-11 w-11 items-center justify-center rounded-2xl transition-transform duration-300 group-hover:scale-110 ${colors[color]}`}
-      >
-        {icon}
+      <div>
+        <div
+          className={`mb-3 flex h-11 w-11 items-center justify-center rounded-2xl transition-transform duration-200 group-hover:scale-105 ${
+            variants[variant] || variants.primary
+          }`}
+        >
+          {icon}
+        </div>
+        <h3 className="font-extrabold text-slate-900 text-sm group-hover:text-[#123C32] transition-colors">
+          {title}
+        </h3>
+        <p className="mt-1 text-xs text-slate-500 leading-relaxed">{description}</p>
       </div>
-      <h3 className="font-bold text-slate-800 text-sm">{title}</h3>
-      <p className="mt-1 text-xs text-slate-400 leading-relaxed">{description}</p>
+      <div className="mt-3 inline-flex items-center gap-1 text-[11px] font-extrabold text-[#123C32]">
+        <span>Accéder</span>
+        <ArrowRight className="w-3 h-3 group-hover:translate-x-0.5 transition-transform" />
+      </div>
     </Link>
   );
 }
@@ -143,30 +177,36 @@ function QuickAction({ to, icon, title, description, color }) {
 
 export default function Dashboard() {
   const dispatch = useDispatch();
+  const navigate = useNavigate();
 
   const { user } = useSelector((s) => s.auth);
   const { properties = [] } = useSelector((state) => state.myProperties);
-  const { rentalProperties = [] } = useSelector(
-    (state) => state.myRentalProperties
-  );
+  const { rentalProperties = [] } = useSelector((state) => state.myRentalProperties);
   const { hostBookings = [] } = useSelector((state) => state.bookings);
+  const { unreadCount = 0 } = useSelector((state) => state.notifications || {});
+
   const role = user?.role;
-  const isCompany = user?.account_type === "company" || role === "real_estate_company" || role === "agency";
+  const isCompany =
+    user?.account_type === 'company' ||
+    role === 'real_estate_company' ||
+    role === 'agency' ||
+    Boolean(user?.company_name);
 
   const [visits, setVisits] = useState([]);
+  const [visitFilter, setVisitFilter] = useState('all'); // 'all' | 'pending' | 'confirmed'
   const [loading, setLoading] = useState(true);
   const [actionLoading, setActionLoading] = useState(null);
   const [error, setError] = useState(null);
   const [boostingProperty, setBoostingProperty] = useState(null);
   const [rejectModalVisit, setRejectModalVisit] = useState(null);
-  const [rejectReason, setRejectReason] = useState("");
-  const [rejectReasonError, setRejectReasonError] = useState("");
+  const [rejectReason, setRejectReason] = useState('');
+  const [rejectReasonError, setRejectReasonError] = useState('');
 
   const QUICK_REJECT_REASONS = [
-    "Créneau horaire indisponible",
-    "Logement déjà réservé ou loué",
-    "Dossier incomplet",
-    "Autre motif",
+    'Créneau horaire indisponible',
+    'Logement déjà réservé ou loué',
+    'Dossier incomplet',
+    'Autre motif',
   ];
 
   useEffect(() => {
@@ -183,7 +223,7 @@ export default function Dashboard() {
     setError(null);
 
     try {
-      const visitsRes = await api.get("/visit-requests/host");
+      const visitsRes = await api.get('/visit-requests/host');
       const rawVisits = visitsRes.data;
       const visitsList =
         rawVisits?.visit_requests ||
@@ -193,10 +233,9 @@ export default function Dashboard() {
 
       setVisits(visitsList);
     } catch (err) {
-      console.error("Erreur chargement dashboard :", err);
+      console.error('Erreur chargement dashboard :', err);
       setError(
-        err.response?.data?.error ||
-        "Impossible de charger les demandes de visite."
+        err.response?.data?.error || 'Impossible de charger les demandes de visite.'
       );
     } finally {
       setLoading(false);
@@ -211,7 +250,7 @@ export default function Dashboard() {
     });
     rentalProperties.forEach((p) => {
       if (p?.id && !map.has(String(p.id))) {
-        map.set(String(p.id), p);
+        map.set(String(p.id), { ...p, is_dedicated_rental: true });
       }
     });
     return Array.from(map.values());
@@ -220,28 +259,29 @@ export default function Dashboard() {
   // ------------------ STATISTIQUES ET CALCULS ------------------
   const stats = useMemo(() => {
     const totalProperties = allProperties.length;
-    const soldProperties = allProperties.filter((p) => p.status === "sold").length;
+    const soldProperties = allProperties.filter((p) => p.status === 'sold').length;
+    const boostedProperties = allProperties.filter((p) => Boolean(p.is_boosted)).length;
     const activeProperties = allProperties.filter(
-      (p) => (p.status === "published" || (!p.status && p.is_available !== false)) && p.status !== "sold" && p.status !== "archived"
+      (p) =>
+        (p.status === 'published' || (!p.status && p.is_available !== false)) &&
+        p.status !== 'sold' &&
+        p.status !== 'archived'
     ).length;
-    const inactiveProperties = totalProperties - activeProperties;
+    const inactiveProperties = Math.max(0, totalProperties - activeProperties - soldProperties);
 
     const totalVisits = visits.length;
-    const pendingVisits = visits.filter((v) => v.status === "pending").length;
-    const confirmedVisits = visits.filter(
-      (v) => v.status === "confirmed"
-    ).length;
+    const pendingVisits = visits.filter((v) => v.status === 'pending').length;
+    const confirmedVisits = visits.filter((v) => v.status === 'confirmed').length;
     const cancelledVisits = visits.filter(
-      (v) => v.status === "rejected" || v.status === "cancelled"
+      (v) => v.status === 'rejected' || v.status === 'cancelled'
     ).length;
 
     const confirmedBookings = hostBookings.filter(
-      (b) => b.status === "confirmed"
+      (b) => b.status === 'confirmed' || b.status === 'checked_in'
     ).length;
 
-    // Revenus potentiels cumulés des biens actifs
     const estimatedRevenue = allProperties.reduce((total, property) => {
-      if (property.is_available === false) return total;
+      if (property.is_available === false || property.status === 'sold') return total;
 
       const val =
         property.price ??
@@ -258,6 +298,8 @@ export default function Dashboard() {
     return {
       totalProperties,
       activeProperties,
+      soldProperties,
+      boostedProperties,
       inactiveProperties,
       totalVisits,
       pendingVisits,
@@ -268,25 +310,28 @@ export default function Dashboard() {
     };
   }, [allProperties, visits, hostBookings]);
 
-  const recentVisits = useMemo(() => {
-    return [...visits]
-      .sort(
-        (a, b) =>
-          new Date(b.visit_date || b.created_at || 0) -
-          new Date(a.visit_date || a.created_at || 0)
-      )
-      .slice(0, 5);
-  }, [visits]);
+  const filteredRecentVisits = useMemo(() => {
+    const sorted = [...visits].sort(
+      (a, b) =>
+        new Date(b.visit_date || b.created_at || 0) -
+        new Date(a.visit_date || a.created_at || 0)
+    );
+    if (visitFilter === 'pending') {
+      return sorted.filter((v) => v.status === 'pending').slice(0, 6);
+    }
+    if (visitFilter === 'confirmed') {
+      return sorted.filter((v) => v.status === 'confirmed').slice(0, 6);
+    }
+    return sorted.slice(0, 6);
+  }, [visits, visitFilter]);
 
   const recentProperties = useMemo(() => {
     return [...allProperties]
-      .sort(
-        (a, b) => new Date(b.created_at || 0) - new Date(a.created_at || 0)
-      )
+      .sort((a, b) => new Date(b.created_at || 0) - new Date(a.created_at || 0))
       .slice(0, 3);
   }, [allProperties]);
 
-  // ------------------ ACTIONS STATUT VISITE (API EXACTE PUT /visit-requests/:id/status) ------------------
+  // ------------------ ACTIONS STATUT VISITE ------------------
   const handleStatusChange = async (visitId, newStatus, reason = null) => {
     setActionLoading(visitId);
     try {
@@ -297,14 +342,22 @@ export default function Dashboard() {
       }
       await api.put(`/visit-requests/${visitId}/status`, payload);
       setVisits((prev) =>
-        prev.map((v) => (v.id === visitId ? { ...v, status: newStatus, cancellation_reason: reason || v.cancellation_reason } : v))
+        prev.map((v) =>
+          v.id === visitId
+            ? {
+                ...v,
+                status: newStatus,
+                cancellation_reason: reason || v.cancellation_reason,
+              }
+            : v
+        )
       );
     } catch (err) {
-      console.error("Erreur changement statut visite :", err);
+      console.error('Erreur changement statut visite :', err);
       alert(
         err.response?.data?.error ||
-        err.response?.data?.message ||
-        "Erreur lors de la mise à jour du statut de la visite."
+          err.response?.data?.message ||
+          'Erreur lors de la mise à jour du statut de la visite.'
       );
     } finally {
       setActionLoading(null);
@@ -315,49 +368,47 @@ export default function Dashboard() {
     if (!rejectModalVisit) return;
     const trimmed = rejectReason.trim();
     if (!trimmed) {
-      setRejectReasonError("Le motif du refus est obligatoire.");
+      setRejectReasonError('Le motif du refus est obligatoire.');
       return;
     }
-    await handleStatusChange(rejectModalVisit.id, "rejected", trimmed);
+    await handleStatusChange(rejectModalVisit.id, 'rejected', trimmed);
     setRejectModalVisit(null);
-    setRejectReason("");
-    setRejectReasonError("");
+    setRejectReason('');
+    setRejectReasonError('');
   };
 
-  // ------------------ REDIRECTION CLIENT ------------------
-  if (role === "client") {
+  if (role === 'client') {
     return <Navigate to="/" replace />;
   }
 
-  // ------------------ SPÉCIFICATIONS DES ROLES & SOUS-TITRES ------------------
+  const displayName =
+    user?.company_name && user.company_name.trim()
+      ? user.company_name
+      : `${user?.first_name || ''} ${user?.last_name || ''}`.trim() || 'Propriétaire IMOYA';
+
   const spaceSubtitle = isCompany
-    ? `Compte Société · ${user?.company_name || "Agence Immobilière"}`
-    : "Espace Hôte & Propriétaire Indépendant";
+    ? `Espace Agence & Société · ${user?.company_name || 'Partenaire Certifié'}`
+    : 'Espace Hôte & Propriétaire Certifié';
+
+  const publicProfileUrl = user ? `/hosts/${user.entity_id || user.id}` : '/profile';
 
   // ------------------ SQUELETTE DE CHARGEMENT ------------------
   if (loading) {
     return (
-      <div className="min-h-screen bg-slate-50">
-        <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
-          <div className="animate-pulse space-y-8">
-            <div className="flex justify-between">
-              <div className="space-y-3">
-                <div className="h-8 w-72 rounded-lg bg-slate-200" />
-                <div className="h-4 w-96 rounded-lg bg-slate-200" />
-              </div>
-              <div className="h-12 w-44 rounded-2xl bg-slate-200" />
-            </div>
-
-            <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
-              {[1, 2, 3, 4].map((i) => (
-                <div key={i} className="h-32 rounded-3xl bg-white border border-slate-100" />
-              ))}
-            </div>
-
-            <div className="grid gap-6 lg:grid-cols-3">
-              <div className="h-96 rounded-3xl bg-white border border-slate-100 lg:col-span-2" />
-              <div className="h-96 rounded-3xl bg-white border border-slate-100" />
-            </div>
+      <div className="min-h-screen bg-[#F8F6F0] py-8 px-4 sm:px-6 lg:px-8">
+        <div className="mx-auto max-w-7xl animate-pulse space-y-6">
+          <div className="h-44 rounded-3xl bg-[#123C32]/20" />
+          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
+            {[1, 2, 3, 4].map((i) => (
+              <div
+                key={i}
+                className="h-32 rounded-3xl bg-white border border-[#E7E8E3]"
+              />
+            ))}
+          </div>
+          <div className="grid gap-6 lg:grid-cols-3">
+            <div className="h-96 rounded-3xl bg-white border border-[#E7E8E3] lg:col-span-2" />
+            <div className="h-96 rounded-3xl bg-white border border-[#E7E8E3]" />
           </div>
         </div>
       </div>
@@ -365,272 +416,389 @@ export default function Dashboard() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-50">
-      <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
-        {/* ========== EN-TÊTE ========== */}
-        <div className="mb-8 flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
-          <div>
-            <div className="flex items-center gap-3">
-              <div
-                className={`flex h-12 w-12 items-center justify-center rounded-2xl shadow-sm ${isCompany
-                    ? "bg-indigo-600 text-white"
-                    : "bg-rose-500 text-white"
-                  }`}
-              >
-                {isCompany ? (
-                  <Building2 className="h-6 w-6" />
-                ) : (
-                  <Home className="h-6 w-6" />
+    <div className="min-h-screen bg-[#F8F6F0] pb-28">
+      <div className="mx-auto max-w-7xl px-4 py-6 sm:py-8 sm:px-6 lg:px-8 space-y-8">
+        {/* ========================================================= */}
+        {/* 1. BANNIÈRE HERO EXÉCUTIVE IMOYA (#123C32 / #E5C78B)      */}
+        {/* ========================================================= */}
+        <section className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-[#123C32] via-[#184d40] to-[#28665A] text-white p-6 sm:p-8 border border-[#28665A] shadow-xl">
+          <div className="absolute -right-12 -bottom-16 w-72 h-72 rounded-full bg-[#E5C78B]/15 blur-2xl pointer-events-none" />
+          <div className="absolute left-1/3 -top-12 w-52 h-52 rounded-full bg-white/5 blur-xl pointer-events-none" />
+
+          <div className="relative z-10 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
+            <div className="space-y-3">
+              <div className="flex flex-wrap items-center gap-2.5">
+                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 border border-white/15 text-[#E5C78B] text-xs font-extrabold">
+                  {isCompany ? (
+                    <Building2 className="w-3.5 h-3.5" />
+                  ) : (
+                    <ShieldCheck className="w-3.5 h-3.5" />
+                  )}
+                  <span>{spaceSubtitle}</span>
+                </span>
+
+                {Number(user?.boost_credits || 0) > 0 && (
+                  <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-[#E5C78B] text-[#123C32] text-xs font-black">
+                    <Zap className="w-3.5 h-3.5 fill-current" />
+                    <span>
+                      {user.boost_credits} crédit{user.boost_credits > 1 ? 's' : ''} Boost
+                    </span>
+                  </span>
                 )}
               </div>
+
               <div>
-                <div className="flex items-center gap-2">
-                  <p className="text-xs font-bold uppercase tracking-wider text-slate-500">
-                    {spaceSubtitle}
-                  </p>
-                  {isCompany && (
-                    <span className="inline-flex items-center gap-1 rounded-full bg-indigo-50 border border-indigo-200 px-2.5 py-0.5 text-[10px] font-extrabold text-indigo-700">
-                      <ShieldCheck className="w-3 h-3 text-indigo-600" /> Compte Entreprise
-                    </span>
-                  )}
-                </div>
-                <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-slate-900">
-                  Tableau de bord
+                <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-white">
+                  Bonjour, {displayName}
                 </h1>
+                <p className="mt-1 text-slate-200 text-xs sm:text-sm max-w-2xl leading-relaxed">
+                  Pilotez vos annonces immobilières, répondez aux demandes de visite en un clic et suivez l'activité de votre portefeuille sur IMOYA.
+                </p>
               </div>
             </div>
-            <p className="mt-2 text-slate-500 text-sm max-w-2xl">
-              Gérez vos publications (résidences, locations, ventes), suivez les demandes de visite et vos performances immobilières.
-            </p>
-          </div>
 
-          <div className="flex items-center gap-3">
-            <Link
-              to="/addproperty"
-              className="inline-flex items-center gap-2 rounded-2xl bg-gradient-to-r from-rose-500 to-orange-500 hover:from-rose-600 hover:to-orange-600 px-5 py-3 text-xs font-extrabold text-white shadow-md shadow-rose-200 transition active:scale-95"
-            >
-              <Plus className="h-4 w-4" />
-              <span>Publier une nouvelle annonce</span>
-            </Link>
+            {/* BARRE D'ACTIONS DE LA BANNIÈRE */}
+            <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+              <button
+                type="button"
+                onClick={fetchDashboardData}
+                title="Actualiser les données"
+                className="p-3 rounded-2xl bg-white/10 hover:bg-white/20 border border-white/15 text-[#E5C78B] transition cursor-pointer"
+              >
+                <RefreshCw className="w-4 h-4" />
+              </button>
+
+              <Link
+                to="/notifications"
+                className="inline-flex items-center gap-2 px-4 py-3 rounded-2xl bg-white/10 hover:bg-white/20 border border-white/15 text-white text-xs sm:text-sm font-bold transition"
+              >
+                <Bell className="w-4 h-4 text-[#E5C78B]" />
+                <span>Alertes</span>
+                {unreadCount > 0 && (
+                  <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-[#E5C78B] text-[#123C32]">
+                    {unreadCount}
+                  </span>
+                )}
+              </Link>
+
+              <Link
+                to={publicProfileUrl}
+                className="inline-flex items-center gap-2 px-4 py-3 rounded-2xl bg-white/10 hover:bg-white/20 border border-white/15 text-white text-xs sm:text-sm font-bold transition"
+              >
+                <ExternalLink className="w-4 h-4 text-[#E5C78B]" />
+                <span>Ma vitrine publique</span>
+              </Link>
+
+              <Link
+                to="/addproperty"
+                className="inline-flex items-center gap-2 rounded-2xl bg-[#E5C78B] hover:brightness-105 px-5 py-3 text-xs sm:text-sm font-black text-[#123C32] shadow-lg transition active:scale-95"
+              >
+                <Plus className="h-4 w-4 stroke-[2.5]" />
+                <span>Publier une annonce</span>
+              </Link>
+            </div>
           </div>
-        </div>
+        </section>
 
         {/* ========== MESSAGE D'ERREUR ÉVENTUEL ========== */}
         {error && (
-          <div className="mb-8 flex items-center justify-between gap-4 rounded-3xl border border-rose-200 bg-rose-50/80 p-4 text-rose-800 shadow-sm">
+          <div className="flex items-center justify-between gap-4 rounded-3xl border border-rose-200 bg-rose-50 p-4 text-rose-800 shadow-xs">
             <div className="flex items-center gap-3">
-              <AlertTriangle className="h-5 w-5 flex-shrink-0 text-rose-600" />
-              <p className="text-sm font-medium">{error}</p>
+              <AlertTriangle className="h-5 w-5 shrink-0 text-rose-600" />
+              <p className="text-xs sm:text-sm font-bold">{error}</p>
             </div>
             <button
+              type="button"
               onClick={fetchDashboardData}
-              className="rounded-xl border border-rose-200 bg-white px-4 py-2 text-xs font-bold text-rose-600 transition hover:bg-rose-100 cursor-pointer"
+              className="rounded-xl border border-rose-200 bg-white px-4 py-2 text-xs font-extrabold text-rose-700 transition hover:bg-rose-100 cursor-pointer"
             >
               Réessayer
             </button>
           </div>
         )}
 
-        {/* ========== KPI STATISTIQUES ========== */}
-        <div className="mb-8 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
+        {/* ========================================================= */}
+        {/* 2. INDICATEURS CLÉS DE PERFORMANCE (KPI)                  */}
+        {/* ========================================================= */}
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <StatCard
+            to="/myprops"
             title="Annonces Publiées"
             value={stats.totalProperties}
-            icon={isCompany ? <Building2 className="h-5 w-5 text-indigo-600" /> : <Home className="h-5 w-5 text-rose-500" />}
+            icon={<Building2 className="h-5 w-5" />}
+            iconBg="bg-[#123C32] text-[#E5C78B]"
             footer={
-              <div className="flex gap-2.5 flex-wrap">
-                <span className="font-bold text-emerald-600">
-                  {stats.activeProperties} actives
+              <div className="flex gap-2 flex-wrap items-center">
+                <span className="font-extrabold text-emerald-700">
+                  {stats.activeProperties} active{stats.activeProperties > 1 ? 's' : ''}
                 </span>
-                {stats.soldProperties > 0 && (
-                  <span className="font-bold text-rose-600">
-                    • {stats.soldProperties} vendue(s)
+                {stats.boostedProperties > 0 && (
+                  <span className="font-extrabold text-amber-600">
+                    • ⚡ {stats.boostedProperties} boostée{stats.boostedProperties > 1 ? 's' : ''}
                   </span>
                 )}
-                <span className="text-slate-400">
-                  • {stats.inactiveProperties} inactives
-                </span>
+                {stats.soldProperties > 0 && (
+                  <span className="font-bold text-rose-600">
+                    • {stats.soldProperties} vendue{stats.soldProperties > 1 ? 's' : ''}
+                  </span>
+                )}
               </div>
             }
           />
 
           <StatCard
-            title="Réservations Réçues"
+            to="/host-bookings"
+            title="Réservations Reçues"
             value={hostBookings.length}
-            icon={<ClipboardList className="h-5 w-5 text-blue-600" />}
-            footer={`${stats.confirmedBookings} séjours confirmés`}
+            icon={<ClipboardList className="h-5 w-5" />}
+            iconBg="bg-[#28665A] text-white"
+            footer={
+              <span className="font-bold text-[#123C32]">
+                {stats.confirmedBookings} séjour{stats.confirmedBookings > 1 ? 's' : ''} confirmé
+                {stats.confirmedBookings > 1 ? 's' : ''}
+              </span>
+            }
           />
 
           <StatCard
-            title="Demandes de Visites"
+            to="/visits"
+            title="Demandes de Visite"
             value={stats.totalVisits}
-            icon={<Calendar className="h-5 w-5 text-amber-500" />}
-            accent="text-amber-600"
+            icon={<Calendar className="h-5 w-5" />}
+            iconBg="bg-[#E5C78B]/35 text-[#123C32]"
+            accent={stats.pendingVisits > 0 ? 'text-amber-600' : 'text-slate-900'}
             footer={
               stats.pendingVisits > 0 ? (
-                <span className="font-bold text-amber-600">
-                  {stats.pendingVisits} demande(s) en attente
+                <span className="font-extrabold text-amber-700">
+                  ● {stats.pendingVisits} demande{stats.pendingVisits > 1 ? 's' : ''} en attente de réponse
                 </span>
               ) : (
-                `${stats.confirmedVisits} visite(s) confirmée(s)`
+                <span>
+                  {stats.confirmedVisits} visite{stats.confirmedVisits > 1 ? 's' : ''} confirmée
+                  {stats.confirmedVisits > 1 ? 's' : ''}
+                </span>
               )
             }
           />
 
           <StatCard
-            title="Portefeuille Annonces (FCFA)"
-            value={`${formatPrice(stats.estimatedRevenue)}`}
-            icon={<Wallet className="h-5 w-5 text-emerald-600" />}
-            footer="Valeur estimée des biens actifs"
+            title="Portefeuille Actif (FCFA)"
+            value={formatPrice(stats.estimatedRevenue)}
+            icon={<Wallet className="h-5 w-5" />}
+            iconBg="bg-[#123C32]/10 text-[#123C32]"
+            footer="Valeur cumulée des offres disponibles"
           />
         </div>
 
-        {/* ========== ACTIONS RAPIDES ========== */}
-        <div className="mb-8">
-          <div className="mb-4">
-            <h2 className="text-lg font-bold text-slate-900">
-              Actions rapides
-            </h2>
-            <p className="text-xs text-slate-500">
-              Accès direct aux fonctionnalités de votre compte hôte/propriétaire.
-            </p>
+        {/* ========================================================= */}
+        {/* 3. RACCOURCIS D'ACTIONS RAPIDES                           */}
+        {/* ========================================================= */}
+        <section className="space-y-3">
+          <div className="flex items-center justify-between">
+            <div>
+              <h2 className="text-lg font-black text-slate-900">Actions rapides</h2>
+              <p className="text-xs text-slate-500">
+                Accédez en un clic aux outils de gestion de votre compte propriétaire
+              </p>
+            </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-4 md:grid-cols-4 lg:grid-cols-5">
+          <div className="grid grid-cols-2 gap-3.5 md:grid-cols-3 lg:grid-cols-6">
             <QuickAction
               to="/addproperty"
               icon={<Plus className="h-5 w-5" />}
-              title="Créer annonce"
-              description="Publier résidences, locations ou ventes"
-              color="rose"
+              title="Créer une offre"
+              description="Résidence, bail, maison ou terrain"
+              variant="primary"
             />
             <QuickAction
               to="/myprops"
               icon={<Building className="h-5 w-5" />}
               title="Mes annonces"
-              description="Modifier & gérer mon catalogue"
-              color="blue"
+              description="Modifier, archiver ou booster"
+              variant="emerald"
             />
             <QuickAction
               to="/host-bookings"
               icon={<ClipboardList className="h-5 w-5" />}
               title="Réservations"
-              description="Séjours reçus & paiements"
-              color="emerald"
+              description="Séjours reçus & arrivées"
+              variant="gold"
             />
             <QuickAction
               to="/visits"
               icon={<Calendar className="h-5 w-5" />}
-              title="Demandes Visite"
-              description="Gérer le planning des visites"
-              color="amber"
+              title="Visites clients"
+              description="Gérer le calendrier de visites"
+              variant="soft"
             />
             <QuickAction
-              to="/profile"
-              icon={<User className="h-5 w-5" />}
-              title="Profil & Compte"
-              description="Coordonnées & infos légales"
-              color="purple"
+              to={publicProfileUrl}
+              icon={<ExternalLink className="h-5 w-5" />}
+              title="Vitrine publique"
+              description="Mon profil vu par les clients"
+              variant="gold"
+            />
+            <QuickAction
+              to="/subscriptions"
+              icon={<Sparkles className="h-5 w-5" />}
+              title="Packs & Boosts"
+              description="Forfaits & mise à la Une"
+              variant="soft"
             />
           </div>
-        </div>
+        </section>
 
-        {/* ========== CONTENU PRINCIPAL (DEMANDES DE VISITES & VUE D'ENSEMBLE) ========== */}
-        <div className="mb-8 grid grid-cols-1 gap-6 lg:grid-cols-3">
-          {/* LISTE DES DEMANDES DE VISITE RÉCENTES */}
-          <div className="overflow-hidden rounded-3xl border border-slate-200/80 bg-white shadow-sm lg:col-span-2 flex flex-col justify-between">
+        {/* ========================================================= */}
+        {/* 4. CONTENU PRINCIPAL : DEMANDES DE VISITE & PERFORMANCE   */}
+        {/* ========================================================= */}
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+          {/* COLONNE GAUCHE (2/3) : DEMANDES DE VISITE RÉCENTES AVEC FILTRES & WHATSAPP */}
+          <div className="overflow-hidden rounded-3xl border border-[#E7E8E3] bg-white shadow-xs lg:col-span-2 flex flex-col justify-between">
             <div>
-              <div className="flex items-center justify-between border-b border-slate-100 px-6 py-5">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-100 px-6 py-5">
                 <div>
-                  <h2 className="text-lg font-bold text-slate-900">
-                    Demandes de visite récentes
-                  </h2>
-                  <p className="text-xs text-slate-400 mt-0.5">
-                    Acceptez ou refusez directement les demandes des clients.
+                  <div className="flex items-center gap-2">
+                    <h2 className="text-lg font-black text-slate-900">
+                      Demandes de visite récentes
+                    </h2>
+                    {stats.pendingVisits > 0 && (
+                      <span className="px-2.5 py-0.5 rounded-full text-[11px] font-black bg-[#E5C78B] text-[#123C32]">
+                        {stats.pendingVisits} à traiter
+                      </span>
+                    )}
+                  </div>
+                  <p className="text-xs text-slate-500 mt-0.5">
+                    Confirmez les créneaux ou contactez directement le visiteur sur WhatsApp.
                   </p>
                 </div>
-                <Link
-                  to="/visits"
-                  className="inline-flex items-center gap-1 text-xs font-bold text-rose-500 transition hover:text-rose-600"
-                >
-                  <span>Voir toutes les demandes</span>
-                  <ArrowRight className="h-3.5 w-3.5" />
-                </Link>
+
+                <div className="flex items-center gap-1.5 bg-[#F8F6F0] p-1 rounded-2xl border border-[#E7E8E3] self-start sm:self-auto">
+                  {[
+                    { id: 'all', label: `Toutes (${visits.length})` },
+                    { id: 'pending', label: `En attente (${stats.pendingVisits})` },
+                    { id: 'confirmed', label: `Confirmées (${stats.confirmedVisits})` },
+                  ].map((tab) => (
+                    <button
+                      key={tab.id}
+                      type="button"
+                      onClick={() => setVisitFilter(tab.id)}
+                      className={`px-3 py-1.5 rounded-xl text-xs font-extrabold transition cursor-pointer ${
+                        visitFilter === tab.id
+                          ? 'bg-[#123C32] text-[#E5C78B] shadow-2xs'
+                          : 'text-slate-600 hover:text-slate-900'
+                      }`}
+                    >
+                      {tab.label}
+                    </button>
+                  ))}
+                </div>
               </div>
 
-              {recentVisits.length === 0 ? (
-                <div className="py-16 text-center">
+              {filteredRecentVisits.length === 0 ? (
+                <div className="py-16 px-4 text-center">
                   <div className="mb-3 flex justify-center">
-                    <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-slate-100 text-slate-400">
+                    <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-[#123C32]/10 text-[#123C32]">
                       <Calendar className="h-7 w-7" />
                     </div>
                   </div>
-                  <h3 className="font-bold text-slate-700 text-base">
-                    Aucune demande de visite en attente
+                  <h3 className="font-extrabold text-slate-800 text-base">
+                    Aucune demande de visite dans cette vue
                   </h3>
-                  <p className="mt-1 text-xs text-slate-400 max-w-sm mx-auto">
-                    Lorsque des clients sollicitent une visite sur vos logements, elles s’afficheront immédiatement ici.
+                  <p className="mt-1 text-xs text-slate-500 max-w-sm mx-auto">
+                    Lorsque des clients sollicitent une visite sur vos biens, vous pouvez les accepter ou les contacter ici.
                   </p>
                 </div>
               ) : (
                 <div className="divide-y divide-slate-100">
-                  {recentVisits.map((visit) => {
+                  {filteredRecentVisits.map((visit) => {
                     const status = getStatusConfig(visit.status);
                     const visitDate = visit.visit_date || visit.created_at;
-                    const propertyTitle = visit.property?.title || visit.rental_property?.title || visit.property_title || "Logement";
+                    const propertyTitle =
+                      visit.property?.title ||
+                      visit.rental_property?.title ||
+                      visit.property_title ||
+                      'Logement IMOYA';
+                    const visitorName =
+                      visit.client_name ||
+                      (visit.client?.first_name
+                        ? `${visit.client.first_name || ''} ${visit.client.last_name || ''}`.trim()
+                        : 'Visiteur');
+                    const visitorPhone = visit.client_phone || visit.client?.phone || '';
+                    const visitorWhatsappUrl = buildWhatsAppUrl(
+                      visitorPhone,
+                      `Bonjour ${visitorName}, je vous contacte depuis IMOYA suite à votre demande de visite pour « ${propertyTitle} » prévue le ${formatDate(
+                        visitDate
+                      )}.`
+                    );
 
                     return (
                       <div
                         key={visit.id}
-                        className="px-6 py-4.5 transition hover:bg-slate-50/80"
+                        className="px-6 py-4.5 transition hover:bg-[#F8F6F0]/60"
                       >
                         <div className="flex flex-col justify-between gap-4 md:flex-row md:items-center">
-                          <div className="min-w-0">
+                          <div className="min-w-0 space-y-2">
                             <div className="flex items-center gap-3">
-                              <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-2xl bg-slate-100 text-slate-600 border border-slate-200/60 font-bold">
-                                <User className="h-5 w-5" />
+                              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-[#123C32]/10 text-[#123C32] font-black text-sm">
+                                {(visitorName?.[0] || 'V').toUpperCase()}
                               </div>
                               <div className="min-w-0">
-                                <h3 className="truncate font-bold text-slate-800 text-sm">
-                                  {visit.client_name || visit.client?.first_name ? `${visit.client?.first_name || ''} ${visit.client?.last_name || ''}`.trim() : "Visiteur"}
-                                </h3>
-                                <p className="truncate text-xs text-slate-500">
-                                  ✉️ {visit.client_email || visit.client?.email || "Non renseigné"}
-                                  {visit.client_phone || visit.client?.phone ? ` • 📞 ${visit.client_phone || visit.client?.phone}` : ""}
+                                <div className="flex items-center gap-2 flex-wrap">
+                                  <h3 className="truncate font-extrabold text-slate-900 text-sm">
+                                    {visitorName}
+                                  </h3>
+                                  <span
+                                    className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-[10px] font-extrabold ${status.className}`}
+                                  >
+                                    {status.label}
+                                  </span>
+                                </div>
+                                <p className="truncate text-xs text-slate-500 mt-0.5">
+                                  {visit.client_email || visit.client?.email || 'Email non renseigné'}
+                                  {visitorPhone ? ` • 📞 ${visitorPhone}` : ''}
                                 </p>
                               </div>
                             </div>
 
-                            <div className="mt-2.5">
-                              <p className="text-xs font-bold text-slate-700">
+                            <div className="pl-13 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs">
+                              <span className="font-bold text-[#123C32]">
                                 🏠 {propertyTitle}
-                              </p>
-                              <p className="mt-0.5 text-[11px] text-slate-400 font-medium">
+                              </span>
+                              <span className="text-slate-500 font-medium">
                                 📅 {formatDate(visitDate)}
-                                {formatTime(visitDate)
-                                  ? ` · ${formatTime(visitDate)}${visit.visit_time ? ` (${visit.visit_time})` : ""
-                                  }`
-                                  : ""}
-                              </p>
+                                {visit.visit_time
+                                  ? ` à ${visit.visit_time}`
+                                  : formatTime(visitDate)
+                                  ? ` · ${formatTime(visitDate)}`
+                                  : ''}
+                              </span>
                             </div>
                           </div>
 
-                          <div className="flex flex-wrap items-center gap-2">
-                            <span
-                              className={`inline-flex items-center rounded-xl px-3 py-1 text-[11px] font-extrabold ${status.className}`}
-                            >
-                              {status.label}
-                            </span>
+                          <div className="flex flex-wrap items-center gap-2 shrink-0">
+                            {visitorWhatsappUrl && (
+                              <a
+                                href={visitorWhatsappUrl}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                title="Contacter le visiteur sur WhatsApp"
+                                className="inline-flex items-center gap-1.5 rounded-xl bg-[#25D366]/15 hover:bg-[#25D366] text-[#128C7E] hover:text-white border border-[#25D366]/30 px-3 py-1.5 text-xs font-extrabold transition"
+                              >
+                                <MessageCircle className="w-3.5 h-3.5 fill-current" />
+                                <span>WhatsApp</span>
+                              </a>
+                            )}
 
-                            {visit.status === "pending" && (
-                              <div className="flex items-center gap-1.5">
+                            {visit.status === 'pending' && (
+                              <>
                                 <button
                                   type="button"
                                   disabled={actionLoading === visit.id}
-                                  onClick={() => handleStatusChange(visit.id, "confirmed")}
-                                  className="rounded-xl bg-emerald-600 px-3 py-1.5 text-xs font-bold text-white shadow-sm transition hover:bg-emerald-700 disabled:opacity-50 cursor-pointer"
+                                  onClick={() => handleStatusChange(visit.id, 'confirmed')}
+                                  className="rounded-xl bg-[#123C32] hover:bg-[#28665A] px-3.5 py-1.5 text-xs font-extrabold text-[#E5C78B] shadow-2xs transition disabled:opacity-50 cursor-pointer"
                                 >
-                                  {actionLoading === visit.id ? "..." : "Accepter"}
+                                  {actionLoading === visit.id ? '...' : 'Accepter'}
                                 </button>
 
                                 <button
@@ -638,14 +806,14 @@ export default function Dashboard() {
                                   disabled={actionLoading === visit.id}
                                   onClick={() => {
                                     setRejectModalVisit(visit);
-                                    setRejectReason("");
-                                    setRejectReasonError("");
+                                    setRejectReason('');
+                                    setRejectReasonError('');
                                   }}
-                                  className="rounded-xl bg-slate-100 px-3 py-1.5 text-xs font-bold text-slate-600 border border-slate-200 transition hover:bg-rose-50 hover:text-rose-600 disabled:opacity-50 cursor-pointer"
+                                  className="rounded-xl bg-rose-50 hover:bg-rose-100 px-3 py-1.5 text-xs font-bold text-rose-700 border border-rose-200 transition disabled:opacity-50 cursor-pointer"
                                 >
                                   Refuser
                                 </button>
-                              </div>
+                              </>
                             )}
                           </div>
                         </div>
@@ -655,132 +823,211 @@ export default function Dashboard() {
                 </div>
               )}
             </div>
+
+            <div className="border-t border-slate-100 bg-[#F8F6F0]/50 px-6 py-3.5 flex items-center justify-between">
+              <span className="text-xs text-slate-500 font-medium">
+                {stats.totalVisits} demande{stats.totalVisits > 1 ? 's' : ''} au total
+              </span>
+              <Link
+                to="/visits"
+                className="inline-flex items-center gap-1 text-xs font-extrabold text-[#123C32] hover:text-[#28665A]"
+              >
+                <span>Ouvrir le gestionnaire de visites</span>
+                <ArrowRight className="h-3.5 w-3.5" />
+              </Link>
+            </div>
           </div>
 
-          {/* VUE D'ENSEMBLE ACTIVITÉ */}
-          <div className="relative overflow-hidden rounded-3xl bg-slate-900 p-6 sm:p-7 text-white shadow-xl flex flex-col justify-between">
-            <div className="absolute -right-12 -top-12 h-40 w-40 rounded-full bg-white/5 pointer-events-none" />
-            <div className="absolute -bottom-16 -left-16 h-48 w-48 rounded-full bg-rose-500/10 pointer-events-none" />
+          {/* COLONNE DROITE (1/3) : PERFORMANCE & RÉSERVATIONS RÉCENTES */}
+          <div className="space-y-6">
+            {/* CARTE PERFORMANCE & TAUX D'ACTIVITÉ IMOYA */}
+            <div className="relative overflow-hidden rounded-3xl bg-[#123C32] p-6 sm:p-7 text-white shadow-xl border border-[#28665A] space-y-6">
+              <div className="absolute -right-12 -top-12 h-40 w-40 rounded-full bg-[#E5C78B]/10 pointer-events-none" />
 
-            <div className="relative">
-              <p className="text-xs font-bold uppercase tracking-wider text-slate-400">Vue d'ensemble</p>
-              <h2 className="mt-1 text-xl font-extrabold">Activité & Taux d’occupation</h2>
+              <div>
+                <span className="text-[11px] font-extrabold uppercase tracking-wider text-[#E5C78B]">
+                  Synthèse & Performance
+                </span>
+                <h2 className="mt-1 text-lg sm:text-xl font-black text-white">
+                  Activité du portefeuille
+                </h2>
+              </div>
 
               {/* Taux d'annonces actives */}
-              <div className="mt-7">
-                <div className="mb-2 flex justify-between text-xs">
-                  <span className="text-slate-300 font-medium">Annonces en ligne</span>
-                  <span className="font-bold text-emerald-400">
+              <div className="space-y-2">
+                <div className="flex justify-between text-xs">
+                  <span className="text-slate-300 font-semibold">Annonces actives en ligne</span>
+                  <span className="font-extrabold text-[#E5C78B]">
                     {stats.activeProperties} / {stats.totalProperties}
                   </span>
                 </div>
                 <div className="h-2.5 overflow-hidden rounded-full bg-white/10">
                   <div
-                    className="h-full rounded-full bg-emerald-400 transition-all duration-500"
+                    className="h-full rounded-full bg-[#E5C78B] transition-all duration-500"
                     style={{
                       width:
                         stats.totalProperties > 0
                           ? `${Math.min(
-                            100,
-                            (stats.activeProperties / stats.totalProperties) * 100
-                          )}%`
-                          : "0%",
+                              100,
+                              (stats.activeProperties / stats.totalProperties) * 100
+                            )}%`
+                          : '0%',
                     }}
                   />
                 </div>
               </div>
 
-              {/* Réservations et visites */}
-              <div className="mt-6">
-                <div className="mb-2 flex items-center justify-between text-xs">
+              {/* Taux de confirmation (Réservations + Visites) */}
+              <div className="space-y-2">
+                <div className="flex items-center justify-between text-xs">
                   <div>
-                    <p className="font-medium text-slate-300">Réservations & Visites confirmées</p>
+                    <p className="font-semibold text-slate-300">
+                      Taux de réponse & confirmation
+                    </p>
                     <p className="text-[11px] text-slate-400 mt-0.5">
-                      {stats.confirmedBookings} réservations • {stats.confirmedVisits} visites
+                      {stats.confirmedBookings} séjours • {stats.confirmedVisits} visites
                     </p>
                   </div>
-                  <span className="font-bold text-white text-sm">
+                  <span className="font-black text-white text-sm">
                     {stats.totalVisits + hostBookings.length > 0
                       ? `${Math.round(
-                        ((stats.confirmedBookings + stats.confirmedVisits) /
-                          (hostBookings.length + stats.totalVisits)) *
-                        100
-                      )}%`
-                      : "0%"}
+                          ((stats.confirmedBookings + stats.confirmedVisits) /
+                            (hostBookings.length + stats.totalVisits)) *
+                            100
+                        )}%`
+                      : '100%'}
                   </span>
                 </div>
 
                 <div className="h-2.5 overflow-hidden rounded-full bg-white/10">
                   <div
-                    className="h-full rounded-full bg-gradient-to-r from-blue-400 to-indigo-400 transition-all duration-700 ease-out"
+                    className="h-full rounded-full bg-emerald-400 transition-all duration-700 ease-out"
                     style={{
-                      width: `${hostBookings.length + stats.totalVisits > 0
+                      width: `${
+                        hostBookings.length + stats.totalVisits > 0
                           ? Math.min(
-                            100,
-                            ((stats.confirmedBookings + stats.confirmedVisits) /
-                              (hostBookings.length + stats.totalVisits)) *
-                            100
-                          )
-                          : 0
-                        }%`,
+                              100,
+                              ((stats.confirmedBookings + stats.confirmedVisits) /
+                                (hostBookings.length + stats.totalVisits)) *
+                                100
+                            )
+                          : 100
+                      }%`,
                     }}
                   />
                 </div>
               </div>
 
-              {stats.pendingVisits > 0 && (
-                <div className="mt-7 rounded-2xl border border-amber-400/30 bg-amber-500/10 p-4">
+              {stats.pendingVisits > 0 ? (
+                <div className="rounded-2xl border border-[#E5C78B]/40 bg-[#E5C78B]/15 p-4">
                   <div className="flex gap-3">
-                    <Clock className="h-5 w-5 flex-shrink-0 text-amber-400 mt-0.5" />
+                    <Clock className="h-5 w-5 shrink-0 text-[#E5C78B] mt-0.5" />
                     <div>
-                      <p className="text-xs font-bold text-amber-300">Action requise</p>
-                      <p className="mt-1 text-xs text-slate-300 leading-relaxed">
-                        Vous avez {stats.pendingVisits} demande(s) de visite en attente de réponse.
+                      <p className="text-xs font-extrabold text-[#E5C78B]">
+                        Action recommandée
+                      </p>
+                      <p className="mt-1 text-xs text-slate-200 leading-relaxed">
+                        Vous avez {stats.pendingVisits} demande{stats.pendingVisits > 1 ? 's' : ''} de visite en attente de validation.
                       </p>
                     </div>
                   </div>
+                </div>
+              ) : (
+                <div className="rounded-2xl border border-white/15 bg-white/5 p-4 flex items-center gap-3">
+                  <CheckCircle2 className="w-5 h-5 text-emerald-400 shrink-0" />
+                  <p className="text-xs text-slate-200 font-medium">
+                    Toutes vos demandes de visite sont à jour.
+                  </p>
+                </div>
+              )}
+            </div>
+
+            {/* DERNIÈRES RÉSERVATIONS REÇUES */}
+            <div className="rounded-3xl border border-[#E7E8E3] bg-white p-6 shadow-xs space-y-4">
+              <div className="flex items-center justify-between">
+                <h3 className="text-sm font-black text-slate-900 uppercase tracking-wider">
+                  Derniers séjours réservés
+                </h3>
+                <Link
+                  to="/host-bookings"
+                  className="text-xs font-extrabold text-[#123C32] hover:underline"
+                >
+                  Tout voir →
+                </Link>
+              </div>
+
+              {hostBookings.length === 0 ? (
+                <p className="text-xs text-slate-500 py-4 text-center bg-[#F8F6F0] rounded-2xl border border-[#E7E8E3]">
+                  Aucune réservation enregistrée pour le moment.
+                </p>
+              ) : (
+                <div className="space-y-3">
+                  {hostBookings.slice(0, 3).map((b) => (
+                    <Link
+                      key={b.id}
+                      to={`/bookings/${b.id}`}
+                      className="block p-3.5 rounded-2xl bg-[#F8F6F0]/70 hover:bg-[#F8F6F0] border border-[#E7E8E3] transition"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-extrabold text-xs text-slate-900 truncate">
+                          {b.property?.title || 'Résidence meublée'}
+                        </span>
+                        <span className="text-xs font-black text-[#123C32] shrink-0">
+                          {formatPrice(b.total_price)} FCFA
+                        </span>
+                      </div>
+                      <div className="flex items-center justify-between text-[11px] text-slate-500 mt-1">
+                        <span>
+                          {formatDate(b.check_in)} → {formatDate(b.check_out)}
+                        </span>
+                        <span className="font-bold text-emerald-700">Détails →</span>
+                      </div>
+                    </Link>
+                  ))}
                 </div>
               )}
             </div>
           </div>
         </div>
 
-        {/* ========== LOGEMENTS RÉCENTS (CATALOGUE) ========== */}
-        <div className="overflow-hidden rounded-3xl border border-slate-200/80 bg-white shadow-sm">
+        {/* ========================================================= */}
+        {/* 5. DERNIÈRES ANNONCES PUBLIÉES (CATALOGUE PROPRIÉTAIRE)    */}
+        {/* ========================================================= */}
+        <section className="overflow-hidden rounded-3xl border border-[#E7E8E3] bg-white shadow-xs">
           <div className="flex flex-col gap-3 border-b border-slate-100 px-6 py-5 sm:flex-row sm:items-center sm:justify-between">
             <div>
-              <h2 className="text-lg font-bold text-slate-900">
+              <h2 className="text-lg font-black text-slate-900">
                 Dernières annonces publiées
               </h2>
-              <p className="text-xs text-slate-400 mt-0.5">
-                Aperçu rapide des biens enregistrés dans votre compte.
+              <p className="text-xs text-slate-500 mt-0.5">
+                Aperçu rapide de vos biens récents avec accès direct au Boost et à l'édition.
               </p>
             </div>
             <Link
               to="/myprops"
-              className="inline-flex items-center gap-1 text-xs font-bold text-rose-500 transition hover:text-rose-600"
+              className="inline-flex items-center gap-1 text-xs font-extrabold text-[#123C32] hover:text-[#28665A] transition"
             >
-              <span>Gérer l’ensemble des annonces</span>
+              <span>Gérer l’ensemble de mes annonces ({stats.totalProperties})</span>
               <ArrowRight className="h-3.5 w-3.5" />
             </Link>
           </div>
 
           {recentProperties.length === 0 ? (
-            <div className="py-14 text-center">
+            <div className="py-14 px-4 text-center">
               <div className="mb-3 flex justify-center">
-                <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-slate-100 text-slate-400">
+                <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-[#123C32]/10 text-[#123C32]">
                   <Building2 className="h-7 w-7" />
                 </div>
               </div>
-              <h3 className="font-bold text-slate-700 text-base">
+              <h3 className="font-extrabold text-slate-800 text-base">
                 Aucune annonce publiée pour le moment
               </h3>
-              <p className="mb-5 mt-1 text-xs text-slate-400 max-w-sm mx-auto">
-                Commencez à proposer vos logements, appartements, villas ou terrains en quelques clics.
+              <p className="mb-5 mt-1 text-xs text-slate-500 max-w-sm mx-auto">
+                Commencez à proposer vos résidences meublées, appartements en location, villas ou terrains en quelques clics.
               </p>
               <Link
                 to="/addproperty"
-                className="inline-flex items-center gap-2 rounded-2xl bg-rose-500 px-5 py-3 text-xs font-bold text-white shadow-sm transition hover:bg-rose-600"
+                className="inline-flex items-center gap-2 rounded-2xl bg-[#123C32] hover:bg-[#28665A] px-5 py-3 text-xs font-extrabold text-[#E5C78B] shadow-sm transition"
               >
                 <Plus className="h-4 w-4" />
                 <span>Publier ma première annonce</span>
@@ -790,89 +1037,89 @@ export default function Dashboard() {
             <div className="grid grid-cols-1 divide-y divide-slate-100 md:grid-cols-3 md:divide-x md:divide-y-0">
               {recentProperties.map((property) => {
                 const imageUrl = getPropertyCoverImage(property);
-
-                const price =
-                  property.price ??
-                  property.price_per_night ??
-                  property.financials?.monthly_rent ??
-                  property.monthly_rent ??
-                  property.price_per_month;
-
-                const detailRoute = `/properties/${property.id}`;
+                const priceInfo = formatPropertyPrice(property);
+                const badge = getListingBadge(property);
+                const detailRoute = property.is_dedicated_rental
+                  ? `/rentals/${property.id}`
+                  : `/properties/${property.id}`;
 
                 return (
-                  <Link
+                  <div
                     key={property.id}
-                    to={detailRoute}
-                    className="group p-5 transition hover:bg-slate-50/80 flex flex-col justify-between"
+                    onClick={() => navigate(detailRoute)}
+                    className="group p-5 transition hover:bg-[#F8F6F0]/60 flex flex-col justify-between cursor-pointer"
                   >
                     <div>
-                      <div className="relative h-44 overflow-hidden rounded-2xl bg-slate-100">
-                        {imageUrl ? (
-                          <img
-                            src={imageUrl}
-                            alt={property.title || "Logement"}
-                            className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
-                            loading="lazy"
-                          />
-                        ) : (
-                          <div className="flex h-full w-full items-center justify-center text-slate-300">
-                            <Home className="h-10 w-10 text-slate-300" />
-                          </div>
-                        )}
+                      <div className="relative h-48 overflow-hidden rounded-2xl bg-slate-100">
+                        <img
+                          src={imageUrl}
+                          alt={property.title || 'Logement'}
+                          className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
+                          loading="lazy"
+                        />
 
-                        <span
-                          className={`absolute left-3 top-3 rounded-lg px-2.5 py-1 text-[10px] font-extrabold backdrop-blur ${
-                            property.status === "sold"
-                              ? "bg-rose-600 text-white shadow-sm"
-                              : property.status === "archived"
-                              ? "bg-slate-700 text-white"
-                              : property.status === "rented"
-                              ? "bg-blue-600 text-white"
+                        <div className="absolute left-3 top-3 flex flex-wrap items-center gap-1.5">
+                          <span
+                            className={`rounded-full px-2.5 py-1 text-[10px] font-extrabold text-white shadow-xs ${badge.bgClass}`}
+                          >
+                            {badge.emoji} {badge.shortLabel}
+                          </span>
+
+                          <span
+                            className={`rounded-full px-2.5 py-1 text-[10px] font-extrabold backdrop-blur-xs ${
+                              property.status === 'sold'
+                                ? 'bg-rose-600 text-white'
+                                : property.status === 'archived'
+                                ? 'bg-slate-700 text-white'
+                                : property.is_available !== false
+                                ? 'bg-emerald-600/90 text-white'
+                                : 'bg-slate-700/90 text-white'
+                            }`}
+                          >
+                            {property.status === 'sold'
+                              ? 'Vendu'
+                              : property.status === 'archived'
+                              ? 'Archivé'
                               : property.is_available !== false
-                              ? "bg-emerald-500/90 text-white"
-                              : "bg-slate-700/90 text-white"
-                          }`}
-                        >
-                          {property.status === "sold"
-                            ? "🏷️ Vendu"
-                            : property.status === "archived"
-                            ? "📦 Archivé"
-                            : property.status === "rented"
-                            ? "🔑 Loué"
-                            : property.is_available !== false
-                            ? "Disponible"
-                            : "Désactivé"}
-                        </span>
+                              ? 'En ligne'
+                              : 'Masqué'}
+                          </span>
+                        </div>
 
                         {property.is_boosted && (
-                          <span className="absolute right-3 top-3 rounded-lg px-2.5 py-1 text-[10px] font-extrabold bg-gradient-to-r from-amber-500 to-orange-500 text-white shadow-sm flex items-center gap-1 z-10">
-                            ⚡ À la Une
+                          <span className="absolute right-3 top-3 rounded-full px-2.5 py-1 text-[10px] font-extrabold bg-[#E5C78B] text-[#123C32] shadow-sm flex items-center gap-1 z-10">
+                            <Zap className="w-3 h-3 fill-current" />
+                            <span>À la Une</span>
                           </span>
                         )}
                       </div>
 
                       <div className="mt-4">
-                        <h3 className="truncate font-bold text-slate-800 text-sm transition group-hover:text-rose-500">
-                          {property.title || "Logement sans titre"}
+                        <h3 className="truncate font-extrabold text-slate-900 text-sm transition group-hover:text-[#123C32]">
+                          {property.title || 'Logement sans titre'}
                         </h3>
-                        <p className="mt-1 flex items-center gap-1 text-xs text-slate-400">
-                          <MapPin className="h-3.5 w-3.5 flex-shrink-0 text-slate-400" />
+                        <p className="mt-1 flex items-center gap-1 text-xs text-slate-500 font-medium">
+                          <MapPin className="h-3.5 w-3.5 shrink-0 text-[#28665A]" />
                           <span className="truncate">
-                            {[property.locality || property.quarter, property.city].filter(Boolean).join(", ") || "Abidjan"}
+                            {[property.locality || property.quarter, property.city]
+                              .filter(Boolean)
+                              .join(', ') || 'Abidjan'}
                           </span>
                         </p>
                       </div>
                     </div>
 
                     <div className="mt-4 flex items-center justify-between pt-3 border-t border-slate-100 gap-2">
-                      <span className="font-extrabold text-slate-900 text-sm truncate">
-                        {formatPrice(price)}{" "}
-                        <span className="text-[11px] font-medium text-slate-400">
-                          FCFA
+                      <div>
+                        <span className="font-black text-[#123C32] text-sm">
+                          {priceInfo.formattedAmount}
                         </span>
-                      </span>
-                      <div className="flex items-center gap-2 shrink-0">
+                        <span className="text-[11px] font-bold text-slate-500 ml-1">
+                          {priceInfo.label}
+                        </span>
+                      </div>
+
+                      <div className="flex items-center gap-1.5 shrink-0">
                         <button
                           type="button"
                           onClick={(e) => {
@@ -880,38 +1127,54 @@ export default function Dashboard() {
                             e.stopPropagation();
                             setBoostingProperty(property);
                           }}
-                          className={`px-2.5 py-1 rounded-xl text-xs font-bold transition flex items-center gap-1 cursor-pointer ${
+                          className={`px-3 py-1.5 rounded-xl text-xs font-extrabold transition flex items-center gap-1 cursor-pointer ${
                             property.is_boosted
-                              ? "bg-amber-500 hover:bg-amber-600 text-white shadow-xs"
-                              : "bg-amber-50 hover:bg-amber-100 text-amber-700 border border-amber-200"
+                              ? 'bg-[#E5C78B] text-[#123C32] shadow-2xs'
+                              : 'bg-[#123C32] hover:bg-[#28665A] text-[#E5C78B]'
                           }`}
-                          title="Mettre en avant cette annonce avec Wave ou Mobile Money"
+                          title="Propulser cette annonce en tête de liste"
                         >
-                          <span>⚡</span>
-                          <span>{property.is_boosted ? "Prolonger" : "Booster"}</span>
+                          <Zap className="w-3 h-3 fill-current" />
+                          <span>{property.is_boosted ? 'Prolonger' : 'Booster'}</span>
                         </button>
-                        <span className="inline-flex items-center gap-0.5 text-xs font-bold text-rose-500">
-                          Voir
-                          <ArrowRight className="h-3.5 w-3.5" />
-                        </span>
+
+                        {!property.is_dedicated_rental && (
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.preventDefault();
+                              e.stopPropagation();
+                              navigate(
+                                `/properties/${property.entity_id || property.id}/edit`
+                              );
+                            }}
+                            title="Modifier cette annonce"
+                            className="p-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 transition cursor-pointer"
+                          >
+                            <Pencil className="w-3.5 h-3.5" />
+                          </button>
+                        )}
                       </div>
                     </div>
-                  </Link>
+                  </div>
                 );
               })}
             </div>
           )}
-        </div>
-        {/* ========== FOOTER BOTTOM ========== */}
-        <div className="mt-8 flex flex-col items-center justify-between gap-3 text-xs text-slate-400 sm:flex-row border-t border-slate-200/60 pt-6">
-          <p>IMOYA · Espace Gestionnaire & Propriétaire</p>
+        </section>
+
+        {/* ========== PIED DE PAGE DU TABLEAU DE BORD ========== */}
+        <div className="flex flex-col items-center justify-between gap-3 text-xs text-slate-500 sm:flex-row border-t border-[#E7E8E3] pt-5">
+          <p className="font-semibold text-[#123C32]">
+            IMOYA · Tableau de bord Propriétaire & Agence
+          </p>
           <button
             type="button"
             onClick={fetchDashboardData}
-            className="inline-flex items-center gap-1.5 font-semibold text-slate-600 hover:text-slate-800 transition cursor-pointer"
+            className="inline-flex items-center gap-1.5 font-extrabold text-[#123C32] hover:text-[#28665A] transition cursor-pointer"
           >
             <RefreshCw className="h-3.5 w-3.5" />
-            Actualiser les données
+            <span>Actualiser les données</span>
           </button>
         </div>
       </div>
@@ -929,14 +1192,15 @@ export default function Dashboard() {
 
       {/* MODALE DE REFUS DE VISITE */}
       {rejectModalVisit && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-in fade-in duration-200">
-          <div className="bg-white rounded-3xl max-w-lg w-full p-6 sm:p-7 shadow-2xl border border-slate-100 animate-in zoom-in-95 duration-200 relative space-y-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-in fade-in duration-200">
+          <div className="bg-white rounded-3xl max-w-lg w-full p-6 sm:p-7 shadow-2xl border border-[#E7E8E3] animate-in zoom-in-95 duration-200 relative space-y-4">
             <button
+              type="button"
               onClick={() => {
                 if (!actionLoading) {
                   setRejectModalVisit(null);
-                  setRejectReason("");
-                  setRejectReasonError("");
+                  setRejectReason('');
+                  setRejectReasonError('');
                 }
               }}
               className="absolute top-5 right-5 text-slate-400 hover:text-slate-600 cursor-pointer"
@@ -950,16 +1214,21 @@ export default function Dashboard() {
               </div>
               <div className="flex-1">
                 <h3 className="text-lg font-black text-slate-900">
-                  Décliner la visite ?
+                  Décliner la demande de visite ?
                 </h3>
                 <p className="text-xs text-slate-500 mt-0.5">
-                  Demande de {rejectModalVisit.client_name || "Visiteur"} pour {rejectModalVisit.property?.title || rejectModalVisit.rental_property?.title || rejectModalVisit.property_title || "ce bien"}.
+                  Demande de {rejectModalVisit.client_name || 'Visiteur'} pour{' '}
+                  {rejectModalVisit.property?.title ||
+                    rejectModalVisit.rental_property?.title ||
+                    rejectModalVisit.property_title ||
+                    'ce bien'}
+                  .
                 </p>
               </div>
             </div>
 
-            <p className="text-xs text-slate-600 bg-slate-50 p-3 rounded-2xl border border-slate-100">
-              Veuillez préciser la raison du refus. Le prospect en sera immédiatement informé.
+            <p className="text-xs text-slate-600 bg-[#F8F6F0] p-3 rounded-2xl border border-[#E7E8E3]">
+              Veuillez préciser la raison du refus. Le client recevra immédiatement une notification avec ce motif.
             </p>
 
             {/* Suggestions rapides */}
@@ -974,12 +1243,12 @@ export default function Dashboard() {
                     type="button"
                     onClick={() => {
                       setRejectReason(r);
-                      setRejectReasonError("");
+                      setRejectReasonError('');
                     }}
                     className={`text-[11px] px-2.5 py-1 rounded-lg border font-medium transition cursor-pointer text-left ${
                       rejectReason === r
-                        ? "bg-rose-50 text-rose-700 border-rose-300 font-bold"
-                        : "bg-white text-slate-600 border-slate-200 hover:bg-slate-50"
+                        ? 'bg-[#123C32] text-[#E5C78B] border-[#123C32] font-bold'
+                        : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
                     }`}
                   >
                     {r}
@@ -1003,15 +1272,13 @@ export default function Dashboard() {
                 value={rejectReason}
                 onChange={(e) => {
                   setRejectReason(e.target.value);
-                  if (rejectReasonError) setRejectReasonError("");
+                  if (rejectReasonError) setRejectReasonError('');
                 }}
                 placeholder="Renseignez le motif du refus (obligatoire)..."
-                className="w-full rounded-2xl border border-slate-200 p-3 text-xs text-slate-800 focus:border-rose-500 focus:outline-none focus:ring-2 focus:ring-rose-500/20 transition resize-none placeholder:text-slate-400"
+                className="w-full rounded-2xl border border-slate-200 p-3 text-xs text-slate-800 focus:border-[#123C32] focus:outline-none focus:ring-2 focus:ring-[#123C32]/15 transition resize-none placeholder:text-slate-400"
               />
               {rejectReasonError && (
-                <p className="text-xs font-bold text-rose-600">
-                  ⚠️ {rejectReasonError}
-                </p>
+                <p className="text-xs font-bold text-rose-600">⚠️ {rejectReasonError}</p>
               )}
             </div>
 
@@ -1020,8 +1287,8 @@ export default function Dashboard() {
                 type="button"
                 onClick={() => {
                   setRejectModalVisit(null);
-                  setRejectReason("");
-                  setRejectReasonError("");
+                  setRejectReason('');
+                  setRejectReasonError('');
                 }}
                 disabled={actionLoading === rejectModalVisit.id}
                 className="px-4 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold rounded-xl transition cursor-pointer disabled:opacity-50"
@@ -1033,9 +1300,11 @@ export default function Dashboard() {
                 type="button"
                 onClick={handleConfirmRejectVisit}
                 disabled={actionLoading === rejectModalVisit.id || !rejectReason.trim()}
-                className="px-5 py-2.5 bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold rounded-xl transition shadow-md shadow-rose-200 active:scale-95 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-2"
+                className="px-5 py-2.5 bg-rose-600 hover:bg-rose-700 text-white text-xs font-extrabold rounded-xl transition shadow-sm active:scale-95 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-2"
               >
-                {actionLoading === rejectModalVisit.id ? "Refus en cours..." : "Confirmer le refus"}
+                {actionLoading === rejectModalVisit.id
+                  ? 'Refus en cours...'
+                  : 'Confirmer le refus'}
               </button>
             </div>
           </div>

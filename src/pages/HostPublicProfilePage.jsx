@@ -1,6 +1,7 @@
 // src/pages/HostPublicProfilePage.jsx
 import React, { useState, useEffect, useMemo } from 'react';
-import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
+import { useParams, useNavigate, useSearchParams, Link } from 'react-router-dom';
+import { useSelector } from 'react-redux';
 import {
   ChevronLeft,
   Building2,
@@ -21,6 +22,9 @@ import {
   UserCheck,
   Loader2,
   Home,
+  Search,
+  ShieldCheck,
+  X,
 } from 'lucide-react';
 import api from '../services/api';
 import {
@@ -37,18 +41,13 @@ import {
   normalizeListingType,
 } from '../utils/propertyHelpers';
 
-const CATEGORY_TABS = [
-  { id: 'all', label: 'Toutes les annonces' },
-  { id: 'residence', label: 'Résidences meublées' },
-  { id: 'rental', label: 'Locations' },
-  { id: 'sale', label: 'Ventes & Terrains' },
-];
-
 export default function HostPublicProfilePage() {
   const { id } = useParams();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const fromPropertyId = searchParams.get('fromProperty');
+
+  const { user: currentUser } = useSelector((state) => state.auth || {});
 
   const [host, setHost] = useState(null);
   const [properties, setProperties] = useState([]);
@@ -60,6 +59,7 @@ export default function HostPublicProfilePage() {
     cities: [],
   });
   const [activeTab, setActiveTab] = useState('all');
+  const [searchQuery, setSearchQuery] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
@@ -81,7 +81,7 @@ export default function HostPublicProfilePage() {
         if (!isMounted) return;
         setError(
           err.response?.data?.error ||
-            "Impossible de charger le profil de ce propriétaire."
+            'Impossible de charger le profil de ce propriétaire.'
         );
       } finally {
         if (isMounted) {
@@ -96,16 +96,33 @@ export default function HostPublicProfilePage() {
     };
   }, [id]);
 
+  const categoryTabs = useMemo(
+    () => [
+      { id: 'all', label: 'Toutes les offres', count: stats.total_listings || properties.length },
+      { id: 'residence', label: 'Résidences meublées', count: stats.residences_count || 0 },
+      { id: 'rental', label: 'Locations', count: stats.rentals_count || 0 },
+      { id: 'sale', label: 'Ventes & Terrains', count: stats.sales_count || 0 },
+    ],
+    [stats, properties.length]
+  );
+
   const filteredProperties = useMemo(() => {
-    if (activeTab === 'all') return properties;
+    const q = searchQuery.trim().toLowerCase();
     return properties.filter((item) => {
       const type = normalizeListingType(item);
-      if (activeTab === 'residence') return type === 'residence';
-      if (activeTab === 'rental') return type === 'rental' || type === 'rent_land';
-      if (activeTab === 'sale') return type === 'sale_house' || type === 'sale_land';
+      if (activeTab === 'residence' && type !== 'residence') return false;
+      if (activeTab === 'rental' && type !== 'rental' && type !== 'rent_land') return false;
+      if (activeTab === 'sale' && type !== 'sale_house' && type !== 'sale_land') return false;
+
+      if (q) {
+        const haystack = `${item.title || ''} ${item.city || ''} ${item.quarter || ''} ${
+          item.locality || ''
+        } ${item.description || ''}`.toLowerCase();
+        if (!haystack.includes(q)) return false;
+      }
       return true;
     });
-  }, [properties, activeTab]);
+  }, [properties, activeTab, searchQuery]);
 
   if (loading) {
     return (
@@ -158,9 +175,20 @@ export default function HostPublicProfilePage() {
       })
     : null;
 
+  const isMyOwnProfile = Boolean(
+    currentUser &&
+      (String(currentUser.id) === String(host.id) ||
+        String(currentUser.entity_id || currentUser.id) ===
+          String(host.entity_id || host.id))
+  );
+
+  const initials = host.company_name
+    ? host.company_name.trim().slice(0, 2).toUpperCase()
+    : `${host.first_name?.[0] || ''}${host.last_name?.[0] || ''}`.toUpperCase() || 'IM';
+
   return (
-    <div className="min-h-screen bg-[#F8F6F0] pb-24">
-      {/* 🧭 BARRE SUPÉRIEURE */}
+    <div className="min-h-screen bg-[#F8F6F0] pb-28">
+      {/* 🧭 BARRE DE NAVIGATION SUPÉRIEURE */}
       <nav className="sticky top-0 z-40 bg-white/90 backdrop-blur-md border-b border-[#E7E8E3] px-4 md:px-10 py-3.5 flex items-center justify-between gap-3">
         <button
           type="button"
@@ -174,183 +202,309 @@ export default function HostPublicProfilePage() {
         </button>
 
         <h1 className="text-sm sm:text-base font-extrabold text-[#123C32] truncate">
-          Profil Propriétaire · {displayName}
+          Vitrine Propriétaire · {displayName}
         </h1>
 
         {fromPropertyId ? (
           <button
             type="button"
             onClick={() => navigate(`/properties/${fromPropertyId}`)}
-            className="px-3.5 py-2 rounded-xl bg-[#123C32]/10 hover:bg-[#123C32] text-[#123C32] hover:text-[#E5C78B] text-xs font-extrabold transition cursor-pointer"
+            className="px-3.5 py-2 rounded-xl bg-[#123C32] hover:bg-[#28665A] text-[#E5C78B] text-xs font-extrabold transition cursor-pointer"
           >
             Revenir à l'annonce
           </button>
+        ) : isMyOwnProfile ? (
+          <Link
+            to="/profile"
+            className="px-3.5 py-2 rounded-xl bg-[#123C32] hover:bg-[#28665A] text-[#E5C78B] text-xs font-extrabold transition"
+          >
+            Mon espace privé
+          </Link>
         ) : (
           <div className="w-9" />
         )}
       </nav>
 
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 space-y-8">
-        {/* 🏛️ EN-TÊTE IDENTITÉ DU PROPRIÉTAIRE / AGENCE */}
-        <section className="bg-[#123C32] text-white rounded-3xl p-6 sm:p-8 border border-[#28665A] shadow-xl space-y-6">
-          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
-            <div className="flex flex-col sm:flex-row items-start sm:items-center gap-5">
-              <div className="w-20 h-20 rounded-3xl bg-[#28665A]/70 border-2 border-[#E5C78B] text-[#E5C78B] flex items-center justify-center font-black text-3xl shrink-0 shadow-lg">
-                {host.company_name ? (
-                  <Building2 className="w-10 h-10 text-[#E5C78B]" />
-                ) : (
-                  (displayName?.[0] || 'I').toUpperCase()
-                )}
+      {/* BANNIÈRE SI LE PROPRIÉTAIRE CONSULTE SA PROPRE VITRINE */}
+      {isMyOwnProfile && (
+        <div className="bg-[#123C32]/10 border-b border-[#123C32]/20 px-4 py-2.5">
+          <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2 text-xs font-bold text-[#123C32]">
+            <span className="flex items-center gap-2">
+              <Sparkles className="w-4 h-4 text-[#28665A] shrink-0" />
+              <span>
+                Aperçu public : voici comment les clients voient votre profil et votre catalogue d'annonces.
+              </span>
+            </span>
+            <Link
+              to="/profile"
+              className="underline font-extrabold hover:text-[#28665A] shrink-0"
+            >
+              Gérer mon profil →
+            </Link>
+          </div>
+        </div>
+      )}
+
+      <main className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 space-y-8">
+        {/* ========================================================= */}
+        {/* 1. CARTE PROFIL HARMONISÉE (MÊME DESIGN SYSTEM QUE PROFILE) */}
+        {/* ========================================================= */}
+        <section className="bg-white rounded-3xl shadow-md border border-[#E7E8E3] overflow-hidden">
+          {/* Bannière architecturale IMOYA */}
+          <div className="h-36 sm:h-44 bg-gradient-to-r from-[#123C32] via-[#184d40] to-[#28665A] relative overflow-hidden px-6 sm:px-8 pt-5 flex items-start justify-between">
+            <div className="absolute -right-12 -bottom-16 w-72 h-72 rounded-full bg-[#E5C78B]/15 blur-2xl pointer-events-none" />
+            <div className="absolute left-1/3 -top-12 w-52 h-52 rounded-full bg-white/5 blur-xl pointer-events-none" />
+
+            <div className="relative z-10 inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 backdrop-blur-xs border border-white/15 text-[#E5C78B] text-xs font-extrabold">
+              <ShieldCheck className="w-3.5 h-3.5" />
+              <span>Profil Officiel Certifié IMOYA</span>
+            </div>
+
+            {stats.cities?.length > 0 && (
+              <div className="relative z-10 hidden sm:inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-black/25 border border-white/15 text-white text-xs font-bold">
+                <MapPin className="w-3.5 h-3.5 text-[#E5C78B]" />
+                <span>{stats.cities.join(' · ')}</span>
+              </div>
+            )}
+          </div>
+
+          <div className="px-6 sm:px-8 pb-7 relative">
+            {/* AVATAR SUPERPOSÉ + ACTIONS DE CONTACT DIRECT */}
+            <div className="relative -mt-14 sm:-mt-16 mb-5 flex flex-col lg:flex-row lg:items-end justify-between gap-4">
+              <div className="relative inline-block self-start">
+                <div className="w-24 h-24 sm:w-28 sm:h-28 rounded-3xl border-4 border-white overflow-hidden bg-[#123C32] shadow-xl flex items-center justify-center select-none ring-2 ring-[#E5C78B]/60">
+                  {host.company_name ? (
+                    <Building2 className="w-11 h-11 text-[#E5C78B]" />
+                  ) : (
+                    <span className="text-2xl sm:text-3xl font-black text-[#E5C78B] tracking-wider">
+                      {initials}
+                    </span>
+                  )}
+                </div>
+                <span
+                  title="Identité vérifiée par IMOYA"
+                  className="absolute -bottom-1 -right-1 w-8 h-8 rounded-xl bg-[#E5C78B] text-[#123C32] border-2 border-white shadow-md flex items-center justify-center"
+                >
+                  <CheckCircle2 className="w-4 h-4" />
+                </span>
               </div>
 
-              <div className="space-y-2">
+              {/* BOUTONS DE CONTACT DIRECT (WHATSAPP, APPEL, EMAIL) */}
+              <div className="flex flex-wrap items-center gap-2.5 w-full lg:w-auto">
+                {whatsappUrl && (
+                  <a
+                    href={whatsappUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 px-5 py-3 rounded-2xl bg-[#25D366] hover:bg-[#1ebe5d] text-white font-extrabold text-xs sm:text-sm shadow-md transition active:scale-95"
+                  >
+                    <MessageCircle className="w-4 h-4 fill-current" />
+                    <span>Contacter sur WhatsApp</span>
+                    <ExternalLink className="w-3.5 h-3.5 opacity-85" />
+                  </a>
+                )}
+
+                {phone && (
+                  <a
+                    href={`tel:${phone}`}
+                    className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 px-4 py-3 rounded-2xl bg-[#F8F6F0] hover:bg-slate-200/70 border border-[#E7E8E3] text-slate-900 font-extrabold text-xs sm:text-sm transition"
+                  >
+                    <Phone className="w-4 h-4 text-[#123C32]" />
+                    <span>{phone}</span>
+                  </a>
+                )}
+
+                {email && (
+                  <a
+                    href={`mailto:${email}`}
+                    className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 px-4 py-3 rounded-2xl bg-[#123C32] hover:bg-[#28665A] text-[#E5C78B] font-extrabold text-xs sm:text-sm transition"
+                  >
+                    <Mail className="w-4 h-4" />
+                    <span>Email</span>
+                  </a>
+                )}
+              </div>
+            </div>
+
+            {/* NOM, BADGES & GRILLE D'INFORMATIONS DU PROPRIÉTAIRE */}
+            <div className="space-y-4">
+              <div className="space-y-1.5">
                 <div className="flex flex-wrap items-center gap-2.5">
-                  <h2 className="text-2xl sm:text-3xl font-black tracking-tight text-white">
+                  <h2 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
                     {displayName}
                   </h2>
-                  <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-extrabold bg-[#E5C78B] text-[#123C32]">
-                    <CheckCircle2 className="w-3.5 h-3.5" />
+
+                  <span className="inline-flex items-center gap-1 text-xs font-extrabold px-3 py-1 rounded-full bg-[#123C32]/10 text-[#123C32] border border-[#123C32]/20">
+                    <UserCheck className="w-3.5 h-3.5" />
+                    <span>{roleLabel}</span>
+                  </span>
+
+                  <span className="inline-flex items-center gap-1 text-xs font-extrabold text-emerald-800 bg-emerald-50 px-3 py-1 rounded-full border border-emerald-200">
+                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
                     <span>Identité Vérifiée</span>
                   </span>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-2 text-xs sm:text-sm text-slate-200">
-                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-white/10 border border-white/15 font-bold text-[#E5C78B]">
-                    <UserCheck className="w-4 h-4" />
-                    <span>{roleLabel}</span>
-                  </span>
+                {memberSince && (
+                  <p className="text-xs text-slate-500 font-medium flex items-center gap-1.5">
+                    <Calendar className="w-3.5 h-3.5 text-[#28665A]" />
+                    <span>Membre actif sur IMOYA depuis {memberSince}</span>
+                  </p>
+                )}
+              </div>
 
-                  {memberSince && (
-                    <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-white/10 border border-white/10">
-                      <Calendar className="w-3.5 h-3.5 text-[#E5C78B]" />
-                      <span>Membre depuis {memberSince}</span>
+              {/* 4 CARTES D'INFORMATIONS CLÉS */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-2">
+                <div className="flex items-center gap-3 p-3.5 rounded-2xl bg-[#F8F6F0] border border-[#E7E8E3]">
+                  <div className="w-9 h-9 rounded-xl bg-[#25D366] text-white flex items-center justify-center shrink-0">
+                    <MessageCircle className="w-4 h-4 fill-current" />
+                  </div>
+                  <div className="min-w-0">
+                    <span className="text-[11px] text-slate-400 font-bold uppercase block">
+                      Numéro WhatsApp
                     </span>
-                  )}
+                    <span className="text-xs sm:text-sm font-extrabold text-slate-800 truncate block">
+                      {phone || 'Non renseigné'}
+                    </span>
+                  </div>
+                </div>
 
-                  {stats.cities?.length > 0 && (
-                    <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-white/10 border border-white/10">
-                      <MapPin className="w-3.5 h-3.5 text-[#E5C78B]" />
-                      <span>{stats.cities.join(', ')}</span>
+                <div className="flex items-center gap-3 p-3.5 rounded-2xl bg-[#F8F6F0] border border-[#E7E8E3]">
+                  <div className="w-9 h-9 rounded-xl bg-[#123C32] text-[#E5C78B] flex items-center justify-center shrink-0">
+                    <Mail className="w-4 h-4" />
+                  </div>
+                  <div className="min-w-0">
+                    <span className="text-[11px] text-slate-400 font-bold uppercase block">
+                      Email de contact
                     </span>
-                  )}
+                    <span className="text-xs sm:text-sm font-extrabold text-slate-800 truncate block">
+                      {email || 'Non renseigné'}
+                    </span>
+                  </div>
+                </div>
+
+                {host.rccm_number ? (
+                  <div className="flex items-center gap-3 p-3.5 rounded-2xl bg-[#F8F6F0] border border-[#E7E8E3]">
+                    <div className="w-9 h-9 rounded-xl bg-[#E5C78B]/30 text-[#123C32] flex items-center justify-center shrink-0">
+                      <FileText className="w-4 h-4" />
+                    </div>
+                    <div className="min-w-0">
+                      <span className="text-[11px] text-slate-400 font-bold uppercase block">
+                        Registre RCCM
+                      </span>
+                      <span className="text-xs sm:text-sm font-extrabold text-slate-800 truncate block">
+                        {host.rccm_number}
+                      </span>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="flex items-center gap-3 p-3.5 rounded-2xl bg-[#F8F6F0] border border-[#E7E8E3]">
+                    <div className="w-9 h-9 rounded-xl bg-[#123C32]/10 text-[#123C32] flex items-center justify-center shrink-0">
+                      <ShieldCheck className="w-4 h-4" />
+                    </div>
+                    <div className="min-w-0">
+                      <span className="text-[11px] text-slate-400 font-bold uppercase block">
+                        Statut Juridique
+                      </span>
+                      <span className="text-xs sm:text-sm font-extrabold text-slate-800 truncate block">
+                        {host.account_type === 'company'
+                          ? 'Agence / Société'
+                          : 'Propriétaire Particulier'}
+                      </span>
+                    </div>
+                  </div>
+                )}
+
+                <div className="flex items-center gap-3 p-3.5 rounded-2xl bg-[#F8F6F0] border border-[#E7E8E3]">
+                  <div className="w-9 h-9 rounded-xl bg-[#28665A] text-white flex items-center justify-center shrink-0">
+                    <Home className="w-4 h-4" />
+                  </div>
+                  <div className="min-w-0">
+                    <span className="text-[11px] text-slate-400 font-bold uppercase block">
+                      Catalogue actif
+                    </span>
+                    <span className="text-xs sm:text-sm font-extrabold text-slate-800 truncate block">
+                      {stats.total_listings} offre{stats.total_listings > 1 ? 's' : ''} en ligne
+                    </span>
+                  </div>
                 </div>
               </div>
-            </div>
 
-            {/* BOUTONS DE CONTACT RAPIDE (WHATSAPP EN PRIORITÉ) */}
-            <div className="flex flex-wrap items-center gap-3">
-              {whatsappUrl && (
-                <a
-                  href={whatsappUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-2.5 px-5 py-3.5 rounded-2xl bg-[#25D366] hover:bg-[#1ebe5d] text-white font-extrabold text-xs sm:text-sm shadow-lg transition active:scale-95"
-                >
-                  <MessageCircle className="w-5 h-5 fill-current" />
-                  <span>Écrire sur WhatsApp</span>
-                  <ExternalLink className="w-4 h-4 opacity-85" />
-                </a>
-              )}
-
-              {phone && (
-                <a
-                  href={`tel:${phone}`}
-                  className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 px-4 py-3.5 rounded-2xl bg-white/10 hover:bg-white/20 border border-white/20 text-white font-bold text-xs sm:text-sm transition"
-                >
-                  <Phone className="w-4 h-4 text-[#E5C78B]" />
-                  <span>{phone}</span>
-                </a>
-              )}
-
-              {email && (
-                <a
-                  href={`mailto:${email}`}
-                  className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 px-4 py-3.5 rounded-2xl bg-[#E5C78B] hover:brightness-105 text-[#123C32] font-extrabold text-xs sm:text-sm transition"
-                >
-                  <Mail className="w-4 h-4" />
-                  <span>Envoyer un email</span>
-                </a>
+              {host.company_address && (
+                <div className="flex items-center gap-2 text-xs text-slate-600 bg-[#F8F6F0] px-4 py-3 rounded-2xl border border-[#E7E8E3]">
+                  <MapPin className="w-4 h-4 text-[#123C32] shrink-0" />
+                  <span className="text-slate-400 font-semibold">Siège / Adresse :</span>
+                  <span className="font-bold text-slate-800">{host.company_address}</span>
+                </div>
               )}
             </div>
           </div>
-
-          {/* GRILLE D'INFORMATIONS DÉTAILLÉES DU PROPRIÉTAIRE */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-4 border-t border-white/15 text-xs">
-            <div className="bg-white/10 rounded-2xl p-3.5 border border-white/10">
-              <span className="text-slate-300 block mb-1">Contact WhatsApp & Téléphone</span>
-              <span className="font-extrabold text-white text-sm">
-                {phone || 'Non renseigné'}
-              </span>
-            </div>
-
-            <div className="bg-white/10 rounded-2xl p-3.5 border border-white/10">
-              <span className="text-slate-300 block mb-1">Adresse Email</span>
-              <span className="font-extrabold text-white text-sm truncate block">
-                {email || 'Non renseignée'}
-              </span>
-            </div>
-
-            {host.rccm_number ? (
-              <div className="bg-white/10 rounded-2xl p-3.5 border border-white/10">
-                <span className="text-slate-300 block mb-1">Registre du Commerce (RCCM)</span>
-                <span className="font-extrabold text-[#E5C78B] text-sm">
-                  {host.rccm_number}
-                </span>
-              </div>
-            ) : (
-              <div className="bg-white/10 rounded-2xl p-3.5 border border-white/10">
-                <span className="text-slate-300 block mb-1">Statut du compte</span>
-                <span className="font-extrabold text-[#E5C78B] text-sm">
-                  {host.account_type === 'company' ? 'Entreprise / Agence' : 'Propriétaire Particulier'}
-                </span>
-              </div>
-            )}
-
-            <div className="bg-white/10 rounded-2xl p-3.5 border border-white/10">
-              <span className="text-slate-300 block mb-1">Catalogue actif sur IMOYA</span>
-              <span className="font-extrabold text-white text-sm">
-                {stats.total_listings} offre{stats.total_listings > 1 ? 's' : ''} publiée{stats.total_listings > 1 ? 's' : ''}
-              </span>
-            </div>
-          </div>
-
-          {host.company_address && (
-            <div className="flex items-center gap-2 text-xs text-slate-200 bg-white/5 px-4 py-2.5 rounded-2xl border border-white/10">
-              <MapPin className="w-4 h-4 text-[#E5C78B] shrink-0" />
-              <span>Adresse du siège / bureau :</span>
-              <span className="font-bold text-white">{host.company_address}</span>
-            </div>
-          )}
         </section>
 
-        {/* 🏘️ CATALOGUE DES ANNONCES DU PROPRIÉTAIRE */}
+        {/* ========================================================= */}
+        {/* 2. CATALOGUE DES ANNONCES DU PROPRIÉTAIRE                 */}
+        {/* ========================================================= */}
         <section className="space-y-6">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div>
-              <h2 className="text-xl sm:text-2xl font-black text-slate-900">
-                Annonces publiées par {displayName} ({filteredProperties.length})
-              </h2>
-              <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
-                Consultez les biens disponibles et contactez directement le propriétaire sur WhatsApp pour chaque offre.
-              </p>
+          <div className="bg-white rounded-3xl p-5 sm:p-6 border border-[#E7E8E3] shadow-xs space-y-4">
+            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+              <div>
+                <h2 className="text-lg sm:text-xl font-black text-slate-900">
+                  Offres publiées par {displayName} ({filteredProperties.length})
+                </h2>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  Cliquez sur une annonce pour voir tous les détails ou contactez directement le propriétaire sur WhatsApp.
+                </p>
+              </div>
+
+              {/* Barre de recherche rapide dans les annonces du propriétaire */}
+              {properties.length > 2 && (
+                <div className="relative w-full md:w-72">
+                  <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                  <input
+                    type="text"
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    placeholder="Filtrer par quartier, ville, titre…"
+                    className="w-full pl-10 pr-8 py-2.5 rounded-2xl bg-[#F8F6F0] border border-[#E7E8E3] focus:border-[#123C32] outline-none text-xs font-medium text-slate-800"
+                  />
+                  {searchQuery && (
+                    <button
+                      type="button"
+                      onClick={() => setSearchQuery('')}
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  )}
+                </div>
+              )}
             </div>
 
-            {/* Filtres par type d'offre */}
-            <div className="flex items-center gap-2 overflow-x-auto pb-1">
-              {CATEGORY_TABS.map((tab) => {
+            {/* Onglets de filtrage par catégorie avec compteurs */}
+            <div className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none">
+              {categoryTabs.map((tab) => {
                 const isActive = activeTab === tab.id;
                 return (
                   <button
                     key={tab.id}
                     type="button"
                     onClick={() => setActiveTab(tab.id)}
-                    className={`px-4 py-2 rounded-2xl text-xs font-extrabold whitespace-nowrap transition cursor-pointer ${
+                    className={`inline-flex items-center gap-2 px-4 py-2 rounded-2xl text-xs font-extrabold whitespace-nowrap transition cursor-pointer ${
                       isActive
                         ? 'bg-[#123C32] text-[#E5C78B] shadow-sm'
-                        : 'bg-white text-slate-600 hover:bg-slate-100 border border-[#E7E8E3]'
+                        : 'bg-[#F8F6F0] text-slate-600 hover:bg-slate-200/60 border border-[#E7E8E3]'
                     }`}
                   >
-                    {tab.label}
+                    <span>{tab.label}</span>
+                    <span
+                      className={`px-2 py-0.5 rounded-full text-[10px] font-black ${
+                        isActive
+                          ? 'bg-[#E5C78B] text-[#123C32]'
+                          : 'bg-white text-slate-600'
+                      }`}
+                    >
+                      {tab.count}
+                    </span>
                   </button>
                 );
               })}
@@ -361,11 +515,23 @@ export default function HostPublicProfilePage() {
             <div className="bg-white rounded-3xl p-12 border border-[#E7E8E3] text-center space-y-3">
               <Home className="w-10 h-10 text-slate-300 mx-auto" />
               <h3 className="text-base font-extrabold text-slate-800">
-                Aucune annonce dans cette catégorie
+                Aucune annonce correspondante
               </h3>
               <p className="text-xs text-slate-500">
-                Essayez un autre filtre pour voir les autres biens de ce propriétaire.
+                Aucune offre ne correspond à ce filtre pour le moment.
               </p>
+              {(activeTab !== 'all' || searchQuery) && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setActiveTab('all');
+                    setSearchQuery('');
+                  }}
+                  className="px-4 py-2 rounded-xl bg-[#123C32] text-[#E5C78B] text-xs font-extrabold cursor-pointer"
+                >
+                  Afficher toutes les annonces
+                </button>
+              )}
             </div>
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -526,4 +692,3 @@ export default function HostPublicProfilePage() {
     </div>
   );
 }
-
