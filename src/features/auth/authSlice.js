@@ -1,8 +1,9 @@
 import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
 import api from '../../services/api';
+import storageService from '../../services/storageService';
 import { unregisterDevice } from '../../services/pushNotifications';
 
-// Connexion utilisateur (les tokens sont gérés exclusivement via cookies HTTP-Only)
+// Connexion utilisateur (persistance hybride @capacitor/preferences + localStorage + cookies HTTP-Only)
 export const loginUser = createAsyncThunk(
   'auth/login',
   async ({ email, password }, { rejectWithValue }) => {
@@ -11,6 +12,14 @@ export const loginUser = createAsyncThunk(
         email,
         password,
       });
+
+      const accessToken = res.data?.access_token || res.data?.token;
+      const refreshToken = res.data?.refresh_token;
+      await storageService.setTokens({ accessToken, refreshToken });
+      if (res.data?.user) {
+        await storageService.setUser(res.data.user);
+      }
+
       return res.data;
     } catch (err) {
       return rejectWithValue(
@@ -35,14 +44,34 @@ export const registerUser = createAsyncThunk(
   }
 );
 
-// Vérification de la session en cours via cookie HTTP-Only
+// Hydratation du stockage natif (@capacitor/preferences) et vérification de la session en cours
 export const fetchMe = createAsyncThunk(
   'auth/fetchMe',
   async (_, { rejectWithValue }) => {
+    // 1. Hydrater le cache depuis @capacitor/preferences (Mobile) ou localStorage (Web)
+    const hydrated = await storageService.hydrate();
+
     try {
       const res = await api.get('/auth/me');
+      if (res.data) {
+        await storageService.setUser(res.data);
+      }
       return res.data;
     } catch (err) {
+      const status = err.response?.status;
+
+      // Si erreur réseau / timeout / 5xx (ex: réveil Render ou perte 3G/4G momentanée)
+      // et qu'une session locale valide existe, conserver la session active hors-ligne.
+      if (
+        (!status || status >= 500) &&
+        hydrated.user &&
+        (hydrated.accessToken || hydrated.refreshToken)
+      ) {
+        return hydrated.user;
+      }
+
+      // Si rejet d'authentification explicite (401/403/404 après tentative de refresh), purger la session
+      await storageService.clearAuth();
       return rejectWithValue(
         err.response?.data?.error || 'Session invalide ou expirée'
       );
@@ -56,6 +85,10 @@ export const updateUserProfile = createAsyncThunk(
   async (profileData, { rejectWithValue }) => {
     try {
       const res = await api.put('/auth/me', profileData);
+      const updated = res.data?.user || res.data;
+      if (updated) {
+        await storageService.setUser(updated);
+      }
       return res.data;
     } catch (err) {
       return rejectWithValue(
@@ -65,7 +98,7 @@ export const updateUserProfile = createAsyncThunk(
   }
 );
 
-// Déconnexion utilisateur (invalide les cookies côté serveur et révoque le token FCM)
+// Déconnexion utilisateur (invalide les cookies côté serveur, révoque le token FCM et purge storageService)
 export const logoutUser = createAsyncThunk(
   'auth/logout',
   async () => {
@@ -79,23 +112,15 @@ export const logoutUser = createAsyncThunk(
     } catch (err) {
       console.warn('Erreur lors de la déconnexion backend:', err);
     } finally {
-      // Nettoyage de résidus éventuels d'anciennes sessions
-      localStorage.removeItem('token');
-      localStorage.removeItem('user');
+      await storageService.clearAuth();
     }
     return true;
   }
 );
 
-const savedUser = (() => {
-  try {
-    const raw = localStorage.getItem('user');
-    return raw ? JSON.parse(raw) : null;
-  } catch {
-    return null;
-  }
-})();
-const savedToken = localStorage.getItem('token');
+const savedUser = storageService.getUserSync();
+const savedToken =
+  storageService.getAccessTokenSync() || storageService.getRefreshTokenSync();
 
 const initialState = {
   user: savedUser,
@@ -110,27 +135,34 @@ const authSlice = createSlice({
   initialState,
 
   reducers: {
-    // Logout synchrone (fallback / nettoyage immédiat de sécurité)
+    // Logout synchrone (fallback / nettoyage immédiat sur événement auth:session_expired)
     logout: (state) => {
-      localStorage.removeItem('token');
-      localStorage.removeItem('user');
+      storageService.clearAuth();
       state.user = null;
       state.isAuthenticated = false;
+      state.isCheckingAuth = false;
       state.error = null;
     },
     clearAuthError: (state) => {
       state.error = null;
     },
     setCredentials: (state, action) => {
-      state.user = action.payload.user;
+      const { user, token, access_token, refresh_token } = action.payload || {};
+      const resolvedAccess = access_token || token;
+
+      state.user = user || state.user;
       state.isAuthenticated = true;
       state.isCheckingAuth = false;
       state.error = null;
-      if (action.payload.user) {
-        localStorage.setItem('user', JSON.stringify(action.payload.user));
+
+      if (user) {
+        storageService.setUser(user);
       }
-      if (action.payload.token) {
-        localStorage.setItem('token', action.payload.token);
+      if (resolvedAccess || refresh_token) {
+        storageService.setTokens({
+          accessToken: resolvedAccess,
+          refreshToken: refresh_token,
+        });
       }
     },
   },
@@ -147,12 +179,6 @@ const authSlice = createSlice({
         state.user = action.payload.user;
         state.isAuthenticated = true;
         state.isCheckingAuth = false;
-        if (action.payload.user) {
-          localStorage.setItem('user', JSON.stringify(action.payload.user));
-        }
-        if (action.payload.token) {
-          localStorage.setItem('token', action.payload.token);
-        }
       })
       .addCase(loginUser.rejected, (state, action) => {
         state.loading = false;
@@ -165,7 +191,7 @@ const authSlice = createSlice({
         state.loading = true;
         state.error = null;
       })
-      .addCase(registerUser.fulfilled, (state, action) => {
+      .addCase(registerUser.fulfilled, (state) => {
         state.loading = false;
         state.user = null;
         state.isAuthenticated = false;
@@ -177,7 +203,7 @@ const authSlice = createSlice({
         state.isCheckingAuth = false;
       })
 
-      // FETCH ME (Session verification)
+      // FETCH ME (Session verification & native storage hydration)
       .addCase(fetchMe.pending, (state) => {
         state.isCheckingAuth = true;
       })
@@ -185,16 +211,11 @@ const authSlice = createSlice({
         state.isCheckingAuth = false;
         state.user = action.payload;
         state.isAuthenticated = true;
-        if (action.payload) {
-          localStorage.setItem('user', JSON.stringify(action.payload));
-        }
       })
       .addCase(fetchMe.rejected, (state) => {
         state.isCheckingAuth = false;
         state.user = null;
         state.isAuthenticated = false;
-        localStorage.removeItem('user');
-        localStorage.removeItem('token');
       })
 
       // UPDATE USER PROFILE
@@ -207,9 +228,6 @@ const authSlice = createSlice({
         const updated = action.payload?.user || action.payload;
         state.user = updated;
         state.error = null;
-        if (updated) {
-          localStorage.setItem('user', JSON.stringify(updated));
-        }
       })
       .addCase(updateUserProfile.rejected, (state, action) => {
         state.loading = false;
@@ -225,7 +243,7 @@ const authSlice = createSlice({
       })
 
       // REGISTER HOST
-      .addCase('registerHost/submit/fulfilled', (state, action) => {
+      .addCase('registerHost/submit/fulfilled', (state) => {
         state.user = null;
         state.isAuthenticated = false;
         state.isCheckingAuth = false;

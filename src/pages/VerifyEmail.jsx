@@ -3,7 +3,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useDispatch } from 'react-redux';
 import { CheckCircle2, AlertCircle, Loader2, ArrowRight } from 'lucide-react';
 import api from '../services/api';
-import { fetchMe } from '../features/auth/authSlice';
+import { fetchMe, setCredentials } from '../features/auth/authSlice';
 
 export default function VerifyEmail() {
   const [params] = useSearchParams();
@@ -26,8 +26,16 @@ export default function VerifyEmail() {
         setStatus('success');
         if (res.data.user) {
           setVerifiedUser(res.data.user);
+          dispatch(
+            setCredentials({
+              user: res.data.user,
+              token: res.data.token,
+              access_token: res.data.access_token,
+              refresh_token: res.data.refresh_token,
+            })
+          );
         }
-        // Met à jour la session dans Redux immédiatement grâce aux cookies définis par le backend
+        // Met à jour la session dans Redux immédiatement
         dispatch(fetchMe());
       })
       .catch((err) => {
