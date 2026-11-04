@@ -14,9 +14,23 @@ import {
   buildWhatsAppUrl,
   buildPropertyWhatsAppMessage,
 } from '../utils/whatsapp';
-import { Heart, Camera, Clapperboard, Play, Video, MessageCircle, Phone } from 'lucide-react';
+import {
+  Heart,
+  Camera,
+  MessageCircle,
+  Phone,
+  Calendar,
+  MapPin,
+  ChevronLeft,
+  ChevronRight,
+  Zap,
+  Pencil,
+  BadgeCheck,
+  ShieldCheck,
+  Clock,
+} from 'lucide-react';
 
-// Mappage des icônes pour les aménagement/équipements de location
+// Mappage des icônes pour les aménagements/équipements de location
 const RENTAL_AMENITY_ICONS = {
   wifi: '📶',
   climatisation: '❄️',
@@ -44,7 +58,6 @@ export default function RentalDetailPage() {
   const [rental, setRental] = useState(null);
   const [loading, setLoading] = useState(true);
   const [activeImageIndex, setActiveImageIndex] = useState(0);
-  const [mediaMode, setMediaMode] = useState('photos'); // 'photos' | 'video'
 
   // État d'ouverture des modals
   const [isVisitModalOpen, setIsVisitModalOpen] = useState(false);
@@ -89,13 +102,12 @@ export default function RentalDetailPage() {
         const res = await api.get(`/rentals/${id}`);
         data = res.data;
       } catch (firstErr) {
-        // Fallback transparent vers /properties/:id si le bien est une résidence ou vente
         const res = await api.get(`/properties/${id}`);
         data = res.data;
       }
       setRental(data);
     } catch (err) {
-      console.error("Erreur de chargement de la location :", err);
+      console.error('Erreur de chargement de la location :', err);
     } finally {
       setLoading(false);
     }
@@ -110,7 +122,7 @@ export default function RentalDetailPage() {
   if (loading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-slate-50">
-        <div className="animate-spin rounded-full h-12 w-12 border-4 border-blue-600 border-t-transparent"></div>
+        <div className="animate-spin rounded-full h-12 w-12 border-4 border-emerald-600 border-t-transparent" />
       </div>
     );
   }
@@ -121,22 +133,25 @@ export default function RentalDetailPage() {
         <h2 className="text-2xl font-bold text-slate-800 mb-2">Location introuvable</h2>
         <p className="text-slate-500 mb-6">Ce logement n'est plus disponible ou a été supprimé.</p>
         <button
-          onClick={() => navigate('/rentals')}
-          className="bg-blue-600 hover:bg-blue-700 text-white px-6 py-2.5 rounded-xl transition font-medium"
+          onClick={() => navigate('/')}
+          className="bg-emerald-600 hover:bg-emerald-700 text-white px-6 py-2.5 rounded-xl transition font-medium"
         >
-          Voir les autres locations
+          Retour aux annonces
         </button>
       </div>
     );
   }
 
   // Traitement des images
-  const images = rental.images && rental.images.length > 0
-    ? rental.images.map((img) => {
-        const url = typeof img === 'string' ? img : (img.url || img.image_url);
-        return url?.startsWith('http') ? url : `${BACKEND_URL}${url?.startsWith('/') ? '' : '/'}${url}`;
-      })
-    : ['https://images.unsplash.com/photo-1560448204-e02f11c3d0e2?auto=format&fit=crop&w=1200&q=80'];
+  const images =
+    rental.images && rental.images.length > 0
+      ? rental.images.map((img) => {
+          const url = typeof img === 'string' ? img : img.url || img.image_url;
+          return url?.startsWith('http')
+            ? url
+            : `${BACKEND_URL}${url?.startsWith('/') ? '' : '/'}${url}`;
+        })
+      : ['https://images.unsplash.com/photo-1560448204-e02f11c3d0e2?auto=format&fit=crop&w=1200&q=80'];
 
   // Normalisation des Amenities
   let parsedAmenities = [];
@@ -161,291 +176,242 @@ export default function RentalDetailPage() {
     }
   }
 
-  const monthlyPrice = rental.financials?.monthly_rent || rental.price;
+  const monthlyPrice = rental.financials?.monthly_rent || rental.monthly_rent || rental.price;
   const formattedPrice = monthlyPrice ? Number(monthlyPrice).toLocaleString('fr-FR') : 'N/C';
+  const hostPhone = getHostPhone(rental.host);
+  const hostWhatsapp = buildWhatsAppUrl(hostPhone, buildPropertyWhatsAppMessage(rental));
+  const hostTargetId = rental.host?.entity_id || rental.host?.id || rental.host_id;
 
   return (
-    <div className="min-h-screen bg-slate-50 pb-16">
-      {/* 🧭 NAVIGATION */}
-      <nav className="sticky top-0 z-40 bg-white/80 backdrop-blur-md border-b border-slate-100 px-4 md:px-12 py-4 flex items-center justify-between">
-        <button
-          onClick={() => navigate(-1)}
-          className="flex items-center gap-2 text-slate-600 hover:text-slate-900 font-medium transition group"
-        >
-          <span className="w-9 h-9 rounded-full bg-slate-100 flex items-center justify-center group-hover:bg-slate-200 transition">
-            ←
-          </span>
-          <span className="hidden sm:inline">Retour</span>
-        </button>
+    <div className="min-h-screen bg-slate-50 pb-36 lg:pb-20">
+      {/* 🧭 NAVIGATION COLLANTE AVEC BOUTON PLANIFIER VISITE IMMÉDIAT */}
+      <nav className="sticky top-0 z-40 bg-white/90 backdrop-blur-md border-b border-slate-200/80 px-4 md:px-10 py-3 flex items-center justify-between gap-3 shadow-2xs">
+        <div className="flex items-center gap-3 min-w-0">
+          <button
+            onClick={() => navigate(-1)}
+            className="flex items-center gap-2 text-slate-700 hover:text-slate-950 font-semibold transition group shrink-0 cursor-pointer"
+          >
+            <span className="w-9 h-9 rounded-xl bg-slate-100 flex items-center justify-center group-hover:bg-slate-200 transition">
+              <ChevronLeft className="w-5 h-5 text-slate-700" />
+            </span>
+            <span className="hidden sm:inline text-sm">Retour</span>
+          </button>
 
-        <h1 className="text-lg font-bold text-slate-800 truncate max-w-xs md:max-w-md">
-          {rental.title}
-        </h1>
+          <div className="min-w-0 hidden md:block">
+            <h1 className="text-sm font-bold text-slate-800 truncate max-w-xs lg:max-w-md">
+              {rental.title}
+            </h1>
+            <p className="text-xs text-emerald-700 font-bold">{formattedPrice} FCFA / mois</p>
+          </div>
+        </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 shrink-0">
+          <button
+            type="button"
+            onClick={() => setIsVisitModalOpen(true)}
+            className="bg-[#123C32] hover:bg-[#1a5245] text-[#E5C78B] font-extrabold px-3.5 py-2 rounded-xl text-xs sm:text-sm shadow-sm transition active:scale-95 flex items-center gap-1.5 cursor-pointer"
+          >
+            <Calendar className="w-3.5 h-3.5 shrink-0" />
+            <span>Planifier une visite</span>
+          </button>
+
           {isOwner && (
             <>
               <button
                 type="button"
                 onClick={() => setIsBoostModalOpen(true)}
-                className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5 shadow-sm ${
+                className={`px-3 py-2 rounded-xl text-xs font-bold transition flex items-center gap-1.5 shadow-sm cursor-pointer ${
                   rental.is_boosted
                     ? 'bg-amber-500 hover:bg-amber-600 text-white'
                     : 'bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white'
                 }`}
-                title="Mettre en avant cette annonce avec Wave ou Mobile Money"
               >
-                <span>⚡</span>
-                <span>{rental.is_boosted ? 'Sponsorisé (Prolonger)' : 'Sponsoriser / À la Une'}</span>
+                <Zap className="w-3.5 h-3.5 fill-current" />
+                <span className="hidden xl:inline">
+                  {rental.is_boosted ? 'Sponsorisé' : 'Sponsoriser'}
+                </span>
               </button>
               <button
                 onClick={() => setIsPhotosModalOpen(true)}
-                className="bg-indigo-50 hover:bg-indigo-100 text-indigo-600 border border-indigo-200 px-3.5 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5"
-                title="Gérer les photos du logement"
+                className="bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 px-3 py-2 rounded-xl text-xs font-bold transition flex items-center gap-1.5 cursor-pointer"
               >
-                <span>📸</span> Photos
+                <Camera className="w-3.5 h-3.5" />
+                <span className="hidden sm:inline">Photos</span>
               </button>
               <button
                 onClick={() => setIsEditModalOpen(true)}
-                className="bg-blue-50 hover:bg-blue-100 text-blue-600 border border-blue-200 px-3.5 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5"
+                className="bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 px-3 py-2 rounded-xl text-xs font-bold transition flex items-center gap-1.5 cursor-pointer"
               >
-                <span>✏️</span> Modifier
+                <Pencil className="w-3.5 h-3.5" />
+                <span className="hidden sm:inline">Modifier</span>
               </button>
             </>
           )}
+
           <button
             type="button"
             onClick={handleToggleFavorite}
             aria-label={isFavorite ? 'Retirer des favoris' : 'Ajouter aux favoris'}
-            title={isFavorite ? 'Retirer des favoris' : 'Ajouter aux favoris'}
-            className={`w-10 h-10 rounded-full flex items-center justify-center transition active:scale-90 shadow-sm ${
+            className={`w-9 h-9 rounded-xl flex items-center justify-center transition active:scale-95 shadow-xs cursor-pointer ${
               isFavorite
                 ? 'bg-rose-50 text-rose-500 border border-rose-200 hover:bg-rose-100'
                 : 'bg-slate-100 hover:bg-rose-50 text-slate-600 hover:text-rose-500'
             }`}
           >
-            <Heart className={`w-5 h-5 transition-transform duration-200 ${isFavorite ? 'fill-rose-500 text-rose-500 scale-110' : 'hover:scale-110'}`} />
+            <Heart className={`w-4 h-4 transition-transform duration-200 ${isFavorite ? 'fill-rose-500 text-rose-500 scale-110' : 'hover:scale-110'}`} />
           </button>
         </div>
       </nav>
 
-      <main className="max-w-7xl mx-auto px-4 md:px-8 pt-6">
-        {/* 🖼️ GALERIE PHOTO & VIDÉO */}
-        <section className="mb-8">
-          {/* Commutateur Photos / Vidéo si une vidéo est disponible */}
-          {rental.video_url && (
-            <div className="flex items-center gap-2 mb-3">
-              <button
-                type="button"
-                onClick={() => setMediaMode('photos')}
-                className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-2 transition cursor-pointer shadow-xs ${
-                  mediaMode === 'photos'
-                    ? 'bg-[#123C32] text-white shadow-sm'
-                    : 'bg-white text-slate-700 hover:bg-slate-100 border border-slate-200'
-                }`}
-              >
-                <Camera className="w-4 h-4 text-[#E5C78B]" />
-                <span>Photos ({images.length})</span>
-              </button>
+      <main className="max-w-7xl mx-auto px-4 md:px-8 pt-5">
+        {/* 🖼️ GALERIE PHOTO */}
+        <section className="mb-6">
+          <div className="relative h-[300px] sm:h-[380px] md:h-[460px] w-full rounded-3xl overflow-hidden shadow-sm border border-slate-200 bg-slate-900">
+            <img
+              src={images[activeImageIndex]}
+              alt={rental.title}
+              className="w-full h-full object-cover transition-all duration-300"
+            />
 
-              <button
-                type="button"
-                onClick={() => setMediaMode('video')}
-                className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-2 transition cursor-pointer shadow-xs ${
-                  mediaMode === 'video'
-                    ? 'bg-[#123C32] text-[#E5C78B] shadow-sm ring-2 ring-[#E5C78B]'
-                    : 'bg-white text-slate-700 hover:bg-slate-100 border border-slate-200'
-                }`}
-              >
-                <Clapperboard className="w-4 h-4 text-[#E5C78B]" />
-                <span>Visite Vidéo</span>
-                <span className="w-2 h-2 rounded-full bg-[#E5C78B] animate-pulse" />
-              </button>
+            <div className="absolute top-4 left-4 flex items-center gap-2">
+              <span className="px-3 py-1.5 rounded-full text-xs font-extrabold bg-[#123C32]/90 text-[#E5C78B] backdrop-blur-md shadow-sm">
+                Location Mensuelle
+              </span>
             </div>
-          )}
 
-          <div className="relative h-[350px] md:h-[500px] w-full rounded-3xl overflow-hidden shadow-lg bg-black">
-            {mediaMode === 'video' && rental.video_url ? (
-              <video
-                src={rental.video_url}
-                poster={rental.video_thumbnail || images[0] || undefined}
-                controls
-                autoPlay
-                playsInline
-                className="w-full h-full object-contain bg-black"
-              />
-            ) : (
+            <div className="absolute bottom-4 right-4 px-3 py-1.5 rounded-full bg-black/65 text-white text-xs font-semibold backdrop-blur-md">
+              {activeImageIndex + 1} / {images.length}
+            </div>
+
+            {images.length > 1 && (
               <>
-                <img
-                  src={images[activeImageIndex]}
-                  alt={rental.title}
-                  className="w-full h-full object-cover transition-all duration-500"
-                />
-
-                {images.length > 1 && (
-                  <>
-                    <button
-                      onClick={() =>
-                        setActiveImageIndex((prev) => (prev === 0 ? images.length - 1 : prev - 1))
-                      }
-                      className="absolute left-4 top-1/2 -translate-y-1/2 w-11 h-11 rounded-full bg-white/80 hover:bg-white backdrop-blur shadow-md flex items-center justify-center text-xl cursor-pointer"
-                    >
-                      ❮
-                    </button>
-                    <button
-                      onClick={() =>
-                        setActiveImageIndex((prev) => (prev === images.length - 1 ? 0 : prev + 1))
-                      }
-                      className="absolute right-4 top-1/2 -translate-y-1/2 w-11 h-11 rounded-full bg-white/80 hover:bg-white backdrop-blur shadow-md flex items-center justify-center text-xl cursor-pointer"
-                    >
-                      ❯
-                    </button>
-                  </>
-                )}
-
-                {/* Bouton raccourci vidéo flottant sur l'image principale si vidéo dispo */}
-                {rental.video_url && (
-                  <button
-                    type="button"
-                    onClick={() => setMediaMode('video')}
-                    className="absolute bottom-4 right-4 px-3.5 py-2 rounded-2xl bg-black/75 hover:bg-black text-white text-xs font-bold backdrop-blur-md border border-white/20 shadow-lg flex items-center gap-2 cursor-pointer transition active:scale-95 group"
-                  >
-                    <div className="w-6 h-6 rounded-full bg-[#E5C78B] text-[#123C32] flex items-center justify-center">
-                      <Play className="w-3.5 h-3.5 fill-current ml-0.5" />
-                    </div>
-                    <span>Voir la vidéo</span>
-                  </button>
-                )}
+                <button
+                  onClick={() =>
+                    setActiveImageIndex((prev) => (prev === 0 ? images.length - 1 : prev - 1))
+                  }
+                  className="absolute left-4 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-white/85 hover:bg-white backdrop-blur shadow flex items-center justify-center cursor-pointer"
+                >
+                  <ChevronLeft className="w-5 h-5 text-slate-800" />
+                </button>
+                <button
+                  onClick={() =>
+                    setActiveImageIndex((prev) => (prev === images.length - 1 ? 0 : prev + 1))
+                  }
+                  className="absolute right-4 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-white/85 hover:bg-white backdrop-blur shadow flex items-center justify-center cursor-pointer"
+                >
+                  <ChevronRight className="w-5 h-5 text-slate-800" />
+                </button>
               </>
             )}
           </div>
 
-          {/* Miniatures avec option vidéo */}
-          <div className="flex gap-3 mt-4 overflow-x-auto pb-2 scrollbar-none items-center">
-            {rental.video_url && (
+          {images.length > 1 && (
+            <div className="flex gap-2.5 mt-3 overflow-x-auto pb-1 scrollbar-none items-center">
+              {images.map((imgUrl, idx) => (
+                <button
+                  key={idx}
+                  onClick={() => setActiveImageIndex(idx)}
+                  className={`relative w-20 h-16 sm:w-24 sm:h-18 rounded-2xl overflow-hidden flex-shrink-0 border-2 transition cursor-pointer ${
+                    activeImageIndex === idx
+                      ? 'border-emerald-600 scale-105 shadow-xs'
+                      : 'border-transparent opacity-70 hover:opacity-100'
+                  }`}
+                >
+                  <img src={imgUrl} alt="" className="w-full h-full object-cover" />
+                </button>
+              ))}
+            </div>
+          )}
+        </section>
+
+        {/* ⚡ CARTE D'ACTION IMMÉDIATE EN HAUT DE PAGE */}
+        <section className="mb-8 bg-white rounded-3xl p-5 sm:p-6 border border-slate-200/90 shadow-sm">
+          <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-5">
+            <div className="space-y-2 min-w-0">
+              <div className="flex flex-wrap items-center gap-2 text-xs sm:text-sm font-bold text-emerald-700">
+                <span className="inline-flex items-center gap-1 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-full">
+                  <MapPin className="w-3.5 h-3.5 text-emerald-600" />
+                  <span>{rental.city || 'Abidjan'}</span>
+                  {rental.locality && <span>• {rental.locality}</span>}
+                  {rental.quarter && <span>• {rental.quarter}</span>}
+                </span>
+                <span className="inline-flex items-center gap-1 bg-slate-100 text-slate-700 px-2.5 py-1 rounded-full text-xs font-semibold">
+                  <BadgeCheck className="w-3.5 h-3.5 text-emerald-600" />
+                  Location vérifiée IMOYA
+                </span>
+              </div>
+
+              <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
+                {rental.title}
+              </h1>
+
+              <div className="flex items-baseline gap-2 pt-1">
+                <span className="text-2xl sm:text-3xl font-black text-[#123C32]">
+                  {formattedPrice} FCFA
+                </span>
+                <span className="text-slate-500 text-sm font-semibold">/ mois</span>
+              </div>
+            </div>
+
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 shrink-0">
               <button
                 type="button"
-                onClick={() => setMediaMode('video')}
-                className={`relative w-24 h-20 rounded-2xl overflow-hidden flex-shrink-0 border-2 transition bg-slate-900 group cursor-pointer ${
-                  mediaMode === 'video'
-                    ? 'border-[#E5C78B] ring-2 ring-[#E5C78B]/50 scale-105'
-                    : 'border-transparent opacity-80 hover:opacity-100'
-                }`}
+                onClick={() => setIsVisitModalOpen(true)}
+                className="bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold px-6 py-3.5 rounded-2xl shadow-md hover:shadow-emerald-600/20 transition active:scale-95 flex items-center justify-center gap-2 text-sm sm:text-base cursor-pointer"
               >
-                {rental.video_thumbnail || images[0] ? (
-                  <img
-                    src={rental.video_thumbnail || images[0]}
-                    alt="Miniature vidéo"
-                    className="w-full h-full object-cover opacity-60"
-                  />
-                ) : null}
-                <div className="absolute inset-0 flex flex-col items-center justify-center text-white">
-                  <div className="w-7 h-7 rounded-full bg-[#E5C78B] text-[#123C32] flex items-center justify-center shadow-md">
-                    <Play className="w-3.5 h-3.5 fill-current ml-0.5" />
-                  </div>
-                  <span className="text-[10px] font-bold mt-1 text-[#E5C78B]">Vidéo</span>
-                </div>
+                <Calendar className="w-4 h-4 shrink-0" />
+                <span>Planifier une visite</span>
               </button>
-            )}
 
-            {images.map((imgUrl, idx) => (
-              <button
-                key={idx}
-                onClick={() => {
-                  setMediaMode('photos');
-                  setActiveImageIndex(idx);
-                }}
-                className={`relative w-24 h-20 rounded-2xl overflow-hidden flex-shrink-0 border-2 transition cursor-pointer ${
-                  mediaMode === 'photos' && activeImageIndex === idx
-                    ? 'border-blue-600 scale-105'
-                    : 'border-transparent opacity-70 hover:opacity-100'
-                }`}
-              >
-                <img src={imgUrl} alt="" className="w-full h-full object-cover" />
-              </button>
-            ))}
+              {hostWhatsapp && (
+                <a
+                  href={hostWhatsapp}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="bg-[#25D366] hover:bg-[#1ebe5d] text-white font-extrabold px-4 py-3.5 rounded-2xl shadow-xs transition active:scale-95 flex items-center justify-center gap-2 text-xs sm:text-sm"
+                >
+                  <MessageCircle className="w-4 h-4 fill-current shrink-0" />
+                  <span>WhatsApp</span>
+                </a>
+              )}
+            </div>
           </div>
         </section>
 
         {/* 📑 DISPOSITION DES DÉTAILS */}
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-10">
-          
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
           {/* COLONNE GAUCHE : DÉTAILS DU LOGEMENT */}
           <div className="lg:col-span-2 space-y-8">
-            <div>
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2 text-sm font-semibold text-blue-600 uppercase tracking-wide">
-                  <span>📍 {rental.city || 'Abidjan'}</span>
-                  {rental.locality && <span>• {rental.locality}</span>}
-                  {rental.quarter && <span>• {rental.quarter}</span>}
-                </div>
-
-                <div className="flex items-center gap-2">
-                  <span className="text-xs font-black px-2.5 py-1 rounded-xl bg-slate-900 text-white shadow-sm">
-                    Version {rental.version || 1}
-                  </span>
-                  <button
-                    onClick={() => setIsHistoryModalOpen(true)}
-                    className="text-xs text-slate-500 hover:text-slate-800 underline font-semibold"
-                  >
-                    Historique
-                  </button>
-                </div>
-              </div>
-
-              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mt-1">
-                <h1 className="text-3xl font-extrabold text-slate-800">
-                  {rental.title}
-                </h1>
-                {isOwner && (
-                  <button
-                    onClick={() => setIsEditModalOpen(true)}
-                    className="self-start sm:self-auto bg-blue-50 hover:bg-blue-100 text-blue-600 border border-blue-200 px-4 py-2 rounded-xl text-xs font-bold transition flex items-center gap-1.5 shadow-sm"
-                  >
-                    <span>✏️</span> Modifier ce logement
-                  </button>
-                )}
-              </div>
-            </div>
-
             {/* SPÉCIFICATIONS DU BAIL */}
-            <div className="flex flex-wrap gap-4 py-4 border-y border-slate-200 text-slate-600 text-sm font-medium">
-              <div className="flex items-center gap-2 bg-white px-4 py-2.5 rounded-2xl shadow-sm border border-slate-100">
+            <div className="flex flex-wrap gap-3">
+              <div className="flex items-center gap-2 bg-white px-4 py-2.5 rounded-2xl shadow-2xs border border-slate-200 text-slate-700 text-sm font-semibold">
                 <span>🛏</span>
                 <span>{(rental.living_rooms || 0) + (rental.bedrooms || 0) || 1} Pièce(s)</span>
               </div>
               {rental.bedrooms && (
-                <div className="flex items-center gap-2 bg-white px-4 py-2.5 rounded-2xl shadow-sm border border-slate-100">
+                <div className="flex items-center gap-2 bg-white px-4 py-2.5 rounded-2xl shadow-2xs border border-slate-200 text-slate-700 text-sm font-semibold">
                   <span>🛌</span>
                   <span>{rental.bedrooms} Chambre(s)</span>
                 </div>
               )}
               {rental.bathrooms && (
-                <div className="flex items-center gap-2 bg-white px-4 py-2.5 rounded-2xl shadow-sm border border-slate-100">
+                <div className="flex items-center gap-2 bg-white px-4 py-2.5 rounded-2xl shadow-2xs border border-slate-200 text-slate-700 text-sm font-semibold">
                   <span>🚿</span>
                   <span>{rental.bathrooms} Salle(s) de bain</span>
                 </div>
               )}
               {rental.total_area && (
-                <div className="flex items-center gap-2 bg-white px-4 py-2.5 rounded-2xl shadow-sm border border-slate-100">
+                <div className="flex items-center gap-2 bg-white px-4 py-2.5 rounded-2xl shadow-2xs border border-slate-200 text-slate-700 text-sm font-semibold">
                   <span>📐</span>
                   <span>{rental.total_area} m²</span>
                 </div>
               )}
-              <div className="flex items-center gap-2 bg-white px-4 py-2.5 rounded-2xl shadow-sm border border-slate-100">
+              <div className="flex items-center gap-2 bg-white px-4 py-2.5 rounded-2xl shadow-2xs border border-slate-200 text-slate-700 text-sm font-semibold">
                 <span>🛋</span>
                 <span>{rental.furnished ? 'Meublé' : 'Non meublé'}</span>
               </div>
-
-              {rental.living_rooms && (
-                <div className="flex items-center gap-2 bg-white px-4 py-2.5 rounded-2xl shadow-sm border border-slate-100">
-                  <span>🛋️</span>
-                  <span>{rental.living_rooms} Salle de séjour</span>
-                </div>
-              )}
-
               {rental.minimum_lease_months && (
-                <div className="flex items-center gap-2 bg-white px-4 py-2.5 rounded-2xl shadow-sm border border-slate-100">
+                <div className="flex items-center gap-2 bg-white px-4 py-2.5 rounded-2xl shadow-2xs border border-slate-200 text-slate-700 text-sm font-semibold">
                   <span>📜</span>
                   <span>{rental.minimum_lease_months} mois de bail minimum</span>
                 </div>
@@ -453,55 +419,12 @@ export default function RentalDetailPage() {
             </div>
 
             {/* DESCRIPTION */}
-            <div className="space-y-3">
+            <div className="bg-white p-6 rounded-3xl border border-slate-200/80 shadow-2xs space-y-3">
               <h3 className="text-xl font-bold text-slate-800">Description du bien</h3>
               <p className="text-slate-600 leading-relaxed whitespace-pre-line">
-                {rental.description || "Aucune description renseignée pour cette location."}
+                {rental.description || 'Aucune description renseignée pour cette location.'}
               </p>
             </div>
-
-            {/* 🎬 VISITE VIDÉO IMMERSIVE IMOYA */}
-            {rental.video_url && (
-              <div className="bg-gradient-to-br from-slate-900 via-slate-950 to-[#123C32] text-white p-6 sm:p-7 rounded-3xl shadow-xl border border-white/10 space-y-4">
-                <div className="flex items-center justify-between flex-wrap gap-2">
-                  <div className="flex items-center gap-2.5">
-                    <div className="p-2 rounded-xl bg-[#E5C78B] text-[#123C32]">
-                      <Clapperboard className="w-5 h-5" />
-                    </div>
-                    <div>
-                      <h3 className="font-bold text-base sm:text-lg text-white flex items-center gap-2">
-                        <span>Visite Vidéo du logement</span>
-                        <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-[#E5C78B] text-[#123C32]">
-                          Réels IMOYA
-                        </span>
-                      </h3>
-                      <p className="text-xs text-slate-400">
-                        Découvrez la location en immersion vidéo réelle.
-                      </p>
-                    </div>
-                  </div>
-
-                  <button
-                    type="button"
-                    onClick={() => navigate('/reels')}
-                    className="px-4 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-[#E5C78B] font-bold text-xs flex items-center gap-1.5 border border-white/20 transition active:scale-95 cursor-pointer"
-                  >
-                    <Play className="w-3.5 h-3.5 fill-current" />
-                    <span>Ouvrir dans les Réels →</span>
-                  </button>
-                </div>
-
-                <div className="relative max-w-lg mx-auto aspect-9/16 sm:aspect-16/9 rounded-2xl overflow-hidden bg-black border border-white/10 shadow-2xl">
-                  <video
-                    src={rental.video_url}
-                    poster={rental.video_thumbnail || images[0] || undefined}
-                    controls
-                    playsInline
-                    className="w-full h-full object-contain"
-                  />
-                </div>
-              </div>
-            )}
 
             {/* AMÉNAGEMENTS ET ÉQUIPEMENTS */}
             <div className="space-y-4">
@@ -511,7 +434,7 @@ export default function RentalDetailPage() {
                   {parsedAmenities.map((amenity, idx) => (
                     <div
                       key={idx}
-                      className="flex items-center gap-3 bg-white px-4 py-3 rounded-2xl shadow-sm border border-slate-100"
+                      className="flex items-center gap-3 bg-white px-4 py-3 rounded-2xl shadow-2xs border border-slate-200"
                     >
                       <span className="text-xl">{amenity.icon}</span>
                       <span className="font-medium text-slate-800">{amenity.label}</span>
@@ -529,11 +452,9 @@ export default function RentalDetailPage() {
 
           {/* COLONNE DROITE : WIDGET TARIF ET ACTION DE VISITE */}
           <div className="lg:col-span-1">
-            <div className="sticky top-24 bg-white rounded-3xl p-6 shadow-xl border border-slate-100 space-y-6">
-              
-              {/* TARIFICATION MENSUELLE & DEPOSIT */}
+            <div className="sticky top-20 bg-white rounded-3xl p-6 shadow-md border border-slate-200/90 space-y-5">
               <div className="border-b border-slate-100 pb-4">
-                <span className="text-xs font-bold text-blue-600 uppercase tracking-wider block mb-1">
+                <span className="text-xs font-bold text-emerald-700 uppercase tracking-wider block mb-1">
                   Loyer Mensuel
                 </span>
                 <div className="flex items-baseline justify-between">
@@ -546,75 +467,113 @@ export default function RentalDetailPage() {
                 {rental.deposit && (
                   <div className="mt-3 text-xs bg-slate-50 p-2.5 rounded-xl border border-slate-100 text-slate-600 flex justify-between">
                     <span>Caution / Dépôt :</span>
-                    <span className="font-bold text-slate-800">{Number(rental.deposit).toLocaleString('fr-FR')} FCFA</span>
+                    <span className="font-bold text-slate-800">
+                      {Number(rental.deposit).toLocaleString('fr-FR')} FCFA
+                    </span>
                   </div>
                 )}
               </div>
 
-              {/* ACTION PRINCIPALE : PLANIFIER UNE VISITE */}
               <div className="space-y-3">
-                {/* ACTION PRINCIPALE : PLANIFIER UNE VISITE */}
                 <button
                   type="button"
                   onClick={() => setIsVisitModalOpen(true)}
-                  className="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3.5 rounded-2xl shadow-lg hover:shadow-blue-500/25 transition active:scale-95 flex items-center justify-center gap-2"
+                  className="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold py-3.5 rounded-2xl shadow-md transition active:scale-95 flex items-center justify-center gap-2 cursor-pointer"
                 >
-                  <span>📅</span> Planifier une visite
+                  <Calendar className="w-4 h-4" />
+                  <span>Planifier une visite</span>
                 </button>
 
-                {/* ACTIONS SECONDAIRES : WHATSAPP, APPEL & PROFIL PROPRIÉTAIRE */}
-                {(() => {
-                  const hostPhone = getHostPhone(rental.host);
-                  const hostWhatsapp = buildWhatsAppUrl(
-                    hostPhone,
-                    buildPropertyWhatsAppMessage(rental)
-                  );
-                  const hostTargetId = rental.host?.entity_id || rental.host?.id || rental.host_id;
-                  return (
-                    <>
-                      {hostWhatsapp && (
-                        <a
-                          href={hostWhatsapp}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="w-full bg-[#25D366] hover:bg-[#1ebe5d] text-white font-extrabold py-3.5 rounded-2xl shadow-sm transition active:scale-95 flex items-center justify-center gap-2 text-xs sm:text-sm"
-                        >
-                          <MessageCircle className="w-4 h-4 fill-current" />
-                          <span>Contacter sur WhatsApp</span>
-                        </a>
-                      )}
-                      {hostPhone && (
-                        <a
-                          href={`tel:${hostPhone}`}
-                          className="w-full bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold py-3 rounded-2xl text-xs transition flex items-center justify-center gap-2"
-                        >
-                          <Phone className="w-3.5 h-3.5" />
-                          <span>Appeler ({hostPhone})</span>
-                        </a>
-                      )}
-                      {hostTargetId && (
-                        <button
-                          type="button"
-                          onClick={() =>
-                            navigate(`/hosts/${hostTargetId}?fromProperty=${encodeURIComponent(rental.id)}`)
-                          }
-                          className="w-full bg-[#F8F6F0] hover:bg-[#123C32] text-[#123C32] hover:text-[#E5C78B] border border-[#123C32]/20 font-bold py-2.5 rounded-2xl text-xs transition cursor-pointer"
-                        >
-                          Voir le profil & les annonces du propriétaire
-                        </button>
-                      )}
-                    </>
-                  );
-                })()}
+                {hostWhatsapp && (
+                  <a
+                    href={hostWhatsapp}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="w-full bg-[#25D366] hover:bg-[#1ebe5d] text-white font-extrabold py-3 rounded-2xl shadow-xs transition active:scale-95 flex items-center justify-center gap-2 text-xs sm:text-sm"
+                  >
+                    <MessageCircle className="w-4 h-4 fill-current" />
+                    <span>Contacter sur WhatsApp</span>
+                  </a>
+                )}
+
+                {hostPhone && (
+                  <a
+                    href={`tel:${hostPhone}`}
+                    className="w-full bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold py-2.5 rounded-2xl text-xs transition flex items-center justify-center gap-2"
+                  >
+                    <Phone className="w-3.5 h-3.5" />
+                    <span>Appeler ({hostPhone})</span>
+                  </a>
+                )}
+
+                {hostTargetId && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      navigate(`/hosts/${hostTargetId}?fromProperty=${encodeURIComponent(rental.id)}`)
+                    }
+                    className="w-full bg-[#F8F6F0] hover:bg-[#123C32] text-[#123C32] hover:text-[#E5C78B] border border-[#123C32]/20 font-bold py-2.5 rounded-2xl text-xs transition cursor-pointer"
+                  >
+                    Voir le profil & les annonces du propriétaire
+                  </button>
+                )}
               </div>
 
+              <div className="pt-3 border-t border-slate-100 space-y-2 text-[11px] text-slate-500">
+                <div className="flex items-center gap-2">
+                  <ShieldCheck className="w-4 h-4 text-emerald-600 shrink-0" />
+                  <span>Visite accompagnée avec le propriétaire ou l'agence</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <Clock className="w-4 h-4 text-emerald-600 shrink-0" />
+                  <span>Rappel WhatsApp automatique le matin de la visite</span>
+                </div>
+              </div>
             </div>
           </div>
-
         </div>
       </main>
 
-      {/* MODAL DE DEMANDE DE VISITE */}
+      {/* 📱 BARRE D'ACTION FLOTTANTE MOBILE */}
+      <div className="lg:hidden fixed bottom-[82px] md:bottom-4 inset-x-3 z-30">
+        <div className="max-w-lg mx-auto bg-white/95 backdrop-blur-xl border border-slate-200/90 rounded-2xl px-4 py-3 shadow-[0_10px_30px_rgba(15,23,42,0.16)] flex items-center justify-between gap-3">
+          <div className="min-w-0">
+            <p className="text-[11px] font-bold text-slate-400 uppercase truncate">
+              Location Mensuelle
+            </p>
+            <div className="flex items-baseline gap-1">
+              <span className="text-base sm:text-lg font-black text-[#123C32]">
+                {formattedPrice} FCFA
+              </span>
+              <span className="text-[11px] font-semibold text-slate-500">/ mois</span>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2 shrink-0">
+            {hostWhatsapp && (
+              <a
+                href={hostWhatsapp}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="Contacter sur WhatsApp"
+                className="w-11 h-11 rounded-xl bg-[#25D366] hover:bg-[#1ebe5d] text-white flex items-center justify-center shadow-xs transition active:scale-95"
+              >
+                <MessageCircle className="w-5 h-5 fill-current" />
+              </a>
+            )}
+            <button
+              type="button"
+              onClick={() => setIsVisitModalOpen(true)}
+              className="bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold px-4 py-3 rounded-xl shadow-sm transition active:scale-95 flex items-center gap-1.5 text-xs sm:text-sm cursor-pointer"
+            >
+              <Calendar className="w-4 h-4 shrink-0" />
+              <span>Planifier une visite</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {/* MODALS */}
       <VisitRequestModal
         isOpen={isVisitModalOpen}
         onClose={() => setIsVisitModalOpen(false)}
@@ -634,6 +593,16 @@ export default function RentalDetailPage() {
         onClose={() => setIsHistoryModalOpen(false)}
         title={`Historique de : ${rental.title}`}
         historyEndpoint={`/rentals/${rental.entity_id || rental.id}/history`}
+      />
+
+      <ImageManagerModal
+        isOpen={isPhotosModalOpen}
+        onClose={() => setIsPhotosModalOpen(false)}
+        property={rental}
+        isRental={true}
+        onImagesUpdated={(updatedImages) => {
+          setRental((prev) => ({ ...prev, images: updatedImages }));
+        }}
       />
 
       <BoostModal
