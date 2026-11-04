@@ -43,6 +43,8 @@ import {
   Share2,
   Clock,
   BadgeCheck,
+  Clapperboard,
+  Play,
 } from 'lucide-react';
 import { getPropertyImages } from '../utils/propertyHelpers';
 
@@ -71,6 +73,7 @@ export default function PropertyDetailPage() {
   const [property, setProperty] = useState(null);
   const [loading, setLoading] = useState(true);
   const [activeImageIndex, setActiveImageIndex] = useState(0);
+  const [mediaMode, setMediaMode] = useState('photos'); // 'photos' | 'video'
   const [bookingOpen, setBookingOpen] = useState(false);
   const [shareCopied, setShareCopied] = useState(false);
 
@@ -428,60 +431,148 @@ export default function PropertyDetailPage() {
       )}
 
       <main className="max-w-7xl mx-auto px-4 md:px-8 pt-5">
-        {/* 🖼️ GALERIE PHOTO ÉPURÉE */}
+        {/* 🖼️ CARROUSEL PHOTOS & VIDÉO */}
         <section className="mb-6">
+          {/* Commutateur Photos / Vidéo si une vidéo est disponible */}
+          {property.video_url && (
+            <div className="flex items-center gap-2 mb-3">
+              <button
+                type="button"
+                onClick={() => setMediaMode('photos')}
+                className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-2 transition cursor-pointer shadow-xs ${
+                  mediaMode === 'photos'
+                    ? 'bg-[#123C32] text-white shadow-sm'
+                    : 'bg-white text-slate-700 hover:bg-slate-100 border border-slate-200'
+                }`}
+              >
+                <Camera className="w-4 h-4 text-[#E5C78B]" />
+                <span>Photos ({images.length})</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setMediaMode('video')}
+                className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-2 transition cursor-pointer shadow-xs ${
+                  mediaMode === 'video'
+                    ? 'bg-[#123C32] text-[#E5C78B] shadow-sm ring-2 ring-[#E5C78B]'
+                    : 'bg-white text-slate-700 hover:bg-slate-100 border border-slate-200'
+                }`}
+              >
+                <Clapperboard className="w-4 h-4 text-[#E5C78B]" />
+                <span>Vidéo</span>
+                <span className="w-2 h-2 rounded-full bg-[#E5C78B] animate-pulse" />
+              </button>
+            </div>
+          )}
+
           <div className="relative h-[300px] sm:h-[380px] md:h-[460px] w-full rounded-3xl overflow-hidden shadow-sm border border-slate-200 bg-slate-900">
-            <img
-              src={images[activeImageIndex]}
-              alt={property.title}
-              className="w-full h-full object-cover transition-all duration-300"
-            />
-
-            {/* Badge catégorie + compteur photos */}
-            <div className="absolute top-4 left-4 flex items-center gap-2">
-              <span className="px-3 py-1.5 rounded-full text-xs font-extrabold bg-[#123C32]/90 text-[#E5C78B] backdrop-blur-md shadow-sm">
-                {categoryBadgeLabel}
-              </span>
-              {property.is_boosted && (
-                <span className="px-2.5 py-1 rounded-full text-xs font-bold bg-amber-500 text-white shadow-sm flex items-center gap-1">
-                  <Zap className="w-3 h-3 fill-current" /> À la Une
-                </span>
-              )}
-            </div>
-
-            <div className="absolute bottom-4 right-4 px-3 py-1.5 rounded-full bg-black/65 text-white text-xs font-semibold backdrop-blur-md">
-              {activeImageIndex + 1} / {images.length}
-            </div>
-
-            {images.length > 1 && (
+            {mediaMode === 'video' && property.video_url ? (
+              <video
+                src={property.video_url}
+                poster={property.video_thumbnail || images[0] || undefined}
+                controls
+                autoPlay
+                playsInline
+                className="w-full h-full object-contain bg-black"
+              />
+            ) : (
               <>
-                <button
-                  onClick={() => setActiveImageIndex((prev) => (prev === 0 ? images.length - 1 : prev - 1))}
-                  className="absolute left-4 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-white/85 hover:bg-white backdrop-blur shadow flex items-center justify-center cursor-pointer transition"
-                  aria-label="Photo précédente"
-                >
-                  <ChevronLeft className="w-5 h-5 text-slate-800" />
-                </button>
-                <button
-                  onClick={() => setActiveImageIndex((prev) => (prev === images.length - 1 ? 0 : prev + 1))}
-                  className="absolute right-4 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-white/85 hover:bg-white backdrop-blur shadow flex items-center justify-center cursor-pointer transition"
-                  aria-label="Photo suivante"
-                >
-                  <ChevronRight className="w-5 h-5 text-slate-800" />
-                </button>
+                <img
+                  src={images[activeImageIndex]}
+                  alt={property.title}
+                  className="w-full h-full object-cover transition-all duration-300"
+                />
+
+                {/* Badge catégorie + compteur photos */}
+                <div className="absolute top-4 left-4 flex items-center gap-2">
+                  <span className="px-3 py-1.5 rounded-full text-xs font-extrabold bg-[#123C32]/90 text-[#E5C78B] backdrop-blur-md shadow-sm">
+                    {categoryBadgeLabel}
+                  </span>
+                  {property.is_boosted && (
+                    <span className="px-2.5 py-1 rounded-full text-xs font-bold bg-amber-500 text-white shadow-sm flex items-center gap-1">
+                      <Zap className="w-3 h-3 fill-current" /> À la Une
+                    </span>
+                  )}
+                </div>
+
+                <div className="absolute top-4 right-4 px-3 py-1.5 rounded-full bg-black/65 text-white text-xs font-semibold backdrop-blur-md">
+                  {activeImageIndex + 1} / {images.length}
+                </div>
+
+                {images.length > 1 && (
+                  <>
+                    <button
+                      onClick={() => setActiveImageIndex((prev) => (prev === 0 ? images.length - 1 : prev - 1))}
+                      className="absolute left-4 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-white/85 hover:bg-white backdrop-blur shadow flex items-center justify-center cursor-pointer transition"
+                      aria-label="Photo précédente"
+                    >
+                      <ChevronLeft className="w-5 h-5 text-slate-800" />
+                    </button>
+                    <button
+                      onClick={() => setActiveImageIndex((prev) => (prev === images.length - 1 ? 0 : prev + 1))}
+                      className="absolute right-4 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-white/85 hover:bg-white backdrop-blur shadow flex items-center justify-center cursor-pointer transition"
+                      aria-label="Photo suivante"
+                    >
+                      <ChevronRight className="w-5 h-5 text-slate-800" />
+                    </button>
+                  </>
+                )}
+
+                {/* Bouton raccourci vidéo flottant dans le carrousel si vidéo disponible */}
+                {property.video_url && (
+                  <button
+                    type="button"
+                    onClick={() => setMediaMode('video')}
+                    className="absolute bottom-4 right-4 px-3.5 py-2 rounded-2xl bg-black/75 hover:bg-black text-white text-xs font-bold backdrop-blur-md border border-white/20 shadow-lg flex items-center gap-2 cursor-pointer transition active:scale-95"
+                  >
+                    <div className="w-6 h-6 rounded-full bg-[#E5C78B] text-[#123C32] flex items-center justify-center">
+                      <Play className="w-3.5 h-3.5 fill-current ml-0.5" />
+                    </div>
+                    <span>Voir la vidéo</span>
+                  </button>
+                )}
               </>
             )}
           </div>
 
-          {/* Miniatures photos */}
-          {images.length > 1 && (
+          {/* Miniatures du carrousel (Vidéo + Photos) */}
+          {(images.length > 1 || property.video_url) && (
             <div className="flex gap-2.5 mt-3 overflow-x-auto pb-1 scrollbar-none items-center">
+              {property.video_url && (
+                <button
+                  type="button"
+                  onClick={() => setMediaMode('video')}
+                  className={`relative w-20 h-16 sm:w-24 sm:h-18 rounded-2xl overflow-hidden flex-shrink-0 border-2 transition bg-slate-900 group cursor-pointer ${
+                    mediaMode === 'video'
+                      ? 'border-[#E5C78B] ring-2 ring-[#E5C78B]/50 scale-105'
+                      : 'border-transparent opacity-80 hover:opacity-100'
+                  }`}
+                >
+                  {property.video_thumbnail || images[0] ? (
+                    <img
+                      src={property.video_thumbnail || images[0]}
+                      alt="Miniature vidéo"
+                      className="w-full h-full object-cover opacity-60"
+                    />
+                  ) : null}
+                  <div className="absolute inset-0 flex flex-col items-center justify-center text-white">
+                    <div className="w-7 h-7 rounded-full bg-[#E5C78B] text-[#123C32] flex items-center justify-center shadow-md">
+                      <Play className="w-3.5 h-3.5 fill-current ml-0.5" />
+                    </div>
+                    <span className="text-[10px] font-bold mt-0.5 text-[#E5C78B]">Vidéo</span>
+                  </div>
+                </button>
+              )}
+
               {images.map((imgUrl, idx) => (
                 <button
                   key={idx}
-                  onClick={() => setActiveImageIndex(idx)}
+                  onClick={() => {
+                    setMediaMode('photos');
+                    setActiveImageIndex(idx);
+                  }}
                   className={`relative w-20 h-16 sm:w-24 sm:h-18 rounded-2xl overflow-hidden flex-shrink-0 border-2 transition cursor-pointer ${
-                    activeImageIndex === idx
+                    mediaMode === 'photos' && activeImageIndex === idx
                       ? 'border-emerald-600 scale-105 shadow-xs'
                       : 'border-transparent opacity-65 hover:opacity-100'
                   }`}
