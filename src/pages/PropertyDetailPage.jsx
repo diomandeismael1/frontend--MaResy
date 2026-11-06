@@ -1,64 +1,69 @@
-import React, { useState, useEffect } from 'react';
-import { useParams, useNavigate, useLocation, useSearchParams } from 'react-router-dom';
+import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import { useParams, useNavigate, useLocation, useSearchParams, Navigate } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
 import api from '../services/api';
 import { toggleFavorite } from '../features/favorites/favoriteSlice';
 import BookingModal from '../components/bookings/BookingModal';
-import EditPropertyModal from '../components/property/EditPropertyModal';
 import ImageManagerModal from '../components/common/ImageManagerModal';
 import VisitRequestModal from '../components/rental_property/VisitRequestModal';
 import BoostModal from '../components/property/BoostModal';
 import ReelCommentsDrawer from '../components/reels/ReelCommentsDrawer';
 import OwnerProfileSection from '../components/property/OwnerProfileSection';
-import {
-  getHostPhone,
-  buildWhatsAppUrl,
-  buildPropertyWhatsAppMessage,
-} from '../utils/whatsapp';
-import {
-  Camera,
-  Pencil,
-  Heart,
-  MapPin,
-  Maximize2,
-  FileText,
-  Zap,
-  BedDouble,
-  ShowerHead,
-  Car,
-  Users,
-  Calendar,
-  CheckCircle2,
-  ShieldCheck,
-  ExternalLink,
-  Phone,
-  MessageCircle,
-  ChevronLeft,
-  ChevronRight,
-  Sparkles,
-  Wifi,
-  Wind,
-  Tv,
-  Utensils,
-  Share2,
-  Clock,
-  BadgeCheck,
-  Clapperboard,
-  Play,
-} from 'lucide-react';
+import { getHostPhone, buildWhatsAppUrl, buildPropertyWhatsAppMessage } from '../utils/whatsapp';
 import { getPropertyImages } from '../utils/propertyHelpers';
+import {
+  Camera, Pencil, Heart, MapPin, Maximize2, FileText, Zap, BedDouble, ShowerHead, Car, Users,
+  Calendar, ShieldCheck, ExternalLink, MessageCircle, ChevronLeft, ChevronRight, Sparkles, Wifi,
+  Wind, Tv, Utensils, Share2, Clock, BadgeCheck, Clapperboard, Play, X, Grid2x2, Check,
+} from 'lucide-react';
 
-// Icônes Lucide pour les commodités
+/* -------------------------------------------------------------------------- */
+/*  Helpers                                                                    */
+/* -------------------------------------------------------------------------- */
+
+const fmt = (n) => Number(n || 0).toLocaleString('fr-FR');
+
 function renderAmenityIcon(name = '') {
-  const clean = name.toLowerCase().trim();
-  if (clean.includes('wifi') || clean.includes('internet')) return <Wifi className="w-5 h-5 text-indigo-600" />;
-  if (clean.includes('clim') || clean.includes('air')) return <Wind className="w-5 h-5 text-sky-500" />;
-  if (clean.includes('tv') || clean.includes('télé')) return <Tv className="w-5 h-5 text-purple-500" />;
-  if (clean.includes('cuisine')) return <Utensils className="w-5 h-5 text-amber-500" />;
-  if (clean.includes('parking') || clean.includes('garage')) return <Car className="w-5 h-5 text-slate-600" />;
-  if (clean.includes('securit') || clean.includes('gardien')) return <ShieldCheck className="w-5 h-5 text-emerald-600" />;
-  return <Sparkles className="w-5 h-5 text-amber-500" />;
+  const c = String(name).toLowerCase().trim();
+  const cls = 'w-5 h-5';
+  if (c.includes('wifi') || c.includes('internet')) return <Wifi className={`${cls} text-indigo-600`} />;
+  if (c.includes('clim') || c.includes('air')) return <Wind className={`${cls} text-sky-500`} />;
+  if (c.includes('tv') || c.includes('télé')) return <Tv className={`${cls} text-purple-500`} />;
+  if (c.includes('cuisine')) return <Utensils className={`${cls} text-amber-500`} />;
+  if (c.includes('parking') || c.includes('garage')) return <Car className={`${cls} text-slate-600`} />;
+  if (c.includes('securit') || c.includes('sécurit') || c.includes('gardien'))
+    return <ShieldCheck className={`${cls} text-emerald-600`} />;
+  return <Sparkles className={`${cls} text-amber-500`} />;
 }
+
+/** Bloc de section : titre + contenu, séparé par un filet, sans carte supplémentaire. */
+function Section({ id, title, subtitle, action, children }) {
+  return (
+    <section id={id} className="scroll-mt-32 py-8 first:pt-0 border-b border-slate-200 last:border-b-0">
+      <div className="flex items-end justify-between gap-3 mb-5">
+        <div className="min-w-0">
+          <h2 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">{title}</h2>
+          {subtitle && <p className="text-sm text-slate-500 mt-1">{subtitle}</p>}
+        </div>
+        {action}
+      </div>
+      {children}
+    </section>
+  );
+}
+
+function InfoRow({ label, children }) {
+  return (
+    <div className="flex items-start justify-between gap-4 py-3 border-b border-slate-100 last:border-b-0 text-sm">
+      <dt className="text-slate-500">{label}</dt>
+      <dd className="font-semibold text-slate-900 text-right">{children}</dd>
+    </div>
+  );
+}
+
+/* -------------------------------------------------------------------------- */
+/*  Page                                                                       */
+/* -------------------------------------------------------------------------- */
 
 export default function PropertyDetailPage() {
   const { id } = useParams();
@@ -72,134 +77,129 @@ export default function PropertyDetailPage() {
 
   const [property, setProperty] = useState(null);
   const [loading, setLoading] = useState(true);
-  const [activeImageIndex, setActiveImageIndex] = useState(0);
+  const [notFound, setNotFound] = useState(false);
+
   const [mediaMode, setMediaMode] = useState('photos'); // 'photos' | 'video'
-  const [bookingOpen, setBookingOpen] = useState(false);
+  const [lightboxIndex, setLightboxIndex] = useState(null);
+  const [activeSection, setActiveSection] = useState('overview');
   const [shareCopied, setShareCopied] = useState(false);
 
-  // Widget réservation
   const [checkIn, setCheckIn] = useState('');
   const [checkOut, setCheckOut] = useState('');
 
-  // Modals
+  const [bookingOpen, setBookingOpen] = useState(false);
   const [isVisitModalOpen, setIsVisitModalOpen] = useState(false);
-  const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [isPhotosModalOpen, setIsPhotosModalOpen] = useState(false);
   const [isBoostModalOpen, setIsBoostModalOpen] = useState(false);
 
-  // Auth & Permissions
   const { user, isAuthenticated } = useSelector((state) => state.auth);
-  const isOwner = Boolean(
-    user &&
-    (user.id === property?.host_id ||
-      user.id === property?.host?.id ||
-      user.entity_id === property?.host?.entity_id ||
-      user.role === 'agency' ||
-      user.role === 'real_estate_company' ||
-      user.role === 'host')
-  );
-
-  // Favoris Redux avec matching multi-identifiants
   const favorites = useSelector((state) => state.favorites?.favorites || []);
-  const isFavorite = favorites.some((item) => {
-    const itemId = String(item?.id || item?.property_id || item?.rental_property_id || item?.favorite_id || '');
-    return Boolean(id && itemId === String(id));
-  });
 
-  const handleToggleFavorite = () => {
-    if (!isAuthenticated && !user) {
-      navigate(`/login?redirect=${encodeURIComponent(window.location.pathname)}`, {
-        state: { from: window.location.pathname, message: 'Connectez-vous pour ajouter ce bien à vos favoris.' },
-      });
-      return;
-    }
-    const isDedicatedRental = Boolean(
-      property?.is_rental === true ||
-      property?.rental_property_id ||
-      property?.financials?.total_upfront !== undefined
-    );
-    dispatch(toggleFavorite({ ...property, id, is_rental: isDedicatedRental }));
-  };
+  /* ----------------------------- Chargement ----------------------------- */
 
-  const handleShare = async () => {
-    const shareUrl = window.location.href;
-    if (navigator.share) {
-      try {
-        await navigator.share({
-          title: property?.title || 'Annonce IMOYA',
-          text: `Découvrez "${property?.title}" sur IMOYA`,
-          url: shareUrl,
-        });
-        return;
-      } catch {
-        // Fallback copie presse-papier
-      }
-    }
-    try {
-      await navigator.clipboard.writeText(shareUrl);
-      setShareCopied(true);
-      setTimeout(() => setShareCopied(false), 2500);
-    } catch {}
-  };
-
-  const fetchProperty = async () => {
+  const fetchProperty = useCallback(async () => {
     try {
       setLoading(true);
       let data;
       try {
-        const res = await api.get(`/properties/${id}`);
-        data = res.data;
-      } catch (firstErr) {
-        const res = await api.get(`/rentals/${id}`);
-        data = res.data;
+        data = (await api.get(`/properties/${id}`)).data;
+      } catch {
+        data = (await api.get(`/rentals/${id}`)).data;
       }
       setProperty(data);
+      setNotFound(false);
     } catch (err) {
       console.error('Erreur de chargement du logement :', err);
+      setNotFound(true);
     } finally {
       setLoading(false);
     }
-  };
+  }, [id]);
 
   useEffect(() => {
     fetchProperty();
     window.addEventListener('app:refresh', fetchProperty);
     return () => window.removeEventListener('app:refresh', fetchProperty);
-  }, [id]);
+  }, [fetchProperty]);
 
   useEffect(() => {
-    if (urlCommentId) {
-      setHighlightCommentId(urlCommentId);
-    }
+    if (urlCommentId) setHighlightCommentId(urlCommentId);
   }, [urlCommentId]);
 
+  // Scroll automatique vers les commentaires (lien de notification)
   useEffect(() => {
     if (loading || !property) return undefined;
-    if (location.hash === '#comments' || Boolean(urlCommentId)) {
-      const timer = setTimeout(() => {
-        const commentsSection = document.getElementById('comments');
-        if (commentsSection && typeof commentsSection.scrollIntoView === 'function') {
-          commentsSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        }
+    if (location.hash === '#comments' || urlCommentId) {
+      const t = setTimeout(() => {
+        document.getElementById('comments')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
       }, 100);
-      return () => clearTimeout(timer);
+      return () => clearTimeout(t);
     }
     return undefined;
   }, [loading, property, location.hash, urlCommentId]);
 
-  if (loading) {
+  // Scrollspy : met en surbrillance l'onglet de la section visible
+  useEffect(() => {
+    if (loading || !property) return undefined;
+    const ids = ['overview', 'amenities', 'conditions', 'location-map', 'owner-section', 'comments'];
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((e) => e.isIntersecting && setActiveSection(e.target.id));
+      },
+      { rootMargin: '-30% 0px -60% 0px' }
+    );
+    ids.forEach((s) => {
+      const el = document.getElementById(s);
+      if (el) observer.observe(el);
+    });
+    return () => observer.disconnect();
+  }, [loading, property]);
+
+  // Clavier pour la galerie plein écran
+  const images = useMemo(() => (property ? getPropertyImages(property) : []), [property]);
+
+  useEffect(() => {
+    if (lightboxIndex === null) return undefined;
+    const onKey = (e) => {
+      if (e.key === 'Escape') setLightboxIndex(null);
+      if (e.key === 'ArrowRight') setLightboxIndex((i) => (i + 1) % images.length);
+      if (e.key === 'ArrowLeft') setLightboxIndex((i) => (i - 1 + images.length) % images.length);
+    };
+    document.addEventListener('keydown', onKey);
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.removeEventListener('keydown', onKey);
+      document.body.style.overflow = '';
+    };
+  }, [lightboxIndex, images.length]);
+
+  /* ------------------------------ États vides ----------------------------- */
+
+  if (loading && !property) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-slate-50">
         <div className="animate-spin rounded-full h-12 w-12 border-4 border-emerald-600 border-t-transparent" />
       </div>
     );
   }
+  if (notFound || !property) return <Navigate to="*" replace />;
 
-  if (!property) {
-    return navigate('*');
-  }
+  /* ------------------------------ Dérivés -------------------------------- */
 
-  // Détection du type d'annonce
+  const hostId = property.host?.id || property.host_id;
+  // Propriétaire = uniquement l'auteur de l'annonce (plus de droits par simple rôle)
+  const isOwner = Boolean(
+    user &&
+      (user.id === property.host_id ||
+        user.id === property.host?.id ||
+        (user.entity_id && user.entity_id === property.host?.entity_id))
+  );
+
+  const isFavorite = favorites.some((item) => {
+    const itemId = String(item?.id || item?.property_id || item?.rental_property_id || item?.favorite_id || '');
+    return Boolean(id && itemId === String(id));
+  });
+
   const listingType = property.listing_type || (property.price_per_month ? 'rental' : 'residence');
   const isLand = listingType === 'sale_land' || listingType === 'rent_land';
   const isSaleHouse = listingType === 'sale_house';
@@ -208,222 +208,210 @@ export default function PropertyDetailPage() {
   const isUnavailable = property.status === 'sold' || property.status === 'archived';
 
   const effectivePrice = isSale
-    ? (property.price ?? property.price_per_night ?? 0)
-    : (isRental
-        ? (property.price_per_month ?? property.monthly_rent ?? property.price ?? 0)
-        : (property.price_per_night ?? property.price ?? 0));
-
-  const priceUnitLabel = isSale ? 'Prix global' : (isRental ? '/ mois' : '/ nuit');
-  const categoryBadgeLabel = isLand
-    ? (listingType === 'rent_land' ? 'Location Terrain' : 'Terrain à vendre')
-    : isSaleHouse
-    ? 'Vente Immobilière'
+    ? property.price ?? property.price_per_night ?? 0
     : isRental
-    ? 'Location longue durée'
+    ? property.price_per_month ?? property.monthly_rent ?? property.price ?? 0
+    : property.price_per_night ?? property.price ?? 0;
+
+  const priceUnitLabel = isSale ? 'prix global' : isRental ? '/ mois' : '/ nuit';
+  const categoryLabel = isLand
+    ? listingType === 'rent_land' ? 'Terrain à louer' : 'Terrain à vendre'
+    : isSaleHouse ? 'Vente immobilière'
+    : isRental ? 'Location longue durée'
     : 'Résidence meublée';
 
-  const images = getPropertyImages(property);
+  const needsVisit = isSale || isRental;
+  const primaryLabel = needsVisit
+    ? isSale ? 'Planifier une visite' : 'Demander une visite'
+    : null; // calculé plus bas pour les séjours (dépend des nuits)
 
-  // Normalisation des équipements
-  let parsedAmenities = [];
+  // Équipements
+  let amenities = [];
   if (Array.isArray(property.amenities)) {
-    parsedAmenities = property.amenities.map((item) =>
-      typeof item === 'object' && item !== null ? item.name || item.label : item
-    );
+    amenities = property.amenities.map((a) => (typeof a === 'object' && a !== null ? a.name || a.label : a)).filter(Boolean);
   } else if (typeof property.amenities === 'string') {
     try {
       const parsed = JSON.parse(property.amenities);
-      if (Array.isArray(parsed)) parsedAmenities = parsed;
+      if (Array.isArray(parsed)) amenities = parsed;
     } catch {
-      parsedAmenities = property.amenities.split(',').map((s) => s.trim()).filter(Boolean);
+      amenities = property.amenities.split(',').map((s) => s.trim()).filter(Boolean);
     }
   }
 
-  // Coordonnées GPS (par défaut Abidjan : Plateau 5.32° N, -4.01° W)
+  // Carte (par défaut : Abidjan Plateau)
   const latitude = property.latitude || property.lat || 5.3261;
   const longitude = property.longitude || property.lng || -4.0197;
   const mapEmbedUrl = `https://www.openstreetmap.org/export/embed.html?bbox=${Number(longitude) - 0.01}%2C${Number(latitude) - 0.01}%2C${Number(longitude) + 0.01}%2C${Number(latitude) + 0.01}&layer=mapnik&marker=${latitude}%2C${longitude}`;
 
-  const calculateTotalNights = () => {
+  // Séjour
+  const nights = (() => {
     if (!checkIn || !checkOut) return 0;
-    const start = new Date(checkIn);
-    const end = new Date(checkOut);
-    const diff = (end - start) / (1000 * 60 * 60 * 24);
+    const diff = (new Date(checkOut) - new Date(checkIn)) / 86400000;
     return diff > 0 ? diff : 0;
-  };
-  const nights = calculateTotalNights();
+  })();
   const totalPrice = nights * (effectivePrice || 0);
-  const deposit25Amount = Math.round(totalPrice * 0.25);
+  const deposit25 = Math.round(totalPrice * 0.25);
   const todayIso = new Date().toISOString().split('T')[0];
+  const stayLabel = nights > 0 ? `Réserver · ${nights} nuit${nights > 1 ? 's' : ''}` : 'Réserver ce séjour';
 
-  const hostPhone = getHostPhone(property.host);
-  const hostWhatsapp = buildWhatsAppUrl(hostPhone, buildPropertyWhatsAppMessage(property));
+  // Contact
+  const hostWhatsapp = buildWhatsAppUrl(getHostPhone(property.host), buildPropertyWhatsAppMessage(property));
   const hostTargetId = property.host?.entity_id || property.host?.id || property.host_id;
+
+  // Caractéristiques clés
+  const facts = isLand
+    ? [
+        { icon: Maximize2, color: 'text-amber-600', label: 'Superficie', value: `${fmt(property.surface_area)} m²` },
+        { icon: FileText, color: 'text-blue-600', label: 'Titre', value: property.title_deed_type || 'Non spécifié' },
+        { icon: Zap, color: 'text-emerald-600', label: 'Viabilisation', value: property.is_serviced ? 'Viabilisé' : 'Non viabilisé' },
+      ]
+    : [
+        { icon: BedDouble, color: 'text-indigo-600', label: 'Pièces', value: `${property.rooms || property.num_rooms || 1}` },
+        { icon: Maximize2, color: 'text-amber-600', label: 'Superficie', value: property.surface_area ? `${fmt(property.surface_area)} m²` : '—' },
+        { icon: ShowerHead, color: 'text-sky-500', label: 'Salles de bain', value: `${property.bathrooms || 1}` },
+        { icon: Users, color: 'text-slate-600', label: 'Capacité', value: property.max_guests ? `${property.max_guests} pers.` : '—' },
+      ];
+
+  const tabs = [
+    { id: 'overview', label: 'Aperçu' },
+    ...(!isLand ? [{ id: 'amenities', label: `Équipements${amenities.length ? ` (${amenities.length})` : ''}` }] : []),
+    { id: 'conditions', label: 'Conditions' },
+    { id: 'location-map', label: 'Localisation' },
+    { id: 'owner-section', label: 'Propriétaire' },
+    { id: 'comments', label: 'Questions & avis' },
+  ];
+
+  /* ------------------------------ Actions -------------------------------- */
+
+  const goto = (sectionId) => document.getElementById(sectionId)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+
+  const requireAuthRedirect = () =>
+    navigate(`/login?redirect=${encodeURIComponent(window.location.pathname)}`, {
+      state: { from: window.location.pathname, message: 'Connectez-vous pour ajouter ce bien à vos favoris.' },
+    });
+
+  const handleToggleFavorite = () => {
+    if (!isAuthenticated && !user) return requireAuthRedirect();
+    const isDedicatedRental = Boolean(
+      property.is_rental === true || property.rental_property_id || property.financials?.total_upfront !== undefined
+    );
+    dispatch(toggleFavorite({ ...property, id, is_rental: isDedicatedRental }));
+    return undefined;
+  };
+
+  const handleShare = async () => {
+    const url = window.location.href;
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: property.title || 'Annonce IMOYA', text: `Découvrez "${property.title}" sur IMOYA`, url });
+        return;
+      } catch {
+        /* repli : copie */
+      }
+    }
+    try {
+      await navigator.clipboard.writeText(url);
+      setShareCopied(true);
+      setTimeout(() => setShareCopied(false), 2500);
+    } catch {
+      /* ignoré */
+    }
+  };
 
   const handlePrimaryAction = () => {
     if (isUnavailable) return;
-    if (isSale || isRental) {
-      setIsVisitModalOpen(true);
-    } else {
-      setBookingOpen(true);
-    }
+    if (needsVisit) setIsVisitModalOpen(true);
+    else setBookingOpen(true);
   };
 
-  const primaryActionLabel = isSale
-    ? 'Planifier une visite'
-    : isRental
-    ? 'Demander une visite'
-    : nights > 0
-    ? `Réserver (${nights} nuit${nights > 1 ? 's' : ''})`
-    : 'Réserver ce séjour';
+  /* ---------------------------- Blocs réutilisés ------------------------- */
 
-  const scrollToSection = (sectionId) => {
-    const el = document.getElementById(sectionId);
-    if (el) {
-      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }
-  };
+  const priceBlock = (size = 'lg') => (
+    <div className="flex items-baseline gap-1.5">
+      <span className={`${size === 'lg' ? 'text-3xl' : 'text-lg'} font-black text-[#123C32] tracking-tight`}>
+        {fmt(effectivePrice)} FCFA
+      </span>
+      <span className="text-sm font-medium text-slate-500">{priceUnitLabel}</span>
+    </div>
+  );
+
+  const whatsappButton = (full = true) =>
+    hostWhatsapp && (
+      <a
+        href={hostWhatsapp}
+        target="_blank"
+        rel="noopener noreferrer"
+        className={`${full ? 'w-full' : ''} bg-[#25D366] hover:bg-[#1ebe5d] text-white font-bold py-3 px-4 rounded-xl transition active:scale-[0.98] flex items-center justify-center gap-2 text-sm`}
+      >
+        <MessageCircle className="w-4 h-4 fill-current" />
+        <span>Écrire sur WhatsApp</span>
+      </a>
+    );
+
+  const roundBtn =
+    'w-9 h-9 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center transition active:scale-95 cursor-pointer';
+
+  /* ------------------------------- Rendu --------------------------------- */
 
   return (
-    <div className="min-h-screen bg-slate-50 pb-36 lg:pb-20">
-      {/* 🧭 NAVIGATION EN-TÊTE COLLANTE AVEC BOUTON D'ACTION RAPIDE */}
-      <nav className="sticky top-0 z-40 bg-white/90 backdrop-blur-md border-b border-slate-200/80 px-4 md:px-10 py-3 flex items-center justify-between gap-3 shadow-2xs">
-        <div className="flex items-center gap-3 min-w-0">
-          <button
-            onClick={() => navigate(-1)}
-            className="flex items-center gap-2 text-slate-700 hover:text-slate-950 font-semibold transition group shrink-0 cursor-pointer"
-          >
-            <span className="w-9 h-9 rounded-xl bg-slate-100 flex items-center justify-center group-hover:bg-slate-200 transition">
-              <ChevronLeft className="w-5 h-5 text-slate-700" />
-            </span>
-            <span className="hidden sm:inline text-sm">Retour</span>
-          </button>
-
-          <div className="min-w-0 hidden md:block">
-            <h1 className="text-sm font-bold text-slate-800 truncate max-w-xs lg:max-w-md">
-              {property.title}
-            </h1>
-            <p className="text-xs text-emerald-700 font-bold">
-              {Number(effectivePrice || 0).toLocaleString('fr-FR')} FCFA {priceUnitLabel}
-            </p>
-          </div>
-        </div>
-
-        <div className="flex items-center gap-2 shrink-0">
-          {/* Bouton de réservation / demande de visite toujours accessible en haut */}
-          {!isUnavailable && (
-            <button
-              type="button"
-              onClick={handlePrimaryAction}
-              className="bg-[#123C32] hover:bg-[#1a5245] text-[#E5C78B] font-extrabold px-3.5 py-2 rounded-xl text-xs sm:text-sm shadow-sm transition active:scale-95 flex items-center gap-1.5 cursor-pointer"
-            >
-              <Calendar className="w-3.5 h-3.5 shrink-0" />
-              <span>{isSale || isRental ? 'Demander une visite' : 'Réserver'}</span>
-            </button>
-          )}
-
-          {isOwner && (
-            <>
-              <button
-                type="button"
-                onClick={() => setIsBoostModalOpen(true)}
-                className={`px-3 py-2 rounded-xl text-xs font-bold transition flex items-center gap-1.5 shadow-sm cursor-pointer ${
-                  property.is_boosted
-                    ? 'bg-amber-500 hover:bg-amber-600 text-white'
-                    : 'bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white'
-                }`}
-                title="Mettre en avant cette annonce avec Wave ou Mobile Money"
-              >
-                <Zap className="w-3.5 h-3.5 fill-current" />
-                <span className="hidden xl:inline">
-                  {property.is_boosted ? 'Sponsorisé' : 'Sponsoriser'}
-                </span>
-              </button>
-              <button
-                onClick={() => setIsPhotosModalOpen(true)}
-                className="bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 px-3 py-2 rounded-xl text-xs font-bold transition flex items-center gap-1.5 cursor-pointer"
-              >
-                <Camera className="w-3.5 h-3.5" />
-                <span className="hidden sm:inline">Photos</span>
-              </button>
-              <button
-                onClick={() => navigate(`/properties/${property.entity_id || property.id}/edit`)}
-                className="bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 px-3 py-2 rounded-xl text-xs font-bold transition flex items-center gap-1.5 cursor-pointer"
-              >
-                <Pencil className="w-3.5 h-3.5" />
-                <span className="hidden sm:inline">Modifier</span>
-              </button>
-            </>
-          )}
-
-          <button
-            type="button"
-            onClick={handleShare}
-            title="Partager cette annonce"
-            className="w-9 h-9 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center transition active:scale-95 cursor-pointer"
-          >
-            <Share2 className="w-4 h-4" />
-          </button>
-
-          <button
-            type="button"
-            onClick={handleToggleFavorite}
-            aria-label={isFavorite ? 'Retirer des favoris' : 'Ajouter aux favoris'}
-            title={isFavorite ? 'Retirer des favoris' : 'Ajouter aux favoris'}
-            className={`w-9 h-9 rounded-xl flex items-center justify-center transition active:scale-95 shadow-xs cursor-pointer ${
-              isFavorite
-                ? 'bg-rose-50 text-rose-500 border border-rose-200 hover:bg-rose-100'
-                : 'bg-slate-100 hover:bg-rose-50 text-slate-600 hover:text-rose-500'
-            }`}
-          >
-            <Heart className={`w-4 h-4 transition-transform duration-200 ${isFavorite ? 'fill-rose-500 text-rose-500 scale-110' : 'hover:scale-110'}`} />
-          </button>
-        </div>
-      </nav>
-
-      {shareCopied && (
-        <div className="fixed top-16 right-4 z-50 bg-slate-900 text-white text-xs font-bold px-4 py-2.5 rounded-xl shadow-lg">
-          Lien de l'annonce copié !
-        </div>
-      )}
-
-      {/* BANNIÈRE STATUT DU BIEN (VENDU OU ARCHIVÉ) */}
-      {property.status === 'sold' && (
-        <div className="bg-rose-50 border-b border-rose-200 px-4 py-3">
-          <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3 text-rose-800 text-sm font-bold">
-            <div className="flex items-center gap-2">
-              <span className="bg-rose-600 text-white text-xs px-2.5 py-0.5 rounded-lg font-black uppercase tracking-wider shrink-0">
-                🏷️ VENDU
+    <div className="min-h-screen bg-slate-50 pb-36 lg:pb-16">
+      {/* BARRE DU HAUT : navigation + partage + favori */}
+      <header className="sticky top-0 z-40 bg-white/90 backdrop-blur-md border-b border-slate-200">
+        <div className="max-w-7xl mx-auto px-4 md:px-8 h-14 flex items-center justify-between gap-3">
+          <div className="flex items-center gap-3 min-w-0">
+            <button onClick={() => navigate(-1)} className="flex items-center gap-2 text-slate-700 hover:text-slate-950 font-semibold cursor-pointer shrink-0">
+              <span className="w-9 h-9 rounded-xl bg-slate-100 hover:bg-slate-200 flex items-center justify-center transition">
+                <ChevronLeft className="w-5 h-5" />
               </span>
-              <span>Ce bien a été marqué comme vendu et n'est plus disponible sur le marché.</span>
-            </div>
-            {isOwner && (
+              <span className="hidden sm:inline text-sm">Retour</span>
+            </button>
+            <p className="hidden md:block text-sm font-bold text-slate-800 truncate max-w-md">{property.title}</p>
+          </div>
+
+          <div className="flex items-center gap-2 shrink-0">
+            {!isUnavailable && (
               <button
-                onClick={() => navigate('/myproperties')}
-                className="text-xs bg-white text-rose-700 font-extrabold px-3 py-1.5 rounded-xl border border-rose-200 hover:bg-rose-100 transition shrink-0"
+                onClick={handlePrimaryAction}
+                className="hidden sm:flex bg-[#123C32] hover:bg-[#1a5245] text-[#E5C78B] font-bold px-4 py-2 rounded-xl text-sm items-center gap-2 transition active:scale-95 cursor-pointer"
               >
-                Gérer dans Mes Annonces
+                <Calendar className="w-4 h-4" />
+                {needsVisit ? primaryLabel : 'Réserver'}
               </button>
             )}
+            <button onClick={handleShare} title="Partager" aria-label="Partager cette annonce" className={roundBtn}>
+              <Share2 className="w-4 h-4" />
+            </button>
+            <button
+              onClick={handleToggleFavorite}
+              aria-label={isFavorite ? 'Retirer des favoris' : 'Ajouter aux favoris'}
+              className={`w-9 h-9 rounded-xl flex items-center justify-center transition active:scale-95 cursor-pointer ${
+                isFavorite ? 'bg-rose-50 text-rose-500 border border-rose-200' : 'bg-slate-100 hover:bg-rose-50 text-slate-600 hover:text-rose-500'
+              }`}
+            >
+              <Heart className={`w-4 h-4 ${isFavorite ? 'fill-rose-500' : ''}`} />
+            </button>
           </div>
+        </div>
+      </header>
+
+      {shareCopied && (
+        <div role="status" className="fixed top-16 right-4 z-50 bg-slate-900 text-white text-xs font-bold px-4 py-2.5 rounded-xl shadow-lg flex items-center gap-2">
+          <Check className="w-4 h-4 text-emerald-400" /> Lien copié
         </div>
       )}
 
-      {property.status === 'archived' && (
-        <div className="bg-slate-100 border-b border-slate-200 px-4 py-3">
-          <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3 text-slate-800 text-sm font-bold">
-            <div className="flex items-center gap-2">
-              <span className="bg-slate-700 text-white text-xs px-2.5 py-0.5 rounded-lg font-black uppercase tracking-wider shrink-0">
-                📦 ARCHIVÉE
-              </span>
-              <span>Cette annonce a été archivée par son propriétaire.</span>
-            </div>
+      {/* BANDEAU DE STATUT */}
+      {isUnavailable && (
+        <div className={`${property.status === 'sold' ? 'bg-rose-50 border-rose-200 text-rose-800' : 'bg-slate-100 border-slate-200 text-slate-800'} border-b px-4 py-3`}>
+          <div className="max-w-7xl mx-auto flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-sm font-semibold">
+            <p>
+              {property.status === 'sold'
+                ? 'Ce bien est vendu et n’est plus disponible.'
+                : 'Cette annonce a été archivée par son propriétaire.'}
+            </p>
             {isOwner && (
-              <button
-                onClick={() => navigate('/myproperties')}
-                className="text-xs bg-white text-slate-700 font-extrabold px-3 py-1.5 rounded-xl border border-slate-200 hover:bg-slate-50 transition shrink-0"
-              >
-                Gérer dans Mes Annonces
+              <button onClick={() => navigate('/myproperties')} className="text-xs bg-white font-bold px-3 py-1.5 rounded-lg border border-current/20 hover:bg-white/70 transition self-start sm:self-auto">
+                Gérer dans Mes annonces
               </button>
             )}
           </div>
@@ -431,765 +419,434 @@ export default function PropertyDetailPage() {
       )}
 
       <main className="max-w-7xl mx-auto px-4 md:px-8 pt-5">
-        {/* 🖼️ CARROUSEL PHOTOS & VIDÉO */}
-        <section className="mb-6">
-          {/* Commutateur Photos / Vidéo si une vidéo est disponible */}
+        {/* ------------------------------ GALERIE ------------------------------ */}
+        <section aria-label="Photos et vidéo" className="relative">
           {property.video_url && (
-            <div className="flex items-center gap-2 mb-3">
-              <button
-                type="button"
-                onClick={() => setMediaMode('photos')}
-                className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-2 transition cursor-pointer shadow-xs ${
-                  mediaMode === 'photos'
-                    ? 'bg-[#123C32] text-white shadow-sm'
-                    : 'bg-white text-slate-700 hover:bg-slate-100 border border-slate-200'
-                }`}
-              >
-                <Camera className="w-4 h-4 text-[#E5C78B]" />
-                <span>Photos ({images.length})</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setMediaMode('video')}
-                className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-2 transition cursor-pointer shadow-xs ${
-                  mediaMode === 'video'
-                    ? 'bg-[#123C32] text-[#E5C78B] shadow-sm ring-2 ring-[#E5C78B]'
-                    : 'bg-white text-slate-700 hover:bg-slate-100 border border-slate-200'
-                }`}
-              >
-                <Clapperboard className="w-4 h-4 text-[#E5C78B]" />
-                <span>Vidéo</span>
-                <span className="w-2 h-2 rounded-full bg-[#E5C78B] animate-pulse" />
-              </button>
+            <div className="absolute top-3 left-3 z-10 flex gap-1 p-1 rounded-xl bg-white/90 backdrop-blur shadow-sm">
+              {[
+                { k: 'photos', label: `Photos (${images.length})`, icon: Camera },
+                { k: 'video', label: 'Vidéo', icon: Clapperboard },
+              ].map(({ k, label, icon: Icon }) => (
+                <button
+                  key={k}
+                  onClick={() => setMediaMode(k)}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 transition cursor-pointer ${
+                    mediaMode === k ? 'bg-[#123C32] text-[#E5C78B]' : 'text-slate-700 hover:bg-slate-100'
+                  }`}
+                >
+                  <Icon className="w-3.5 h-3.5" /> {label}
+                </button>
+              ))}
             </div>
           )}
 
-          <div className="relative h-[300px] sm:h-[380px] md:h-[460px] w-full rounded-3xl overflow-hidden shadow-sm border border-slate-200 bg-slate-900">
-            {mediaMode === 'video' && property.video_url ? (
+          {mediaMode === 'video' && property.video_url ? (
+            <div className="h-[280px] sm:h-[400px] md:h-[460px] rounded-3xl overflow-hidden bg-black">
               <video
                 src={property.video_url}
                 poster={property.video_thumbnail || images[0] || undefined}
                 controls
                 autoPlay
                 playsInline
-                className="w-full h-full object-contain bg-black"
+                className="w-full h-full object-contain"
               />
-            ) : (
-              <>
-                <img
-                  src={images[activeImageIndex]}
-                  alt={property.title}
-                  className="w-full h-full object-cover transition-all duration-300"
-                />
-
-                {/* Badge catégorie + compteur photos */}
-                <div className="absolute top-4 left-4 flex items-center gap-2">
-                  <span className="px-3 py-1.5 rounded-full text-xs font-extrabold bg-[#123C32]/90 text-[#E5C78B] backdrop-blur-md shadow-sm">
-                    {categoryBadgeLabel}
-                  </span>
-                  {property.is_boosted && (
-                    <span className="px-2.5 py-1 rounded-full text-xs font-bold bg-amber-500 text-white shadow-sm flex items-center gap-1">
-                      <Zap className="w-3 h-3 fill-current" /> À la Une
-                    </span>
-                  )}
-                </div>
-
-                <div className="absolute top-4 right-4 px-3 py-1.5 rounded-full bg-black/65 text-white text-xs font-semibold backdrop-blur-md">
-                  {activeImageIndex + 1} / {images.length}
-                </div>
-
-                {images.length > 1 && (
-                  <>
-                    <button
-                      onClick={() => setActiveImageIndex((prev) => (prev === 0 ? images.length - 1 : prev - 1))}
-                      className="absolute left-4 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-white/85 hover:bg-white backdrop-blur shadow flex items-center justify-center cursor-pointer transition"
-                      aria-label="Photo précédente"
-                    >
-                      <ChevronLeft className="w-5 h-5 text-slate-800" />
-                    </button>
-                    <button
-                      onClick={() => setActiveImageIndex((prev) => (prev === images.length - 1 ? 0 : prev + 1))}
-                      className="absolute right-4 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-white/85 hover:bg-white backdrop-blur shadow flex items-center justify-center cursor-pointer transition"
-                      aria-label="Photo suivante"
-                    >
-                      <ChevronRight className="w-5 h-5 text-slate-800" />
-                    </button>
-                  </>
-                )}
-
-                {/* Bouton raccourci vidéo flottant dans le carrousel si vidéo disponible */}
-                {property.video_url && (
-                  <button
-                    type="button"
-                    onClick={() => setMediaMode('video')}
-                    className="absolute bottom-4 right-4 px-3.5 py-2 rounded-2xl bg-black/75 hover:bg-black text-white text-xs font-bold backdrop-blur-md border border-white/20 shadow-lg flex items-center gap-2 cursor-pointer transition active:scale-95"
-                  >
-                    <div className="w-6 h-6 rounded-full bg-[#E5C78B] text-[#123C32] flex items-center justify-center">
-                      <Play className="w-3.5 h-3.5 fill-current ml-0.5" />
-                    </div>
-                    <span>Voir la vidéo</span>
-                  </button>
-                )}
-              </>
-            )}
-          </div>
-
-          {/* Miniatures du carrousel (Vidéo + Photos) */}
-          {(images.length > 1 || property.video_url) && (
-            <div className="flex gap-2.5 mt-3 overflow-x-auto pb-1 scrollbar-none items-center">
-              {property.video_url && (
-                <button
-                  type="button"
-                  onClick={() => setMediaMode('video')}
-                  className={`relative w-20 h-16 sm:w-24 sm:h-18 rounded-2xl overflow-hidden flex-shrink-0 border-2 transition bg-slate-900 group cursor-pointer ${
-                    mediaMode === 'video'
-                      ? 'border-[#E5C78B] ring-2 ring-[#E5C78B]/50 scale-105'
-                      : 'border-transparent opacity-80 hover:opacity-100'
-                  }`}
-                >
-                  {property.video_thumbnail || images[0] ? (
-                    <img
-                      src={property.video_thumbnail || images[0]}
-                      alt="Miniature vidéo"
-                      className="w-full h-full object-cover opacity-60"
-                    />
-                  ) : null}
-                  <div className="absolute inset-0 flex flex-col items-center justify-center text-white">
-                    <div className="w-7 h-7 rounded-full bg-[#E5C78B] text-[#123C32] flex items-center justify-center shadow-md">
-                      <Play className="w-3.5 h-3.5 fill-current ml-0.5" />
-                    </div>
-                    <span className="text-[10px] font-bold mt-0.5 text-[#E5C78B]">Vidéo</span>
-                  </div>
-                </button>
-              )}
-
-              {images.map((imgUrl, idx) => (
-                <button
-                  key={idx}
-                  onClick={() => {
-                    setMediaMode('photos');
-                    setActiveImageIndex(idx);
-                  }}
-                  className={`relative w-20 h-16 sm:w-24 sm:h-18 rounded-2xl overflow-hidden flex-shrink-0 border-2 transition cursor-pointer ${
-                    mediaMode === 'photos' && activeImageIndex === idx
-                      ? 'border-emerald-600 scale-105 shadow-xs'
-                      : 'border-transparent opacity-65 hover:opacity-100'
-                  }`}
-                >
-                  <img src={imgUrl} alt="" className="w-full h-full object-cover" />
-                </button>
-              ))}
             </div>
+          ) : (
+            <>
+              {/* Mobile : une image, un tap ouvre la galerie */}
+              <button
+                onClick={() => setLightboxIndex(0)}
+                className="md:hidden relative block w-full h-[280px] rounded-3xl overflow-hidden bg-slate-200 cursor-pointer"
+                aria-label="Voir toutes les photos"
+              >
+                {images[0] && <img src={images[0]} alt={property.title} className="w-full h-full object-cover" />}
+                <span className="absolute bottom-3 right-3 px-3 py-1.5 rounded-lg bg-white/90 text-xs font-bold text-slate-800 flex items-center gap-1.5">
+                  <Grid2x2 className="w-3.5 h-3.5" /> {images.length} photo{images.length > 1 ? 's' : ''}
+                </span>
+              </button>
+
+              {/* Desktop : grille 1 grande + 4 petites */}
+              <div className={`hidden md:grid gap-2 h-[460px] rounded-3xl overflow-hidden ${images.length > 1 ? 'grid-cols-4 grid-rows-2' : 'grid-cols-1'}`}>
+                {images.slice(0, 5).map((src, i) => (
+                  <button
+                    key={i}
+                    onClick={() => setLightboxIndex(i)}
+                    className={`relative overflow-hidden bg-slate-200 cursor-pointer group ${i === 0 && images.length > 1 ? 'col-span-2 row-span-2' : ''}`}
+                    aria-label={`Agrandir la photo ${i + 1}`}
+                  >
+                    <img src={src} alt={i === 0 ? property.title : ''} className="w-full h-full object-cover group-hover:scale-[1.03] transition duration-500" />
+                    {i === 4 && images.length > 5 && (
+                      <span className="absolute inset-0 bg-black/50 text-white font-bold flex items-center justify-center gap-2 text-sm">
+                        <Grid2x2 className="w-4 h-4" /> +{images.length - 5} photos
+                      </span>
+                    )}
+                  </button>
+                ))}
+              </div>
+
+              {property.is_boosted && (
+                <span className="absolute top-3 right-3 px-2.5 py-1 rounded-full text-xs font-bold bg-amber-500 text-white shadow-sm flex items-center gap-1">
+                  <Zap className="w-3 h-3 fill-current" /> À la Une
+                </span>
+              )}
+            </>
           )}
         </section>
 
-        {/* ⚡ CARTE D'ACTION IMMÉDIATE EN HAUT DE PAGE (VISIBLE DÈS L'OUVERTURE) */}
-        <section className="mb-8 bg-white rounded-3xl p-5 sm:p-6 border border-slate-200/90 shadow-sm">
-          <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-5">
-            <div className="space-y-2 min-w-0">
-              <div className="flex flex-wrap items-center gap-2 text-xs sm:text-sm font-bold text-emerald-700">
-                <span className="inline-flex items-center gap-1 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-full">
-                  <MapPin className="w-3.5 h-3.5 text-emerald-600" />
-                  <span>{property.city || 'Abidjan'}</span>
-                  {property.quarter && <span>• {property.quarter}</span>}
-                  {property.locality && <span>• {property.locality}</span>}
-                </span>
-                <span className="inline-flex items-center gap-1 bg-slate-100 text-slate-700 px-2.5 py-1 rounded-full text-xs font-semibold">
-                  <BadgeCheck className="w-3.5 h-3.5 text-emerald-600" />
-                  Annonce vérifiée IMOYA
-                </span>
-              </div>
+        {/* ESPACE PROPRIÉTAIRE : regroupé, discret */}
+        {isOwner && (
+          <div className="mt-4 flex flex-wrap items-center gap-2 bg-white border border-slate-200 rounded-2xl px-4 py-3">
+            <p className="text-sm font-bold text-slate-700 mr-auto">Vous gérez cette annonce</p>
+            <button
+              onClick={() => setIsBoostModalOpen(true)}
+              className="px-3 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 bg-gradient-to-r from-amber-500 to-orange-500 text-white hover:opacity-90 transition cursor-pointer"
+              title="Mettre en avant cette annonce avec Wave ou Mobile Money"
+            >
+              <Zap className="w-3.5 h-3.5 fill-current" /> {property.is_boosted ? 'Annonce sponsorisée' : 'Sponsoriser'}
+            </button>
+            <button onClick={() => setIsPhotosModalOpen(true)} className="px-3 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100 transition cursor-pointer">
+              <Camera className="w-3.5 h-3.5" /> Photos
+            </button>
+            <button onClick={() => navigate(`/properties/${property.entity_id || property.id}/edit`)} className="px-3 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 bg-slate-100 text-slate-700 border border-slate-300 hover:bg-slate-200 transition cursor-pointer">
+              <Pencil className="w-3.5 h-3.5" /> Modifier
+            </button>
+          </div>
+        )}
 
-              <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
-                {property.title}
-              </h1>
+        {/* --------------------------- EN-TÊTE DE L'ANNONCE --------------------------- */}
+        <div className="mt-6 flex flex-col lg:flex-row lg:items-end lg:justify-between gap-4">
+          <div className="min-w-0 space-y-3">
+            <div className="flex flex-wrap items-center gap-2 text-xs font-semibold">
+              <span className="px-3 py-1 rounded-full bg-[#123C32] text-[#E5C78B] font-bold">{categoryLabel}</span>
+              <span className="inline-flex items-center gap-1 text-slate-600">
+                <BadgeCheck className="w-4 h-4 text-emerald-600" /> Annonce vérifiée IMOYA
+              </span>
+            </div>
+            <h1 className="text-2xl sm:text-4xl font-extrabold text-slate-900 tracking-tight leading-tight">{property.title}</h1>
+            <button onClick={() => goto('location-map')} className="inline-flex items-center gap-1.5 text-sm text-slate-600 hover:text-emerald-700 transition cursor-pointer text-left">
+              <MapPin className="w-4 h-4 text-emerald-600 shrink-0" />
+              <span>{[property.city || 'Abidjan', property.quarter, property.locality].filter(Boolean).join(' · ')}</span>
+            </button>
+          </div>
+          <div className="lg:text-right">{priceBlock('lg')}</div>
+        </div>
 
-              <div className="flex items-baseline gap-2 pt-1">
-                <span className="text-2xl sm:text-3xl font-black text-[#123C32]">
-                  {Number(effectivePrice || 0).toLocaleString('fr-FR')} FCFA
-                </span>
-                <span className="text-slate-500 text-sm font-semibold">
-                  {priceUnitLabel}
-                </span>
+        {/* Caractéristiques clés : une seule ligne lisible */}
+        <dl className="mt-5 grid grid-cols-2 sm:grid-cols-4 bg-white rounded-2xl border border-slate-200 divide-x divide-y sm:divide-y-0 divide-slate-100 overflow-hidden">
+          {facts.map(({ icon: Icon, color, label, value }) => (
+            <div key={label} className="p-4 flex items-center gap-3 min-w-0">
+              <Icon className={`w-5 h-5 shrink-0 ${color}`} />
+              <div className="min-w-0">
+                <dt className="text-xs text-slate-500">{label}</dt>
+                <dd className="font-bold text-slate-900 text-sm truncate" title={String(value)}>{value}</dd>
               </div>
             </div>
+          ))}
+        </dl>
 
-            {/* Boutons d'action immédiate sans avoir à scroller en bas */}
-            {!isUnavailable && (
-              <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 shrink-0">
-                <button
-                  type="button"
-                  onClick={handlePrimaryAction}
-                  className="bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold px-6 py-3.5 rounded-2xl shadow-md hover:shadow-emerald-600/20 transition active:scale-95 flex items-center justify-center gap-2 text-sm sm:text-base cursor-pointer"
-                >
-                  <Calendar className="w-4 h-4 shrink-0" />
-                  <span>{primaryActionLabel}</span>
-                </button>
-
-                {!isSale && !isRental && (
-                  <button
-                    type="button"
-                    onClick={() => setIsVisitModalOpen(true)}
-                    className="bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold px-4 py-3.5 rounded-2xl transition active:scale-95 flex items-center justify-center gap-2 text-xs sm:text-sm cursor-pointer"
-                  >
-                    <Calendar className="w-4 h-4 text-slate-600 shrink-0" />
-                    <span>Demander une visite</span>
-                  </button>
-                )}
-
-                {hostWhatsapp && (
-                  <a
-                    href={hostWhatsapp}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="bg-[#25D366] hover:bg-[#1ebe5d] text-white font-extrabold px-4 py-3.5 rounded-2xl shadow-xs transition active:scale-95 flex items-center justify-center gap-2 text-xs sm:text-sm"
-                  >
-                    <MessageCircle className="w-4 h-4 fill-current shrink-0" />
-                    <span>WhatsApp</span>
-                  </a>
-                )}
-              </div>
-            )}
-          </div>
-
-          {/* Sommaire rapide par ancres */}
-          <div className="flex items-center gap-2 overflow-x-auto scrollbar-none pt-4 mt-4 border-t border-slate-100 text-xs font-bold text-slate-600">
-            <button
-              type="button"
-              onClick={() => scrollToSection('overview')}
-              className="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-emerald-50 hover:text-emerald-700 transition shrink-0 cursor-pointer"
-            >
-              Caractéristiques & Description
-            </button>
-            {!isLand && (
+        {/* ONGLETS COLLANTS (scrollspy) */}
+        <nav aria-label="Sections de l'annonce" className="sticky top-14 z-30 -mx-4 md:-mx-8 px-4 md:px-8 mt-6 bg-slate-50/95 backdrop-blur border-b border-slate-200">
+          <div className="flex gap-1 overflow-x-auto scrollbar-none">
+            {tabs.map((t) => (
               <button
-                type="button"
-                onClick={() => scrollToSection('amenities')}
-                className="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-emerald-50 hover:text-emerald-700 transition shrink-0 cursor-pointer"
+                key={t.id}
+                onClick={() => goto(t.id)}
+                aria-current={activeSection === t.id ? 'true' : undefined}
+                className={`px-4 py-3 text-sm font-semibold whitespace-nowrap border-b-2 transition cursor-pointer ${
+                  activeSection === t.id ? 'border-[#123C32] text-[#123C32]' : 'border-transparent text-slate-500 hover:text-slate-800'
+                }`}
               >
-                Équipements ({parsedAmenities.length})
+                {t.label}
               </button>
-            )}
-            <button
-              type="button"
-              onClick={() => scrollToSection('location-map')}
-              className="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-emerald-50 hover:text-emerald-700 transition shrink-0 cursor-pointer"
-            >
-              Carte & Quartier
-            </button>
-            <button
-              type="button"
-              onClick={() => scrollToSection('owner-section')}
-              className="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-emerald-50 hover:text-emerald-700 transition shrink-0 cursor-pointer"
-            >
-              Propriétaire
-            </button>
-            <button
-              type="button"
-              onClick={() => scrollToSection('comments')}
-              className="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-emerald-50 hover:text-emerald-700 transition shrink-0 cursor-pointer"
-            >
-              Questions & Avis
-            </button>
+            ))}
           </div>
-        </section>
+        </nav>
 
-        {/* CONTENU PRINCIPAL EN 2 COLONNES */}
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
-          {/* COLONNE GAUCHE (CARACTÉRISTIQUES, DESCRIPTION, CARTE, PROPRIÉTAIRE, AVIS) */}
-          <div id="overview" className="lg:col-span-2 space-y-8">
-            {/* BADGES CARACTÉRISTIQUES CLÉS */}
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-              {isLand ? (
-                <>
-                  <div className="bg-white p-3.5 rounded-2xl border border-slate-200 shadow-2xs flex items-center gap-3">
-                    <Maximize2 className="w-5 h-5 text-amber-600 shrink-0" />
-                    <div>
-                      <p className="text-[11px] text-slate-400 uppercase font-semibold">Superficie</p>
-                      <p className="font-bold text-slate-800 text-sm">
-                        {Number(property.surface_area || 0).toLocaleString('fr-FR')} m²
-                      </p>
-                    </div>
-                  </div>
-                  <div className="bg-white p-3.5 rounded-2xl border border-slate-200 shadow-2xs flex items-center gap-3">
-                    <FileText className="w-5 h-5 text-blue-600 shrink-0" />
-                    <div className="min-w-0">
-                      <p className="text-[11px] text-slate-400 uppercase font-semibold">Titre(s)</p>
-                      <p className="font-bold text-slate-800 text-sm truncate" title={property.title_deed_type}>
-                        {property.title_deed_type || 'Non spécifié'}
-                      </p>
-                    </div>
-                  </div>
-                  <div className="bg-white p-3.5 rounded-2xl border border-slate-200 shadow-2xs flex items-center gap-3">
-                    <Zap className="w-5 h-5 text-emerald-600 shrink-0" />
-                    <div>
-                      <p className="text-[11px] text-slate-400 uppercase font-semibold">Viabilisation</p>
-                      <p className="font-bold text-slate-800 text-sm">
-                        {property.is_serviced ? 'Viabilisé' : 'Non viabilisé'}
-                      </p>
-                    </div>
-                  </div>
-                </>
-              ) : (
-                <>
-                  <div className="bg-white p-3.5 rounded-2xl border border-slate-200 shadow-2xs flex items-center gap-3">
-                    <BedDouble className="w-5 h-5 text-indigo-600 shrink-0" />
-                    <div>
-                      <p className="text-[11px] text-slate-400 uppercase font-semibold">Pièces</p>
-                      <p className="font-bold text-slate-800 text-sm">
-                        {property.rooms || property.num_rooms || 1} pièces
-                      </p>
-                    </div>
-                  </div>
-                  <div className="bg-white p-3.5 rounded-2xl border border-slate-200 shadow-2xs flex items-center gap-3">
-                    <Maximize2 className="w-5 h-5 text-amber-600 shrink-0" />
-                    <div>
-                      <p className="text-[11px] text-slate-400 uppercase font-semibold">Superficie</p>
-                      <p className="font-bold text-slate-800 text-sm">
-                        {property.surface_area ? `${Number(property.surface_area).toLocaleString('fr-FR')} m²` : 'Standard'}
-                      </p>
-                    </div>
-                  </div>
-                  <div className="bg-white p-3.5 rounded-2xl border border-slate-200 shadow-2xs flex items-center gap-3">
-                    <ShowerHead className="w-5 h-5 text-sky-500 shrink-0" />
-                    <div>
-                      <p className="text-[11px] text-slate-400 uppercase font-semibold">Sanitaires</p>
-                      <p className="font-bold text-slate-800 text-sm">{property.bathrooms || 1} SdB</p>
-                    </div>
-                  </div>
-                  <div className="bg-white p-3.5 rounded-2xl border border-slate-200 shadow-2xs flex items-center gap-3">
-                    <Users className="w-5 h-5 text-slate-600 shrink-0" />
-                    <div>
-                      <p className="text-[11px] text-slate-400 uppercase font-semibold">Capacité</p>
-                      <p className="font-bold text-slate-800 text-sm">
-                        {property.max_guests ? `${property.max_guests} pers.` : 'Standard'}
-                      </p>
-                    </div>
-                  </div>
-                </>
-              )}
-            </div>
-
-            {/* DESCRIPTION */}
-            <div className="bg-white p-6 rounded-3xl border border-slate-200/80 shadow-2xs space-y-3">
-              <h3 className="text-xl font-bold text-slate-900">À propos de ce bien</h3>
-              <p className="text-slate-600 leading-relaxed whitespace-pre-line text-sm sm:text-base">
+        {/* --------------------------- CONTENU + CARTE D'ACTION --------------------------- */}
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start mt-6">
+          {/* COLONNE PRINCIPALE */}
+          <div className="lg:col-span-2 min-w-0 bg-white rounded-3xl border border-slate-200 px-5 sm:px-8 py-8">
+            <Section id="overview" title="À propos de ce bien">
+              <p className="text-slate-700 leading-relaxed whitespace-pre-line max-w-prose">
                 {property.description || 'Aucune description fournie.'}
               </p>
-            </div>
+            </Section>
 
-            {/* CONDITIONS FINANCIÈRES DÉTAILLÉES */}
-            <div className="bg-slate-100/80 p-5 sm:p-6 rounded-3xl border border-slate-200 space-y-3">
-              <h4 className="text-sm font-bold text-slate-800 uppercase tracking-wider">
-                Conditions & Modalités financières
-              </h4>
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs sm:text-sm">
+            {!isLand && (
+              <Section id="amenities" title="Équipements et prestations">
+                {amenities.length > 0 ? (
+                  <ul className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-1">
+                    {amenities.map((a, i) => (
+                      <li key={i} className="flex items-center gap-3 py-2.5 border-b border-slate-100 text-sm text-slate-700">
+                        {renderAmenityIcon(a)}
+                        <span className="font-medium">{a}</span>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="text-slate-400 text-sm">Aucun équipement renseigné pour cette annonce.</p>
+                )}
+              </Section>
+            )}
+
+            <Section id="conditions" title="Conditions financières">
+              <dl>
                 {isRental ? (
                   <>
-                    <div className="bg-white p-3.5 rounded-2xl border border-slate-200">
-                      <span className="text-slate-400 block mb-0.5">Caution demandée :</span>
-                      <span className="font-bold text-slate-800">{property.caution_months || 2} mois de loyer</span>
-                    </div>
-                    <div className="bg-white p-3.5 rounded-2xl border border-slate-200">
-                      <span className="text-slate-400 block mb-0.5">Avance de loyer :</span>
-                      <span className="font-bold text-slate-800">{property.advance_months || 2} mois</span>
-                    </div>
-                    <div className="bg-white p-3.5 rounded-2xl border border-slate-200">
-                      <span className="text-slate-400 block mb-0.5">Frais d'agence :</span>
-                      <span className="font-bold text-slate-800">
-                        {property.agency_fees ? `${property.agency_fees} FCFA` : '1 mois'}
-                      </span>
-                    </div>
+                    <InfoRow label="Caution">{property.caution_months || 2} mois de loyer</InfoRow>
+                    <InfoRow label="Avance de loyer">{property.advance_months || 2} mois</InfoRow>
+                    <InfoRow label="Frais d’agence">{property.agency_fees ? `${fmt(property.agency_fees)} FCFA` : '1 mois'}</InfoRow>
                   </>
                 ) : isSale ? (
                   <>
-                    <div className="bg-white p-3.5 rounded-2xl border border-slate-200">
-                      <span className="text-slate-400 block mb-0.5">Frais de notaire estimés :</span>
-                      <span className="font-bold text-slate-800">~ 7% à 10%</span>
-                    </div>
-                    <div className="bg-white p-3.5 rounded-2xl border border-slate-200">
-                      <span className="text-slate-400 block mb-1">Documents & Titres légaux :</span>
+                    <InfoRow label="Frais de notaire estimés">environ 7 % à 10 %</InfoRow>
+                    <InfoRow label="Titres et documents">
                       {property.title_deed_type ? (
-                        <div className="flex flex-wrap gap-1">
-                          {property.title_deed_type.split(',').map((doc, idx) => (
-                            <span
-                              key={idx}
-                              className="inline-flex items-center gap-1 bg-blue-50 text-blue-700 border border-blue-200 px-2 py-0.5 rounded-md text-xs font-bold"
-                            >
-                              <FileText className="w-3 h-3 text-blue-600" />
-                              <span>{doc.trim()}</span>
+                        <span className="flex flex-wrap justify-end gap-1">
+                          {property.title_deed_type.split(',').map((d, i) => (
+                            <span key={i} className="inline-flex items-center gap-1 bg-blue-50 text-blue-700 border border-blue-200 px-2 py-0.5 rounded-md text-xs font-bold">
+                              <FileText className="w-3 h-3" /> {d.trim()}
                             </span>
                           ))}
-                        </div>
+                        </span>
                       ) : (
-                        <span className="font-bold text-slate-800">Vente directe</span>
+                        'Vente directe'
                       )}
-                    </div>
-                    <div className="bg-white p-3.5 rounded-2xl border border-slate-200">
-                      <span className="text-slate-400 block mb-0.5">Paiement échelonné :</span>
-                      <span className="font-bold text-slate-800">
-                        {property.staggered_payment ? 'Accepté' : 'Non disponible'}
-                      </span>
-                    </div>
+                    </InfoRow>
+                    <InfoRow label="Paiement échelonné">{property.staggered_payment ? 'Accepté' : 'Non disponible'}</InfoRow>
                   </>
                 ) : (
                   <>
-                    <div className="bg-white p-3.5 rounded-2xl border border-slate-200">
-                      <span className="text-slate-400 block mb-0.5">Check-in :</span>
-                      <span className="font-bold text-slate-800">À partir de 14:00</span>
-                    </div>
-                    <div className="bg-white p-3.5 rounded-2xl border border-slate-200">
-                      <span className="text-slate-400 block mb-0.5">Check-out :</span>
-                      <span className="font-bold text-slate-800">Jusqu'à 12:00</span>
-                    </div>
-                    <div className="bg-white p-3.5 rounded-2xl border border-slate-200">
-                      <span className="text-slate-400 block mb-0.5">Protection Séquestre :</span>
-                      <span className="font-bold text-emerald-600">3h après entrée pour vérifier</span>
-                    </div>
+                    <InfoRow label="Arrivée">à partir de 14h00</InfoRow>
+                    <InfoRow label="Départ">jusqu’à 12h00</InfoRow>
+                    <InfoRow label="Protection séquestre">
+                      <span className="text-emerald-700">3 h après l’entrée pour vérifier le logement</span>
+                    </InfoRow>
                   </>
                 )}
-              </div>
-            </div>
+              </dl>
+            </Section>
 
-            {/* ÉQUIPEMENTS & COMMODITÉS */}
-            {!isLand && (
-              <div id="amenities" className="space-y-4 scroll-mt-24">
-                <h3 className="text-xl font-bold text-slate-900">Équipements & Prestations</h3>
-                {parsedAmenities.length > 0 ? (
-                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 text-sm">
-                    {parsedAmenities.map((amenity, idx) => (
-                      <div
-                        key={idx}
-                        className="flex items-center gap-2.5 bg-white px-3.5 py-3 rounded-2xl border border-slate-200 shadow-2xs"
-                      >
-                        {renderAmenityIcon(amenity)}
-                        <span className="font-medium text-slate-700">{amenity}</span>
-                      </div>
-                    ))}
-                  </div>
-                ) : (
-                  <p className="text-slate-400 italic text-sm">Aucun équipement additionnel spécifié.</p>
-                )}
-              </div>
-            )}
-
-            {/* 🗺️ CARTE DE LOCALISATION DU BIEN */}
-            <div id="location-map" className="space-y-4 pt-2 scroll-mt-24">
-              <div className="flex items-center justify-between">
-                <div>
-                  <h3 className="text-xl font-bold text-slate-900">Localisation précise</h3>
-                  <p className="text-xs text-slate-500 mt-0.5">
-                    {property.address || property.quarter || "Abidjan, Côte d'Ivoire"}
-                  </p>
-                </div>
+            <Section
+              id="location-map"
+              title="Localisation"
+              subtitle={property.address || property.quarter || 'Abidjan, Côte d’Ivoire'}
+              action={
                 <a
                   href={`https://www.google.com/maps/dir/?api=1&destination=${latitude},${longitude}`}
                   target="_blank"
                   rel="noreferrer"
-                  className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-600 hover:text-emerald-700 bg-emerald-50 px-3 py-1.5 rounded-xl border border-emerald-200"
+                  className="shrink-0 inline-flex items-center gap-1.5 text-xs font-bold text-emerald-700 hover:text-emerald-800 bg-emerald-50 px-3 py-2 rounded-xl border border-emerald-200 transition"
                 >
-                  <ExternalLink className="w-3.5 h-3.5" />
-                  Itinéraire Google Maps
+                  <ExternalLink className="w-3.5 h-3.5" /> Itinéraire
                 </a>
-              </div>
-
-              <div className="h-72 w-full rounded-3xl overflow-hidden border border-slate-200 shadow-2xs relative bg-slate-100">
-                <iframe
-                  title="Carte du bien"
-                  width="100%"
-                  height="100%"
-                  frameBorder="0"
-                  scrolling="no"
-                  src={mapEmbedUrl}
-                  className="filter contrast-[1.05]"
-                />
-              </div>
-            </div>
-
-            {/* 👤 FICHE DU PROPRIÉTAIRE / AGENCE & SES AUTRES ANNONCES */}
-            <div id="owner-section" className="scroll-mt-24">
-              <OwnerProfileSection property={property} />
-            </div>
-
-            {/* 💬 QUESTIONS & COMMENTAIRES */}
-            <ReelCommentsDrawer
-              mode="inline"
-              propertyId={property.id}
-              propertyTitle={property.title}
-              propertyOwnerId={property.host_id || property.host?.id}
-              currentUser={user}
-              isAuthenticated={Boolean(isAuthenticated || user)}
-              highlightCommentId={highlightCommentId}
-              onHighlightConsumed={() => setHighlightCommentId(null)}
-              onRequireAuth={() =>
-                navigate(`/login?redirect=${encodeURIComponent(window.location.pathname)}`)
               }
-            />
+            >
+              <div className="h-72 w-full rounded-2xl overflow-hidden border border-slate-200 bg-slate-100">
+                <iframe title="Carte du bien" width="100%" height="100%" frameBorder="0" scrolling="no" loading="lazy" src={mapEmbedUrl} />
+              </div>
+            </Section>
+
+            <section id="owner-section" className="scroll-mt-32 py-8 border-b border-slate-200">
+              <OwnerProfileSection property={property} />
+            </section>
+
+            <section id="comments" className="scroll-mt-32 pt-8">
+              <ReelCommentsDrawer
+                mode="inline"
+                propertyId={property.id}
+                propertyTitle={property.title}
+                propertyOwnerId={property.host_id || property.host?.id}
+                currentUser={user}
+                isAuthenticated={Boolean(isAuthenticated || user)}
+                highlightCommentId={highlightCommentId}
+                onHighlightConsumed={() => setHighlightCommentId(null)}
+                onRequireAuth={() => navigate(`/login?redirect=${encodeURIComponent(window.location.pathname)}`)}
+              />
+            </section>
           </div>
 
-          {/* COLONNE DROITE : CARTE DE RÉSERVATION / VISITE COLLANTE (DESKTOP & TABLETTE) */}
-          <div className="lg:col-span-1">
-            <div className="sticky top-20 bg-white rounded-3xl p-6 shadow-md border border-slate-200/90 space-y-5">
-              <div className="flex items-baseline justify-between border-b border-slate-100 pb-4">
-                <div>
-                  <span className="text-2xl sm:text-3xl font-extrabold text-slate-900">
-                    {Number(effectivePrice || 0).toLocaleString('fr-FR')} FCFA
-                  </span>
-                  <span className="text-slate-400 text-xs ml-1 font-medium">
-                    {priceUnitLabel}
-                  </span>
-                </div>
-                <span className="text-xs font-bold px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
-                  {isLand ? 'Terrain' : isSaleHouse ? 'Vente' : isRental ? 'Location' : 'Meublé'}
-                </span>
-              </div>
+          {/* CARTE D'ACTION COLLANTE (desktop) */}
+          <aside id="booking-card" className="lg:col-span-1 lg:sticky lg:top-32 scroll-mt-32">
+            <div className="bg-white rounded-3xl p-6 border border-slate-200 shadow-sm space-y-5">
+              <div className="pb-4 border-b border-slate-100">{priceBlock('lg')}</div>
 
-              {/* ACTIONS SELON LE STATUT ET LE TYPE */}
               {property.status === 'sold' ? (
-                <div className="space-y-4 text-center p-5 bg-rose-50/70 rounded-2xl border border-rose-200/80">
-                  <div className="w-12 h-12 bg-rose-100 text-rose-600 rounded-2xl flex items-center justify-center mx-auto text-xl shadow-xs">
-                    🏷️
-                  </div>
-                  <div>
-                    <h3 className="font-black text-rose-950 text-sm">Bien Déjà Vendu</h3>
-                    <p className="text-slate-500 text-xs mt-1.5 leading-relaxed">
-                      Cette annonce n'est plus disponible sur le marché. Les demandes de visite et réservations sont désactivées.
-                    </p>
-                  </div>
-                </div>
+                <p className="text-sm text-rose-800 bg-rose-50 border border-rose-200 rounded-2xl p-4">
+                  <strong>Bien vendu.</strong> Les demandes de visite sont désactivées.
+                </p>
               ) : property.status === 'archived' ? (
-                <div className="space-y-4 text-center p-5 bg-slate-100/80 rounded-2xl border border-slate-200">
-                  <div className="w-12 h-12 bg-slate-200 text-slate-600 rounded-2xl flex items-center justify-center mx-auto text-xl shadow-xs">
-                    📦
-                  </div>
-                  <div>
-                    <h3 className="font-black text-slate-900 text-sm">Annonce Archivée</h3>
-                    <p className="text-slate-500 text-xs mt-1.5 leading-relaxed">
-                      Ce bien est actuellement hors ligne. Seul le propriétaire peut le republier.
-                    </p>
-                  </div>
-                </div>
-              ) : isSale ? (
-                <div className="space-y-4">
-                  <p className="text-slate-600 text-xs leading-relaxed">
-                    Ce bien est disponible à la vente. Planifiez une visite sur place pour inspecter le bien et vérifier les documents fonciers.
+                <p className="text-sm text-slate-700 bg-slate-100 border border-slate-200 rounded-2xl p-4">
+                  <strong>Annonce archivée.</strong> Seul le propriétaire peut la republier.
+                </p>
+              ) : needsVisit ? (
+                <div className="space-y-3">
+                  <p className="text-sm text-slate-600 leading-relaxed">
+                    {isSale
+                      ? 'Visitez le bien sur place et vérifiez les documents fonciers avant de vous décider.'
+                      : 'Prenez rendez-vous avec le propriétaire ou l’agence pour visiter les lieux.'}
                   </p>
                   <button
-                    type="button"
                     onClick={() => setIsVisitModalOpen(true)}
-                    className="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold py-3.5 rounded-2xl shadow-md transition active:scale-95 flex items-center justify-center gap-2 text-sm cursor-pointer"
+                    className="w-full bg-[#123C32] hover:bg-[#1a5245] text-[#E5C78B] font-bold py-3.5 rounded-xl transition active:scale-[0.98] flex items-center justify-center gap-2 cursor-pointer"
                   >
-                    <Calendar className="w-4 h-4" /> Planifier une visite
-                  </button>
-                </div>
-              ) : isRental ? (
-                <div className="space-y-4">
-                  <p className="text-slate-600 text-xs leading-relaxed">
-                    Logement destiné à la location longue durée. Prenez rendez-vous directement avec le propriétaire ou l'agence pour visiter les lieux.
-                  </p>
-                  <button
-                    type="button"
-                    onClick={() => setIsVisitModalOpen(true)}
-                    className="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold py-3.5 rounded-2xl shadow-md transition active:scale-95 flex items-center justify-center gap-2 text-sm cursor-pointer"
-                  >
-                    <Calendar className="w-4 h-4" /> Demander une visite
+                    <Calendar className="w-4 h-4" /> {primaryLabel}
                   </button>
                 </div>
               ) : (
-                /* Résidence courte durée : Sélecteur rapide de dates + Réservation */
                 <div className="space-y-4">
-                  <div className="grid grid-cols-2 gap-2 bg-slate-50 p-2.5 rounded-2xl border border-slate-200">
-                    <div>
-                      <label className="block text-[10px] font-bold uppercase text-slate-400 mb-1">
-                        Arrivée
-                      </label>
+                  <div className="grid grid-cols-2 rounded-xl border border-slate-300 overflow-hidden divide-x divide-slate-300">
+                    <label className="block p-2.5 focus-within:bg-emerald-50/60">
+                      <span className="block text-xs font-semibold text-slate-500 mb-0.5">Arrivée</span>
                       <input
                         type="date"
                         min={todayIso}
                         value={checkIn}
                         onChange={(e) => {
                           setCheckIn(e.target.value);
-                          if (checkOut && e.target.value >= checkOut) {
-                            setCheckOut('');
-                          }
+                          if (checkOut && e.target.value >= checkOut) setCheckOut('');
                         }}
-                        className="w-full bg-white border border-slate-200 rounded-xl px-2.5 py-1.5 text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                        className="w-full bg-transparent text-sm font-semibold text-slate-900 focus:outline-none"
                       />
-                    </div>
-                    <div>
-                      <label className="block text-[10px] font-bold uppercase text-slate-400 mb-1">
-                        Départ
-                      </label>
+                    </label>
+                    <label className="block p-2.5 focus-within:bg-emerald-50/60">
+                      <span className="block text-xs font-semibold text-slate-500 mb-0.5">Départ</span>
                       <input
                         type="date"
                         min={checkIn || todayIso}
                         value={checkOut}
                         onChange={(e) => setCheckOut(e.target.value)}
-                        className="w-full bg-white border border-slate-200 rounded-xl px-2.5 py-1.5 text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                        className="w-full bg-transparent text-sm font-semibold text-slate-900 focus:outline-none"
                       />
-                    </div>
+                    </label>
                   </div>
 
+                  <button
+                    onClick={() => setBookingOpen(true)}
+                    className="w-full bg-[#123C32] hover:bg-[#1a5245] text-[#E5C78B] font-bold py-3.5 rounded-xl transition active:scale-[0.98] flex items-center justify-center gap-2 cursor-pointer"
+                  >
+                    <Calendar className="w-4 h-4" /> {stayLabel}
+                  </button>
+
                   {nights > 0 && (
-                    <div className="space-y-2 text-xs text-slate-600 bg-emerald-50/60 p-3.5 rounded-2xl border border-emerald-200/70">
-                      <div className="flex justify-between">
-                        <span>
-                          {Number(effectivePrice).toLocaleString('fr-FR')} FCFA × {nights} nuit{nights > 1 ? 's' : ''}
-                        </span>
-                        <span className="font-semibold text-slate-800">
-                          {Number(totalPrice).toLocaleString('fr-FR')} FCFA
-                        </span>
+                    <dl className="text-sm space-y-2">
+                      <div className="flex justify-between text-slate-600">
+                        <dt>{fmt(effectivePrice)} FCFA × {nights} nuit{nights > 1 ? 's' : ''}</dt>
+                        <dd>{fmt(totalPrice)} FCFA</dd>
                       </div>
-                      <div className="flex justify-between font-extrabold text-slate-900 text-sm pt-2 border-t border-emerald-200/60">
-                        <span>Total séjour</span>
-                        <span>{Number(totalPrice).toLocaleString('fr-FR')} FCFA</span>
+                      <div className="flex justify-between font-extrabold text-slate-900 pt-2 border-t border-slate-200">
+                        <dt>Total du séjour</dt>
+                        <dd>{fmt(totalPrice)} FCFA</dd>
                       </div>
-                      <div className="flex justify-between text-[11px] text-emerald-700 font-semibold">
-                        <span>Option acompte 25% disponible :</span>
-                        <span>{Number(deposit25Amount).toLocaleString('fr-FR')} FCFA</span>
+                      <div className="flex justify-between text-xs text-emerald-700 font-semibold">
+                        <dt>Acompte de 25 % possible</dt>
+                        <dd>{fmt(deposit25)} FCFA</dd>
                       </div>
-                    </div>
+                    </dl>
                   )}
 
                   <button
-                    type="button"
-                    onClick={() => setBookingOpen(true)}
-                    className="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold py-3.5 rounded-2xl shadow-md transition active:scale-95 text-sm flex items-center justify-center gap-2 cursor-pointer"
-                  >
-                    <Calendar className="w-4 h-4" />
-                    <span>{nights > 0 ? `Réserver (${nights} nuit${nights > 1 ? 's' : ''})` : 'Réserver votre séjour'}</span>
-                  </button>
-
-                  <button
-                    type="button"
                     onClick={() => setIsVisitModalOpen(true)}
-                    className="w-full bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold py-2.5 rounded-2xl text-xs transition flex items-center justify-center gap-1.5 cursor-pointer"
+                    className="w-full text-slate-700 hover:bg-slate-100 font-semibold py-2.5 rounded-xl text-sm transition flex items-center justify-center gap-2 border border-slate-200 cursor-pointer"
                   >
-                    <Calendar className="w-3.5 h-3.5" /> Planifier une visite préalable
+                    Visiter avant de réserver
                   </button>
                 </div>
               )}
 
-              {/* BOUTON RAPIDE WHATSAPP & PROFIL PROPRIÉTAIRE */}
               {!isUnavailable && (
-                <div className="pt-3 border-t border-slate-100 space-y-2.5">
-                  {hostWhatsapp && (
-                    <a
-                      href={hostWhatsapp}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="w-full bg-[#25D366] hover:bg-[#1ebe5d] text-white font-extrabold py-3 rounded-2xl shadow-xs transition active:scale-95 flex items-center justify-center gap-2 text-xs sm:text-sm"
-                    >
-                      <MessageCircle className="w-4 h-4 fill-current" />
-                      <span>Contacter le propriétaire sur WhatsApp</span>
-                    </a>
-                  )}
+                <div className="pt-4 border-t border-slate-100 space-y-2.5">
+                  {whatsappButton()}
                   {hostTargetId && (
                     <button
-                      type="button"
-                      onClick={() =>
-                        navigate(`/hosts/${hostTargetId}?fromProperty=${encodeURIComponent(property.id)}`)
-                      }
-                      className="w-full bg-[#F8F6F0] hover:bg-[#123C32] text-[#123C32] hover:text-[#E5C78B] border border-[#123C32]/20 font-bold py-2.5 rounded-2xl text-xs transition cursor-pointer"
+                      onClick={() => navigate(`/hosts/${hostTargetId}?fromProperty=${encodeURIComponent(property.id)}`)}
+                      className="w-full text-[#123C32] hover:bg-[#F8F6F0] border border-[#123C32]/25 font-semibold py-2.5 rounded-xl text-sm transition cursor-pointer"
                     >
-                      Voir le profil & les autres annonces du propriétaire
+                      Voir le profil et les autres annonces
                     </button>
                   )}
                 </div>
               )}
 
-              {/* GARANTIES IMOYA */}
-              <div className="pt-3 border-t border-slate-100 space-y-2 text-[11px] text-slate-500">
-                <div className="flex items-center gap-2">
+              <ul className="pt-4 border-t border-slate-100 space-y-2 text-xs text-slate-500">
+                <li className="flex items-start gap-2">
                   <ShieldCheck className="w-4 h-4 text-emerald-600 shrink-0" />
-                  <span>Paiement protégé par séquestre IMOYA (Wave & Mobile Money)</span>
-                </div>
-                <div className="flex items-center gap-2">
+                  Paiement protégé par séquestre IMOYA (Wave et Mobile Money)
+                </li>
+                <li className="flex items-start gap-2">
                   <Clock className="w-4 h-4 text-emerald-600 shrink-0" />
-                  <span>Rappel WhatsApp automatique le matin de votre visite / entrée</span>
-                </div>
-              </div>
+                  Rappel WhatsApp le matin de votre visite ou de votre entrée
+                </li>
+              </ul>
             </div>
-          </div>
+          </aside>
         </div>
       </main>
 
-      {/* 📱 BARRE D'ACTION FLOTTANTE MOBILE (TOUJOURS ACCESSIBLE AU POUCE) */}
+      {/* BARRE D'ACTION MOBILE */}
       {!isUnavailable && (
         <div className="lg:hidden fixed bottom-[82px] md:bottom-4 inset-x-3 z-30">
-          <div className="max-w-lg mx-auto bg-white/95 backdrop-blur-xl border border-slate-200/90 rounded-2xl px-4 py-3 shadow-[0_10px_30px_rgba(15,23,42,0.16)] flex items-center justify-between gap-3">
-            <div className="min-w-0">
-              <p className="text-[11px] font-bold text-slate-400 uppercase truncate">
-                {categoryBadgeLabel}
-              </p>
-              <div className="flex items-baseline gap-1">
-                <span className="text-base sm:text-lg font-black text-[#123C32]">
-                  {Number(effectivePrice || 0).toLocaleString('fr-FR')} FCFA
-                </span>
-                <span className="text-[11px] font-semibold text-slate-500">
-                  {priceUnitLabel}
-                </span>
-              </div>
-            </div>
-
+          <div className="max-w-lg mx-auto bg-white/95 backdrop-blur-xl border border-slate-200 rounded-2xl px-4 py-3 shadow-[0_10px_30px_rgba(15,23,42,0.16)] flex items-center justify-between gap-3">
+            <div className="min-w-0">{priceBlock('sm')}</div>
             <div className="flex items-center gap-2 shrink-0">
               {hostWhatsapp && (
-                <a
-                  href={hostWhatsapp}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  aria-label="Contacter sur WhatsApp"
-                  className="w-11 h-11 rounded-xl bg-[#25D366] hover:bg-[#1ebe5d] text-white flex items-center justify-center shadow-xs transition active:scale-95"
-                >
+                <a href={hostWhatsapp} target="_blank" rel="noopener noreferrer" aria-label="Contacter sur WhatsApp" className="w-11 h-11 rounded-xl bg-[#25D366] text-white flex items-center justify-center transition active:scale-95">
                   <MessageCircle className="w-5 h-5 fill-current" />
                 </a>
               )}
-              <button
-                type="button"
-                onClick={handlePrimaryAction}
-                className="bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold px-4 py-3 rounded-xl shadow-sm transition active:scale-95 flex items-center gap-1.5 text-xs sm:text-sm cursor-pointer"
-              >
-                <Calendar className="w-4 h-4 shrink-0" />
-                <span>{isSale || isRental ? 'Demander une visite' : 'Réserver'}</span>
+              <button onClick={handlePrimaryAction} className="bg-[#123C32] text-[#E5C78B] font-bold px-4 py-3 rounded-xl flex items-center gap-1.5 text-sm transition active:scale-95 cursor-pointer">
+                <Calendar className="w-4 h-4" /> {needsVisit ? primaryLabel : 'Réserver'}
               </button>
             </div>
           </div>
         </div>
       )}
 
-      {/* MODALS */}
-      {bookingOpen && (
-        <BookingModal
-          property={property}
-          initialCheckIn={checkIn}
-          initialCheckOut={checkOut}
-          onClose={() => setBookingOpen(false)}
-        />
+      {/* GALERIE PLEIN ÉCRAN */}
+      {lightboxIndex !== null && images.length > 0 && (
+        <div className="fixed inset-0 z-[60] bg-black/95 flex flex-col" role="dialog" aria-modal="true" aria-label="Galerie photos">
+          <div className="flex items-center justify-between px-4 py-3 text-white">
+            <span className="text-sm font-semibold">{lightboxIndex + 1} / {images.length}</span>
+            <button onClick={() => setLightboxIndex(null)} aria-label="Fermer" className="w-10 h-10 rounded-full hover:bg-white/10 flex items-center justify-center cursor-pointer">
+              <X className="w-5 h-5" />
+            </button>
+          </div>
+          <div className="relative flex-1 min-h-0 flex items-center justify-center px-4">
+            <img src={images[lightboxIndex]} alt="" className="max-h-full max-w-full object-contain" />
+            {images.length > 1 && (
+              <>
+                <button onClick={() => setLightboxIndex((i) => (i - 1 + images.length) % images.length)} aria-label="Photo précédente" className="absolute left-3 w-11 h-11 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center cursor-pointer">
+                  <ChevronLeft className="w-6 h-6" />
+                </button>
+                <button onClick={() => setLightboxIndex((i) => (i + 1) % images.length)} aria-label="Photo suivante" className="absolute right-3 w-11 h-11 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center cursor-pointer">
+                  <ChevronRight className="w-6 h-6" />
+                </button>
+              </>
+            )}
+          </div>
+          <div className="flex gap-2 overflow-x-auto px-4 py-3 scrollbar-none justify-center">
+            {images.map((src, i) => (
+              <button key={i} onClick={() => setLightboxIndex(i)} className={`w-16 h-12 rounded-lg overflow-hidden shrink-0 border-2 transition cursor-pointer ${i === lightboxIndex ? 'border-[#E5C78B]' : 'border-transparent opacity-60 hover:opacity-100'}`}>
+                <img src={src} alt="" className="w-full h-full object-cover" />
+              </button>
+            ))}
+          </div>
+        </div>
       )}
 
-      <VisitRequestModal
-        isOpen={isVisitModalOpen}
-        onClose={() => setIsVisitModalOpen(false)}
-        property={property}
-        isRental={isRental}
-      />
+      {/* MODALES */}
+      {bookingOpen && (
+        <BookingModal property={property} initialCheckIn={checkIn} initialCheckOut={checkOut} onClose={() => setBookingOpen(false)} />
+      )}
 
-      <EditPropertyModal
-        isOpen={isEditModalOpen}
-        onClose={() => setIsEditModalOpen(false)}
-        property={property}
-        onUpdated={(updatedProp) => setProperty(updatedProp)}
-      />
+      <VisitRequestModal isOpen={isVisitModalOpen} onClose={() => setIsVisitModalOpen(false)} property={property} isRental={isRental} />
 
       <ImageManagerModal
         isOpen={isPhotosModalOpen}
         onClose={() => setIsPhotosModalOpen(false)}
         property={property}
         isRental={false}
-        onImagesUpdated={(updatedImages) => {
-          setProperty((prev) => ({ ...prev, images: updatedImages }));
-        }}
+        onImagesUpdated={(updated) => setProperty((prev) => ({ ...prev, images: updated }))}
       />
 
       <BoostModal
