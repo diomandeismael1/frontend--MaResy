@@ -11,7 +11,9 @@ import {
   AlertCircle,
   Sparkles,
   ImageIcon,
-  Zap
+  Zap,
+  Camera,
+  Plus,
 } from 'lucide-react';
 import api, { BACKEND_URL } from '../../services/api';
 import { updatePropertyImagesInState } from '../../features/properties/myPropertiesSlice';
@@ -273,8 +275,8 @@ export default function ImageManagerModal({
           {/* HEADER */}
           <div className={`px-6 py-5 ${isRental ? 'bg-gradient-to-r from-blue-600 via-indigo-600 to-indigo-700' : 'bg-gradient-to-r from-rose-500 via-rose-600 to-pink-600'} text-white flex items-center justify-between shadow-sm`}>
             <div className="flex items-center gap-3">
-              <div className="w-11 h-11 rounded-2xl bg-white/15 backdrop-blur-sm flex items-center justify-center text-xl shadow-inner">
-                📸
+              <div className="w-11 h-11 rounded-2xl bg-white/15 backdrop-blur-sm flex items-center justify-center shadow-inner">
+                <Camera className="w-5 h-5" />
               </div>
               <div>
                 <h2 className="text-xl font-bold flex items-center gap-2">
@@ -329,10 +331,21 @@ export default function ImageManagerModal({
             <div>
               <div className="flex items-center justify-between mb-3">
                 <h3 className="text-sm font-bold text-slate-800 uppercase tracking-wider flex items-center gap-2">
-                  <span>🖼️</span> Photos actuelles du logement
+                  <ImageIcon className="w-4 h-4 text-slate-500" />
+                  <span>Photos actuelles du logement</span>
                 </h3>
-                <span className="text-xs text-slate-400">
-                  {images.filter((i) => i.is_primary).length > 0 ? '⭐ 1 photo principale sélectionnée' : '⚠️ Aucune photo principale'}
+                <span className="text-xs text-slate-400 flex items-center gap-1">
+                  {images.filter((i) => i.is_primary).length > 0 ? (
+                    <>
+                      <Star className="w-3.5 h-3.5 text-amber-500 fill-amber-500" />
+                      <span>1 photo principale sélectionnée</span>
+                    </>
+                  ) : (
+                    <>
+                      <AlertCircle className="w-3.5 h-3.5 text-amber-500" />
+                      <span>Aucune photo principale</span>
+                    </>
+                  )}
                 </span>
               </div>
 
@@ -480,7 +493,8 @@ export default function ImageManagerModal({
             {/* ZONE 2 : AJOUTER DE NOUVELLES PHOTOS */}
             <div className="pt-2 border-t border-slate-100">
               <h3 className="text-sm font-bold text-slate-800 uppercase tracking-wider mb-3 flex items-center gap-2">
-                <span>➕</span> Ajouter de nouvelles photos
+                <Plus className="w-4 h-4 text-slate-500" />
+                <span>Ajouter de nouvelles photos</span>
               </h3>
 
               {/* DROPZONE */}
@@ -538,8 +552,9 @@ export default function ImageManagerModal({
               {pendingFiles.length > 0 && (
                 <div className="mt-4 p-4 rounded-2xl bg-slate-50 border border-slate-200 animate-fadeIn">
                   <div className="flex items-center justify-between mb-3">
-                    <span className="text-xs font-bold text-slate-700">
-                      📸 {pendingFiles.length} photo(s) prête(s) à être ajoutée(s)
+                    <span className="text-xs font-bold text-slate-700 flex items-center gap-1.5">
+                      <Camera className="w-4 h-4 text-slate-500" />
+                      <span>{pendingFiles.length} photo(s) prête(s) à être ajoutée(s)</span>
                     </span>
                     <button
                       type="button"
@@ -650,9 +665,9 @@ export default function ImageManagerModal({
         >
           <button
             onClick={() => setLightboxUrl(null)}
-            className="absolute top-5 right-5 w-10 h-10 rounded-full bg-white/20 hover:bg-white/30 text-white flex items-center justify-center text-xl transition"
+            className="absolute top-5 right-5 w-10 h-10 rounded-full bg-white/20 hover:bg-white/30 text-white flex items-center justify-center transition"
           >
-            ✕
+            <X className="w-5 h-5" />
           </button>
           <img
             src={lightboxUrl}

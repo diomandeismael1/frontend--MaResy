@@ -27,6 +27,9 @@ import {
   Home,
   Layers,
   Info,
+  Camera,
+  History,
+  Pencil,
 } from "lucide-react";
 
 export default function MyRentalProperties() {
@@ -125,11 +128,11 @@ export default function MyRentalProperties() {
       fetchSubscriptionQuota();
 
       if (newStatus === "rented") {
-        showToast("success", `🔑 Le logement "${property.title}" a été marqué comme LOUÉ. Votre quota d'annonces en ligne est libéré !`);
+        showToast("success", `Le logement "${property.title}" a été marqué comme LOUÉ. Votre quota d'annonces en ligne est libéré !`);
       } else if (newStatus === "archived") {
-        showToast("info", `📦 L'annonce "${property.title}" a été archivée avec succès.`);
+        showToast("info", `L'annonce "${property.title}" a été archivée avec succès.`);
       } else if (newStatus === "published") {
-        showToast("success", `🚀 L'annonce "${property.title}" est de nouveau en location et visible en ligne !`);
+        showToast("success", `L'annonce "${property.title}" est de nouveau en location et visible en ligne !`);
       }
     } catch (err) {
       console.error("Erreur statut location:", err);
@@ -224,8 +227,9 @@ export default function MyRentalProperties() {
                     {quotaInfo.current_active_listings} / {quotaInfo.max_active_listings >= 9999 ? "Illimité" : quotaInfo.max_active_listings} annonce(s) en ligne
                   </span>
                 </div>
-                <p className="text-xs text-slate-500 mt-1">
-                  💡 Les logements <span className="font-semibold text-blue-600">Loués</span> ou <span className="font-semibold text-slate-700">Archivés</span> ne consomment aucun quota actif.
+                <p className="text-xs text-slate-500 mt-1 flex items-center gap-1.5">
+                  <Info className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                  <span>Les logements <span className="font-semibold text-blue-600">Loués</span> ou <span className="font-semibold text-slate-700">Archivés</span> ne consomment aucun quota actif.</span>
                 </p>
               </div>
             </div>
@@ -356,9 +360,15 @@ export default function MyRentalProperties() {
       {/* VIDE */}
       {!loading && !error && filteredProperties.length === 0 && (
         <div className="text-center py-16 bg-white max-w-md mx-auto rounded-3xl shadow-xs border border-slate-200/80 p-8 my-6">
-          <p className="text-5xl mb-3">
-            {activeTab === "rented" ? "🔑" : activeTab === "archived" ? "📦" : "🏡"}
-          </p>
+          <div className="w-14 h-14 rounded-2xl bg-slate-100 text-slate-500 flex items-center justify-center mx-auto mb-3">
+            {activeTab === "rented" ? (
+              <Key className="w-7 h-7 text-blue-600" />
+            ) : activeTab === "archived" ? (
+              <Archive className="w-7 h-7 text-slate-500" />
+            ) : (
+              <Home className="w-7 h-7 text-slate-500" />
+            )}
+          </div>
           <h3 className="font-bold text-slate-800 text-base">
             {activeTab === "rented"
               ? "Aucun logement loué"
@@ -478,7 +488,7 @@ export default function MyRentalProperties() {
                         title="Boost actif ! Cliquez pour voir ou prolonger"
                       >
                         <Zap className="w-3 h-3 fill-white" />
-                        <span>⚡ Boost Actif</span>
+                        <span>Boost Actif</span>
                       </button>
                     ) : (
                       <button
@@ -508,7 +518,8 @@ export default function MyRentalProperties() {
                         }}
                         className="text-[11px] font-bold px-2.5 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-600 border border-indigo-200 transition flex items-center gap-1"
                       >
-                        📸 Photos {property.images?.length > 0 && `(${property.images.length})`}
+                        <Camera className="w-3.5 h-3.5" />
+                        <span>Photos {property.images?.length > 0 && `(${property.images.length})`}</span>
                       </button>
 
                       <button
@@ -517,9 +528,10 @@ export default function MyRentalProperties() {
                           e.stopPropagation();
                           setHistoryProperty(property);
                         }}
-                        className="text-[11px] font-semibold px-2 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 transition"
+                        className="text-[11px] font-semibold px-2 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 transition flex items-center gap-1"
                       >
-                        📜 Versions
+                        <History className="w-3.5 h-3.5" />
+                        <span>Versions</span>
                       </button>
 
                       <button
@@ -528,9 +540,10 @@ export default function MyRentalProperties() {
                           e.stopPropagation();
                           setEditingProperty(property);
                         }}
-                        className="text-[11px] font-bold px-2.5 py-1.5 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-600 border border-blue-200 transition"
+                        className="text-[11px] font-bold px-2.5 py-1.5 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-600 border border-blue-200 transition flex items-center gap-1"
                       >
-                        ✏️ Éditer
+                        <Pencil className="w-3.5 h-3.5" />
+                        <span>Éditer</span>
                       </button>
                     </div>
                   </div>
@@ -585,7 +598,7 @@ export default function MyRentalProperties() {
             dispatch(fetchMyRentalProperties());
             showToast(
               "success",
-              `🚀 Le logement "${updatedListing.title}" a été propulsé pour 7 jours avec succès !`
+              `Le logement "${updatedListing.title}" a été propulsé pour 7 jours avec succès !`
             );
           }}
         />

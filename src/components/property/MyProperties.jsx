@@ -162,11 +162,11 @@ export default function MyProperties() {
 
       if (targetStatus === "sold") {
         setActiveTab("sold");
-        showToast("success", `🎉 "${property.title}" a été marqué comme VENDU. Il apparaît désormais dans votre onglet "Objets & Biens vendus" et votre quota actif est libéré !`);
+        showToast("success", `"${property.title}" a été marqué comme VENDU. Il apparaît désormais dans votre onglet "Objets & Biens vendus" et votre quota actif est libéré !`);
       } else if (targetStatus === "archived") {
-        showToast("info", `📦 "${property.title}" a été archivée avec succès.`);
+        showToast("info", `"${property.title}" a été archivée avec succès.`);
       } else if (targetStatus === "published") {
-        showToast("success", `🚀 "${property.title}" est de nouveau en ligne et visible par tous !`);
+        showToast("success", `"${property.title}" est de nouveau en ligne et visible par tous !`);
       }
     } catch (err) {
       console.error("Erreur statut annonce:", err);
@@ -269,8 +269,9 @@ export default function MyProperties() {
                     {quotaInfo.current_active_listings} / {quotaInfo.max_active_listings >= 9999 ? "Illimité" : quotaInfo.max_active_listings} annonce(s) en ligne
                   </span>
                 </div>
-                <p className="text-xs text-slate-500 mt-1">
-                  💡 Les biens <span className="font-semibold text-rose-600">Vendus</span> ou <span className="font-semibold text-slate-700">Archivés</span> ne consomment aucun quota et libèrent vos créneaux.
+                <p className="text-xs text-slate-500 mt-1 flex items-center gap-1.5">
+                  <Info className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                  <span>Les biens <span className="font-semibold text-rose-600">Vendus</span> ou <span className="font-semibold text-slate-700">Archivés</span> ne consomment aucun quota et libèrent vos créneaux.</span>
                 </p>
               </div>
             </div>
@@ -400,9 +401,15 @@ export default function MyProperties() {
       {/* ÉTAT VIDE POUR L'ONGLET SÉLECTIONNÉ */}
       {!loading && !error && filteredProperties.length === 0 && (
         <div className="text-center py-16 bg-white max-w-md mx-auto rounded-3xl shadow-xs border border-slate-200/80 p-8 my-6">
-          <p className="text-5xl mb-3">
-            {activeTab === "sold" ? "🏷️" : activeTab === "archived" ? "📦" : "🏢"}
-          </p>
+          <div className="w-14 h-14 rounded-2xl bg-slate-100 text-slate-500 flex items-center justify-center mx-auto mb-3">
+            {activeTab === "sold" ? (
+              <Tag className="w-7 h-7 text-rose-500" />
+            ) : activeTab === "archived" ? (
+              <Archive className="w-7 h-7 text-slate-500" />
+            ) : (
+              <Building className="w-7 h-7 text-slate-500" />
+            )}
+          </div>
           <h3 className="font-bold text-slate-800 text-base">
             {activeTab === "sold"
               ? "Aucun bien vendu pour le moment"
@@ -452,7 +459,7 @@ export default function MyProperties() {
                 dispatch(fetchMyProperties());
                 showToast(
                   "success",
-                  `🚀 L'annonce "${updatedListing.title}" a été propulsée pour 7 jours avec succès ! Il vous reste ${remainingCredits} crédit(s).`
+                  `L'annonce "${updatedListing.title}" a été propulsée pour 7 jours avec succès ! Il vous reste ${remainingCredits} crédit(s).`
                 );
               }}
               onStatusChange={promptStatusChange}
@@ -574,7 +581,7 @@ export default function MyProperties() {
             dispatch(fetchMyProperties());
             showToast(
               "success",
-              `🚀 L'annonce "${updatedListing.title}" a été propulsée pour 7 jours avec succès ! Il vous reste ${remainingCredits} crédit(s).`
+              `L'annonce "${updatedListing.title}" a été propulsée pour 7 jours avec succès ! Il vous reste ${remainingCredits} crédit(s).`
             );
           }}
         />

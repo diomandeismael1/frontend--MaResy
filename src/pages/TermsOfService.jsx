@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
+import { FileText, Calendar, Scale, ShieldAlert, AlertTriangle, Check, CheckCircle2, Lock, ArrowRight } from 'lucide-react';
 
 const LAST_UPDATED  = '1er janvier 2025';
 const COMPANY       = 'StayNow SAS';
@@ -380,7 +381,7 @@ export default function TermsOfService() {
             ← Retour à l'accueil
           </Link>
           <div className="flex items-center gap-3 mb-4">
-            <span className="text-4xl">📋</span>
+            <FileText className="w-9 h-9 text-slate-300 shrink-0" />
             <h1 className="text-3xl md:text-4xl font-bold">Conditions Générales d'Utilisation</h1>
           </div>
           <p className="text-slate-300 text-lg max-w-2xl">
@@ -390,17 +391,17 @@ export default function TermsOfService() {
           <div className="mt-6 flex flex-wrap gap-3">
             <div className="inline-flex items-center gap-2 bg-white/10 backdrop-blur-sm 
               rounded-full px-4 py-2 text-sm">
-              <span>📅</span>
+              <Calendar className="w-4 h-4 shrink-0" />
               <span>Dernière mise à jour : {LAST_UPDATED}</span>
             </div>
             <div className="inline-flex items-center gap-2 bg-white/10 backdrop-blur-sm 
               rounded-full px-4 py-2 text-sm">
-              <span>⚖️</span>
+              <Scale className="w-4 h-4 shrink-0" />
               <span>Droit ivoirien applicable</span>
             </div>
             <div className="inline-flex items-center gap-2 bg-white/10 backdrop-blur-sm 
               rounded-full px-4 py-2 text-sm">
-              <span>🔞</span>
+              <ShieldAlert className="w-4 h-4 shrink-0" />
               <span>Réservé aux +{MIN_AGE} ans</span>
             </div>
           </div>
@@ -438,7 +439,7 @@ export default function TermsOfService() {
 
           {/* Alerte importante */}
           <div className="bg-amber-50 border border-amber-200 rounded-2xl p-5 flex gap-3">
-            <span className="text-2xl flex-shrink-0">⚠️</span>
+            <AlertTriangle className="w-6 h-6 text-amber-600 flex-shrink-0 mt-0.5" />
             <div>
               <p className="font-semibold text-amber-800 mb-1">À lire attentivement</p>
               <p className="text-amber-700 text-sm">
@@ -470,7 +471,7 @@ export default function TermsOfService() {
               }`}
                 onClick={() => setAccepted(!accepted)}
               >
-                {accepted && <span className="text-white text-xs">✓</span>}
+                {accepted && <Check className="w-3.5 h-3.5 text-white" />}
               </div>
               <span className="text-slate-300 text-sm leading-relaxed">
                 J'ai lu et j'accepte les Conditions Générales d'Utilisation de StayNow, 
@@ -483,7 +484,7 @@ export default function TermsOfService() {
             </label>
             {accepted && (
               <div className="mt-4 flex items-center gap-2 text-green-400 text-sm">
-                <span>✅</span>
+                <CheckCircle2 className="w-4 h-4 shrink-0" />
                 <span>Conditions acceptées — merci !</span>
               </div>
             )}
@@ -500,7 +501,9 @@ export default function TermsOfService() {
                 hover:border-rose-300 hover:bg-rose-50 text-gray-700 hover:text-rose-600
                 px-5 py-2.5 rounded-xl text-sm font-medium transition-all shadow-sm"
             >
-              🔒 Lire la Politique de Confidentialité →
+              <Lock className="w-4 h-4" />
+              <span>Lire la Politique de Confidentialité</span>
+              <ArrowRight className="w-4 h-4" />
             </Link>
           </div>
         </main>

@@ -21,7 +21,9 @@ import {
   Layers,
   Check,
   AlertTriangle,
-  Tag
+  Tag,
+  Phone,
+  User
 } from 'lucide-react';
 import api from '../services/api';
 import { formatPropertyPrice, getListingBadge, getPropertyCoverImage } from '../utils/propertyHelpers';
@@ -498,7 +500,7 @@ export default function AdminDashboard() {
                     return (
                       <div key={t} className="space-y-1">
                         <div className="flex justify-between text-xs">
-                          <span className="font-semibold text-slate-300">{badge.emoji} {badge.label}</span>
+                          <span className="font-semibold text-slate-300">{badge.label}</span>
                           <span className="text-slate-400">{count} ({pct}%)</span>
                         </div>
                         <div className="w-full bg-slate-700 rounded-full h-2 overflow-hidden">
@@ -619,7 +621,12 @@ export default function AdminDashboard() {
                                     )}
                                   </div>
                                   <div className="text-xs text-slate-400">{u.email}</div>
-                                  {u.phone && <div className="text-[11px] text-slate-500">📞 {u.phone}</div>}
+                                  {u.phone && (
+                                    <div className="text-[11px] text-slate-500 flex items-center gap-1 mt-0.5">
+                                      <Phone className="w-3 h-3 shrink-0" />
+                                      <span>{u.phone}</span>
+                                    </div>
+                                  )}
                                 </div>
                               </div>
                             </td>
@@ -764,8 +771,8 @@ export default function AdminDashboard() {
                               className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                             />
                           ) : (
-                            <div className="w-full h-full flex items-center justify-center text-4xl">
-                              {badge.emoji}
+                            <div className="w-full h-full flex items-center justify-center text-slate-500">
+                              <Building className="w-10 h-10" />
                             </div>
                           )}
                           <div className="absolute top-3 left-3 bg-slate-950/80 backdrop-blur-xs text-white text-[11px] font-bold px-2.5 py-1 rounded-xl">
@@ -994,9 +1001,18 @@ export default function AdminDashboard() {
                     </div>
 
                     <div className="space-y-1 text-xs text-slate-400">
-                      <div>🗓️ Date : <strong className="text-slate-200">{v.visit_date}</strong> {v.visit_time && `(${v.visit_time})`}</div>
-                      <div>👤 Demandeur : <span className="text-slate-200">{v.client_name || 'Anonyme'}</span></div>
-                      <div>📞 Téléphone : <span className="text-slate-200">{v.client_phone}</span></div>
+                      <div className="flex items-center gap-1.5">
+                        <Calendar className="w-3.5 h-3.5 text-slate-500 shrink-0" />
+                        <span>Date : <strong className="text-slate-200">{v.visit_date}</strong> {v.visit_time && `(${v.visit_time})`}</span>
+                      </div>
+                      <div className="flex items-center gap-1.5">
+                        <User className="w-3.5 h-3.5 text-slate-500 shrink-0" />
+                        <span>Demandeur : <span className="text-slate-200">{v.client_name || 'Anonyme'}</span></span>
+                      </div>
+                      <div className="flex items-center gap-1.5">
+                        <Phone className="w-3.5 h-3.5 text-slate-500 shrink-0" />
+                        <span>Téléphone : <span className="text-slate-200">{v.client_phone}</span></span>
+                      </div>
                     </div>
 
                     {v.message && (
@@ -1047,7 +1063,7 @@ export default function AdminDashboard() {
                 { id: 'agency', label: 'Agence Immobilière' },
                 { id: 'real_estate_company', label: 'Société Immobilière' },
                 { id: 'seller', label: 'Vendeur' },
-                { id: 'admin', label: '👑 Administrateur (Accès Total)' }
+                { id: 'admin', label: 'Administrateur (Accès Total)' }
               ].map((r) => (
                 <label
                   key={r.id}

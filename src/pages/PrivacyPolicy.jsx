@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
+import { Lock, Calendar, FileText, ArrowRight } from 'lucide-react';
 
 const LAST_UPDATED = '1er janvier 2025';
 const COMPANY      = 'StayNow SAS';
@@ -299,7 +300,7 @@ export default function PrivacyPolicy() {
             ← Retour à l'accueil
           </Link>
           <div className="flex items-center gap-3 mb-4">
-            <span className="text-4xl">🔒</span>
+            <Lock className="w-9 h-9 text-rose-200 shrink-0" />
             <h1 className="text-3xl md:text-4xl font-bold">Politique de Confidentialité</h1>
           </div>
           <p className="text-rose-100 text-lg max-w-2xl">
@@ -308,7 +309,7 @@ export default function PrivacyPolicy() {
           </p>
           <div className="mt-6 inline-flex items-center gap-2 bg-white/20 backdrop-blur-sm 
             rounded-full px-4 py-2 text-sm">
-            <span>📅</span>
+            <Calendar className="w-4 h-4 shrink-0" />
             <span>Dernière mise à jour : {LAST_UPDATED}</span>
           </div>
         </div>
@@ -348,7 +349,10 @@ export default function PrivacyPolicy() {
 
           {/* Footer légal */}
           <div className="bg-rose-50 border border-rose-100 rounded-2xl p-6 text-sm text-gray-600">
-            <p className="font-semibold text-gray-800 mb-2">📋 Note légale</p>
+            <p className="font-semibold text-gray-800 mb-2 flex items-center gap-1.5">
+              <FileText className="w-4 h-4 text-rose-500 shrink-0" />
+              <span>Note légale</span>
+            </p>
             <p>
               Cette Politique de Confidentialité constitue un contrat entre vous et {COMPANY}. 
               En utilisant notre Service, vous reconnaissez avoir lu, compris et accepté 
@@ -368,7 +372,9 @@ export default function PrivacyPolicy() {
                 hover:border-rose-300 hover:bg-rose-50 text-gray-700 hover:text-rose-600
                 px-5 py-2.5 rounded-xl text-sm font-medium transition-all shadow-sm"
             >
-              📄 Lire les CGU →
+              <FileText className="w-4 h-4" />
+              <span>Lire les CGU</span>
+              <ArrowRight className="w-4 h-4" />
             </Link>
           </div>
         </main>

@@ -1,5 +1,6 @@
 // src/components/bookings/BookingCalendar.jsx
 import React, { useState, useMemo } from 'react';
+import { AlertTriangle } from 'lucide-react';
 
 const DAYS_OF_WEEK = ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'];
 const MONTH_NAMES = [
@@ -262,7 +263,7 @@ const BookingCalendar = ({
       {/* Message d'erreur s'il y a conflit */}
       {errorMessage && (
         <div className="mt-3 p-2.5 bg-rose-50 border border-rose-200 text-rose-700 rounded-xl text-xs flex items-center gap-2">
-          <span>⚠️</span>
+          <AlertTriangle className="w-4 h-4 shrink-0" />
           <span>{errorMessage}</span>
         </div>
       )}

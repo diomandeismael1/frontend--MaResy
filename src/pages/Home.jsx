@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
-import { Map, Building, RotateCcw, ChevronLeft, ChevronRight, LayoutGrid } from 'lucide-react';
+import { Map, Building, RotateCcw, ChevronLeft, ChevronRight, LayoutGrid, Zap } from 'lucide-react';
 
 // Composants unifiés
 import UnifiedPropertyMap from '../components/property/UnifiedPropertyMap';
@@ -40,8 +40,8 @@ const TAB_LISTING_TYPES = {
 // Sous-filtres de l'onglet Terrains
 const LAND_MODES = [
   { id: 'all', label: 'Tous les terrains' },
-  { id: 'sale_land', label: '🏞️ À vendre' },
-  { id: 'rent_land', label: '🚜 En location' },
+  { id: 'sale_land', label: 'À vendre' },
+  { id: 'rent_land', label: 'En location' },
 ];
 
 // Titres dynamiques selon l'onglet
@@ -372,7 +372,7 @@ export default function Home() {
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6">
                     <div className="flex items-center gap-3">
                       <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-amber-500 to-orange-500 text-white flex items-center justify-center font-bold text-lg shadow-md shadow-amber-500/25">
-                        ⚡
+                        <Zap className="w-5 h-5 fill-current" />
                       </div>
                       <div>
                         <h2 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight flex items-center gap-2">

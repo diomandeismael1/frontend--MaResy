@@ -67,8 +67,9 @@ export default function NotFound() {
           </div>
 
           {/* Titre et description principale */}
-          <h2 className="text-2xl sm:text-3xl md:text-4xl font-extrabold text-slate-900 mt-2 mb-3">
-            Oups ! Cette porte ne mène nulle part 🚪💨
+          <h2 className="text-2xl sm:text-3xl md:text-4xl font-extrabold text-slate-900 mt-2 mb-3 flex items-center justify-center gap-2">
+            <span>Oups ! Cette porte ne mène nulle part</span>
+            <DoorOpen className="w-8 h-8 text-rose-500 shrink-0" />
           </h2>
           <p className="max-w-2xl mx-auto text-sm sm:text-base text-slate-600 leading-relaxed">
             Même avec notre meilleur GPS immobilier, impossible de trouver cette pièce au cadastre.

@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useDispatch } from 'react-redux';
+import { Home, X, RefreshCw, AlertTriangle, CheckCircle2, Camera, Image as ImageIcon, History } from 'lucide-react';
 import { updateRentalProperty } from '../../features/properties/myRentalPropertiesSlice';
 import VersionHistoryModal from '../common/VersionHistoryModal';
 import ImageManagerModal from '../common/ImageManagerModal';
@@ -128,7 +129,7 @@ export default function EditRentalModal({ isOpen, onClose, property, onUpdated }
           {/* HEADER */}
           <div className="px-6 py-5 bg-gradient-to-r from-blue-600 to-indigo-700 text-white flex items-center justify-between">
             <div className="flex items-center gap-3">
-              <span className="text-2xl">🏡</span>
+              <Home className="w-6 h-6 text-white" />
               <div>
                 <h2 className="text-xl font-bold">Modifier la location mensuelle</h2>
                 <div className="flex items-center gap-2 mt-0.5">
@@ -144,16 +145,16 @@ export default function EditRentalModal({ isOpen, onClose, property, onUpdated }
             <button
               type="button"
               onClick={onClose}
-              className="w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white text-lg transition"
+              className="w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white transition"
             >
-              ✕
+              <X className="w-5 h-5" />
             </button>
           </div>
 
           {/* BANNER VERSIONING */}
           <div className="bg-blue-50 border-b border-blue-100 px-6 py-2.5 flex items-center justify-between text-xs text-blue-800">
             <div className="flex items-center gap-2">
-              <span>🔄</span>
+              <RefreshCw className="w-3.5 h-3.5 text-blue-600" />
               <span>Versionnage : Conservation des 2 dernières versions consécutives en BDD.</span>
             </div>
             <button
@@ -168,21 +169,23 @@ export default function EditRentalModal({ isOpen, onClose, property, onUpdated }
           {/* FORM */}
           <form id="edit-rental-form" onSubmit={handleSubmit} className="p-6 overflow-y-auto space-y-4 flex-1">
             {localError && (
-              <div className="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-medium">
-                ⚠️ {localError}
+              <div className="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-medium flex items-center gap-2">
+                <AlertTriangle className="w-4 h-4 shrink-0" />
+                <span>{localError}</span>
               </div>
             )}
             {successMsg && (
-              <div className="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-medium">
-                ✅ {successMsg}
+              <div className="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-medium flex items-center gap-2">
+                <CheckCircle2 className="w-4 h-4 shrink-0" />
+                <span>{successMsg}</span>
               </div>
             )}
 
             {/* GESTION DES PHOTOS */}
             <div className="p-4 rounded-2xl bg-gradient-to-r from-blue-50 to-indigo-50 border border-blue-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-blue-600 text-white flex items-center justify-center text-lg shadow-sm shrink-0">
-                  📸
+                <div className="w-10 h-10 rounded-xl bg-blue-600 text-white flex items-center justify-center shadow-sm shrink-0">
+                  <Camera className="w-5 h-5" />
                 </div>
                 <div>
                   <h4 className="text-sm font-bold text-slate-800">Photos de la location</h4>
@@ -196,7 +199,7 @@ export default function EditRentalModal({ isOpen, onClose, property, onUpdated }
                 onClick={() => setShowPhotosManager(true)}
                 className="self-start sm:self-auto px-4 py-2 rounded-xl bg-white hover:bg-blue-50 text-blue-600 border border-blue-200 text-xs font-bold shadow-sm transition active:scale-95 flex items-center gap-1.5"
               >
-                <span>🖼️</span> Gérer les photos
+                <ImageIcon className="w-4 h-4" /> Gérer les photos
               </button>
             </div>
 
@@ -365,7 +368,7 @@ export default function EditRentalModal({ isOpen, onClose, property, onUpdated }
               onClick={() => setShowHistory(true)}
               className="text-xs font-semibold text-slate-500 hover:text-slate-800 flex items-center gap-1.5"
             >
-              <span>📜</span> Historique des versions
+              <History className="w-4 h-4" /> Historique des versions
             </button>
             <div className="flex items-center gap-3">
               <button

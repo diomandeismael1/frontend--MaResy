@@ -2,6 +2,7 @@
 import React, { useEffect, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { Link } from 'react-router-dom';
+import { Search, AlertCircle, Luggage } from 'lucide-react';
 import { fetchMyBookings } from '../../features/bookings/bookingSlice';
 import BookingReceiptModal from './BookingReceiptModal';
 import BookingCheckInCard from './BookingCheckInCard';
@@ -32,7 +33,7 @@ const MyBookings = () => {
             to="/"
             className="inline-flex items-center gap-2 px-4 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold rounded-2xl shadow transition active:scale-95"
           >
-            <span>🔍</span>
+            <Search className="w-4 h-4" />
             <span>Explorer d'autres résidences</span>
           </Link>
         </div>
@@ -40,7 +41,7 @@ const MyBookings = () => {
         {/* Message d'erreur */}
         {error && (
           <div className="p-4 bg-rose-50 border border-rose-200 text-rose-700 rounded-2xl text-sm flex items-center gap-3">
-            <span>❌</span>
+            <AlertCircle className="w-5 h-5 shrink-0" />
             <span>{error}</span>
           </div>
         )}
@@ -54,7 +55,7 @@ const MyBookings = () => {
         ) : myBookings.length === 0 ? (
           /* Aucun séjour */
           <div className="bg-white rounded-3xl p-12 text-center border border-slate-100 shadow-sm max-w-lg mx-auto">
-            <span className="text-5xl block mb-4">🧳</span>
+            <Luggage className="w-12 h-12 text-slate-300 mx-auto mb-4" />
             <h3 className="text-lg font-bold text-slate-800">Aucune réservation pour l'instant</h3>
             <p className="text-xs text-slate-500 mt-2 mb-6">
               Vous n'avez pas encore effectué de réservation de résidence de vacances sur IMOYA.

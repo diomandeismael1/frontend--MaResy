@@ -82,6 +82,7 @@ export default function PropertyDetailPage() {
   const [mediaMode, setMediaMode] = useState('photos'); // 'photos' | 'video'
   const [lightboxIndex, setLightboxIndex] = useState(null);
   const [activeSection, setActiveSection] = useState('overview');
+  const [bookingCardVisible, setBookingCardVisible] = useState(false);
   const [shareCopied, setShareCopied] = useState(false);
 
   const [checkIn, setCheckIn] = useState('');
@@ -153,6 +154,16 @@ export default function PropertyDetailPage() {
       if (el) observer.observe(el);
     });
     return () => observer.disconnect();
+  }, [loading, property]);
+
+  // Masque la barre flottante mobile quand la carte d'action est déjà à l'écran
+  useEffect(() => {
+    if (loading || !property) return undefined;
+    const el = document.getElementById('booking-card');
+    if (!el) return undefined;
+    const obs = new IntersectionObserver(([e]) => setBookingCardVisible(e.isIntersecting), { threshold: 0.15 });
+    obs.observe(el);
+    return () => obs.disconnect();
   }, [loading, property]);
 
   // Clavier pour la galerie plein écran
@@ -354,7 +365,7 @@ export default function PropertyDetailPage() {
   /* ------------------------------- Rendu --------------------------------- */
 
   return (
-    <div className="min-h-screen bg-slate-50 pb-36 lg:pb-16">
+    <div className="min-h-screen bg-slate-50 pb-52 lg:pb-16">
       {/* BARRE DU HAUT : navigation + partage + favori */}
       <header className="sticky top-0 z-40 bg-white/90 backdrop-blur-md border-b border-slate-200">
         <div className="max-w-7xl mx-auto px-4 md:px-8 h-14 flex items-center justify-between gap-3">
@@ -783,21 +794,18 @@ export default function PropertyDetailPage() {
         </div>
       </main>
 
-      {/* BARRE D'ACTION MOBILE */}
-      {!isUnavailable && (
-        <div className="lg:hidden fixed bottom-[82px] md:bottom-4 inset-x-3 z-30">
-          <div className="max-w-lg mx-auto bg-white/95 backdrop-blur-xl border border-slate-200 rounded-2xl px-4 py-3 shadow-[0_10px_30px_rgba(15,23,42,0.16)] flex items-center justify-between gap-3">
-            <div className="min-w-0">{priceBlock('sm')}</div>
-            <div className="flex items-center gap-2 shrink-0">
-              {hostWhatsapp && (
-                <a href={hostWhatsapp} target="_blank" rel="noopener noreferrer" aria-label="Contacter sur WhatsApp" className="w-11 h-11 rounded-xl bg-[#25D366] text-white flex items-center justify-center transition active:scale-95">
-                  <MessageCircle className="w-5 h-5 fill-current" />
-                </a>
-              )}
-              <button onClick={handlePrimaryAction} className="bg-[#123C32] text-[#E5C78B] font-bold px-4 py-3 rounded-xl flex items-center gap-1.5 text-sm transition active:scale-95 cursor-pointer">
-                <Calendar className="w-4 h-4" /> {needsVisit ? primaryLabel : 'Réserver'}
-              </button>
-            </div>
+      {/* BARRE D'ACTION MOBILE (sans prix, placée au-dessus de la navigation de l'app) */}
+      {!isUnavailable && !bookingCardVisible && (
+        <div className="lg:hidden fixed inset-x-3 bottom-[128px] md:bottom-4 z-30 pointer-events-none">
+          <div className="max-w-lg mx-auto flex items-center gap-2 pointer-events-auto">
+            {hostWhatsapp && (
+              <a href={hostWhatsapp} target="_blank" rel="noopener noreferrer" aria-label="Contacter sur WhatsApp" className="w-12 h-12 rounded-2xl bg-[#25D366] text-white flex items-center justify-center shadow-lg transition active:scale-95 shrink-0">
+                <MessageCircle className="w-5 h-5 fill-current" />
+              </a>
+            )}
+            <button onClick={handlePrimaryAction} className="flex-1 h-12 bg-[#123C32] text-[#E5C78B] font-bold rounded-2xl shadow-lg flex items-center justify-center gap-2 text-sm transition active:scale-[0.98] cursor-pointer">
+              <Calendar className="w-4 h-4" /> {needsVisit ? primaryLabel : 'Réserver'}
+            </button>
           </div>
         </div>
       )}

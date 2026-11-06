@@ -67,7 +67,7 @@ export default function BoostModal({ isOpen, onClose, property, userCredits, onB
       dispatch(fetchMe());
 
       setSuccessMessage(
-        data.message || '🚀 Boost de 7 jours activé avec succès avec votre crédit inclus !'
+        data.message || 'Boost de 7 jours activé avec succès avec votre crédit inclus !'
       );
       setIsSuccess(true);
 

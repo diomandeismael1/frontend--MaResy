@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
+import { Building2, Home, Palmtree, Sofa } from 'lucide-react';
 
 import {
   prevStep,
@@ -64,7 +65,7 @@ export default function StepDetails() {
       return;
     }
 
-    // ✅ Normalisation des coordonnées GPS (support lat/lng & latitude/longitude)
+    // Normalisation des coordonnées GPS (support lat/lng & latitude/longitude)
     const latitude = formData.latitude ?? formData.lat ?? null;
     const longitude = formData.longitude ?? formData.lng ?? null;
 
@@ -93,7 +94,7 @@ export default function StepDetails() {
     }
   }
 
-  function TypeBtn({ value, label, icon }) {
+  function TypeBtn({ value, label, IconComp }) {
     const active = local.type === value;
     return (
       <button
@@ -105,8 +106,8 @@ export default function StepDetails() {
             : 'border-slate-200 hover:border-rose-200'
         }`}
       >
-        <div className="text-4xl mb-3 transition group-hover:scale-110">
-          {icon}
+        <div className="mb-3 text-rose-500 transition group-hover:scale-110">
+          <IconComp className="w-8 h-8" />
         </div>
         <p className="font-semibold text-slate-700">{label}</p>
       </button>
@@ -148,10 +149,10 @@ export default function StepDetails() {
             Type de logement
           </label>
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-            <TypeBtn value="apartment" label="Appartement" icon="🏢" />
-            <TypeBtn value="house" label="Maison" icon="🏡" />
-            <TypeBtn value="villa" label="Villa" icon="🏖️" />
-            <TypeBtn value="studio" label="Studio" icon="🛋️" />
+            <TypeBtn value="apartment" label="Appartement" IconComp={Building2} />
+            <TypeBtn value="house" label="Maison" IconComp={Home} />
+            <TypeBtn value="villa" label="Villa" IconComp={Palmtree} />
+            <TypeBtn value="studio" label="Studio" IconComp={Sofa} />
           </div>
         </div>
 

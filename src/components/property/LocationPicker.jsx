@@ -11,6 +11,8 @@ import {
   AlertCircle,
   CheckCircle2,
   X,
+  Lightbulb,
+  MousePointerClick,
 } from "lucide-react";
 
 // ── Fix icônes Leaflet par défaut ──────────────────────────────
@@ -81,7 +83,7 @@ const propertyPinIcon = L.divIcon({
       justify-content: center;
       cursor: grab;
     ">
-      <span style="transform: rotate(45deg); font-size: 16px; line-height: 1;">📍</span>
+      <span style="width: 10px; height: 10px; border-radius: 50%; background: #E5C78B;"></span>
     </div>
   `,
   iconSize: [38, 38],
@@ -593,13 +595,15 @@ export default function LocationPicker({
                 Longitude : <strong className="font-mono text-slate-700">{position.lng.toFixed(6)}</strong>
               </span>
             </div>
-            <span className="text-slate-400 italic">
-              💡 Vous pouvez déplacer le marqueur en le glissant directement sur la carte.
+            <span className="text-slate-400 italic inline-flex items-center gap-1">
+              <Lightbulb className="w-3.5 h-3.5 text-amber-500" />
+              <span>Vous pouvez déplacer le marqueur en le glissant directement sur la carte.</span>
             </span>
           </>
         ) : (
-          <span className="text-slate-400">
-            🖱 Cliquez sur la carte ou utilisez <strong>« Ma position »</strong> pour positionner votre logement.
+          <span className="text-slate-400 inline-flex items-center gap-1.5">
+            <MousePointerClick className="w-3.5 h-3.5 text-slate-400" />
+            <span>Cliquez sur la carte ou utilisez <strong>« Ma position »</strong> pour positionner votre logement.</span>
           </span>
         )}
       </div>

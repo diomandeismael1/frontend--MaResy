@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 
 import { useSelector } from 'react-redux';
+import { User, MapPin, Home, Camera, CheckCircle2, Check } from 'lucide-react';
 
 import StepPersonal from './steps/StepPersonal';
 import StepLocation from './steps/StepLocation';
@@ -12,31 +13,31 @@ const STEPS = [
   {
     n: 1,
     label: 'Profil',
-    icon: '👤',
+    IconComp: User,
   },
 
   {
     n: 2,
     label: 'Lieu',
-    icon: '📍',
+    IconComp: MapPin,
   },
 
   {
     n: 3,
     label: 'Logement',
-    icon: '🏠',
+    IconComp: Home,
   },
 
   {
     n: 4,
     label: 'Photos',
-    icon: '📸',
+    IconComp: Camera,
   },
 
   {
     n: 5,
     label: 'Terminé',
-    icon: '✅',
+    IconComp: CheckCircle2,
   },
 ];
 
@@ -319,7 +320,7 @@ export default function RegisterHost() {
                     }
                   `}>
 
-                    {completed ? '✓' : s.icon}
+                    {completed ? <Check className="w-5 h-5" /> : <s.IconComp className="w-5 h-5" />}
 
                   </div>
 

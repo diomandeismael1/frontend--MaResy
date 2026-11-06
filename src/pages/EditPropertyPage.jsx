@@ -36,6 +36,8 @@ import {
   Trash2,
   UploadCloud,
   Play,
+  X,
+  AlertTriangle,
 } from 'lucide-react';
 
 import api from '../services/api';
@@ -465,8 +467,8 @@ export default function EditPropertyPage() {
     return (
       <div className="min-h-screen bg-slate-50 flex items-center justify-center p-6">
         <div className="bg-white p-8 rounded-3xl border border-slate-200 shadow-xl max-w-md text-center space-y-5">
-          <div className="w-16 h-16 rounded-2xl bg-rose-50 text-rose-500 flex items-center justify-center text-3xl mx-auto">
-            ⚠️
+          <div className="w-16 h-16 rounded-2xl bg-rose-50 text-rose-500 flex items-center justify-center mx-auto">
+            <AlertTriangle className="w-8 h-8" />
           </div>
           <h2 className="text-2xl font-black text-slate-800">Bien introuvable</h2>
           <p className="text-slate-600 text-sm">{fetchError || "Le bien demandé n'existe pas ou vous n'avez pas l'autorisation d'y accéder."}</p>
@@ -514,7 +516,7 @@ export default function EditPropertyPage() {
             <div>
               <div className="flex items-center gap-2">
                 <span className={`text-[11px] font-black uppercase px-2.5 py-0.5 rounded-md ${badge.badgeClass}`}>
-                  {badge.emoji} {badge.label}
+                  {badge.label}
                 </span>
                 <span className="text-xs bg-slate-100 text-slate-600 px-2 py-0.5 rounded-md font-semibold">
                   Version v{property.version || 1}
@@ -588,7 +590,7 @@ export default function EditPropertyPage() {
               onClick={() => setSaveError('')}
               className="text-rose-500 hover:text-rose-700 font-bold"
             >
-              ✕
+              <X className="w-4 h-4" />
             </button>
           </div>
         )}
@@ -604,7 +606,7 @@ export default function EditPropertyPage() {
               onClick={() => setSaveSuccess('')}
               className="text-emerald-600 hover:text-emerald-800 font-bold"
             >
-              ✕
+              <X className="w-4 h-4" />
             </button>
           </div>
         )}
@@ -742,11 +744,11 @@ export default function EditPropertyPage() {
                         onChange={handleInputChange}
                         className="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-white font-bold text-sm text-slate-800 focus:border-rose-500 focus:ring-2 focus:ring-rose-200 outline-none transition"
                       >
-                        <option value="published">🟢 Publiée (Active sur le marché)</option>
-                        <option value="sold">🏷️ Marquée comme Vendue</option>
-                        <option value="rented">🔑 Marquée comme Louée</option>
-                        <option value="archived">📦 Archivée (Masquée du catalogue)</option>
-                        <option value="draft">📝 Brouillon</option>
+                        <option value="published">Publiée (Active sur le marché)</option>
+                        <option value="sold">Marquée comme Vendue</option>
+                        <option value="rented">Marquée comme Louée</option>
+                        <option value="archived">Archivée (Masquée du catalogue)</option>
+                        <option value="draft">Brouillon</option>
                       </select>
                     </div>
                   </div>
@@ -768,7 +770,7 @@ export default function EditPropertyPage() {
                     />
                     <div className="absolute top-3 left-3">
                       <span className={`text-[11px] font-black uppercase px-2.5 py-1 rounded-lg ${badge.badgeClass} shadow-xs`}>
-                        {badge.emoji} {badge.label}
+                        {badge.label}
                       </span>
                     </div>
                     <div className="absolute bottom-3 right-3 bg-slate-900/80 backdrop-blur-md text-white text-xs font-bold px-2.5 py-1 rounded-lg">
@@ -907,7 +909,7 @@ export default function EditPropertyPage() {
                     Positionner le bien sur la carte *
                   </label>
                   <span className="text-[11px] text-slate-400">
-                    💡 Cliquez sur la carte ou déplacez l'épingle pour affiner les coordonnées
+                    Cliquez sur la carte ou déplacez l'épingle pour affiner les coordonnées
                   </span>
                 </div>
                 <div className="w-full">
@@ -1391,8 +1393,8 @@ export default function EditPropertyPage() {
 
               {currentImages.length === 0 ? (
                 <div className="text-center py-12 px-4 rounded-3xl border-2 border-dashed border-slate-200 bg-slate-50/50 space-y-3">
-                  <div className="w-16 h-16 rounded-2xl bg-rose-50 text-rose-500 flex items-center justify-center text-3xl mx-auto">
-                    📸
+                  <div className="w-16 h-16 rounded-2xl bg-rose-50 text-rose-500 flex items-center justify-center mx-auto">
+                    <Camera className="w-8 h-8" />
                   </div>
                   <h4 className="text-base font-bold text-slate-800">Aucune photo pour l'instant</h4>
                   <p className="text-xs text-slate-500 max-w-sm mx-auto">
@@ -1470,13 +1472,13 @@ export default function EditPropertyPage() {
                 {videoError && (
                   <div className="p-3.5 rounded-2xl bg-rose-50 border border-rose-200 text-rose-800 text-xs font-semibold flex items-center justify-between gap-2">
                     <span>{videoError}</span>
-                    <button type="button" onClick={() => setVideoError('')} className="font-bold">✕</button>
+                    <button type="button" onClick={() => setVideoError('')} className="font-bold"><X className="w-4 h-4" /></button>
                   </div>
                 )}
                 {videoSuccess && (
                   <div className="p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold flex items-center justify-between gap-2">
                     <span>{videoSuccess}</span>
-                    <button type="button" onClick={() => setVideoSuccess('')} className="font-bold">✕</button>
+                    <button type="button" onClick={() => setVideoSuccess('')} className="font-bold"><X className="w-4 h-4" /></button>
                   </div>
                 )}
 

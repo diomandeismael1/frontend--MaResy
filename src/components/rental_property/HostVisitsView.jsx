@@ -22,7 +22,8 @@ import {
   Mail,
   User,
   Check,
-  CheckCheck
+  CheckCheck,
+  Coins,
 } from 'lucide-react';
 import api from '../../services/api';
 import { formatPropertyPrice, getListingBadge, getPropertyCoverImage } from '../../utils/propertyHelpers';
@@ -614,8 +615,8 @@ export default function HostVisitsView() {
                           className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                         />
                       ) : (
-                        <div className="w-full h-full flex items-center justify-center text-3xl bg-slate-50">
-                          {badgeConfig.emoji}
+                        <div className="w-full h-full flex items-center justify-center text-slate-400 bg-slate-50">
+                          <Building2 className="w-8 h-8" />
                         </div>
                       )}
                       <div className="absolute top-2 left-2 bg-slate-900/80 backdrop-blur-xs text-white text-[10px] font-bold px-2 py-0.5 rounded-lg">
@@ -666,8 +667,9 @@ export default function HostVisitsView() {
                         </span>
 
                         {priceInfo && (
-                          <span className="font-bold text-slate-900 bg-slate-100 px-2.5 py-0.5 rounded-lg border border-slate-200/60">
-                            💰 {priceInfo.full}
+                          <span className="font-bold text-slate-900 bg-slate-100 px-2.5 py-0.5 rounded-lg border border-slate-200/60 inline-flex items-center gap-1">
+                            <Coins className="w-3.5 h-3.5 text-slate-500" />
+                            <span>{priceInfo.full}</span>
                           </span>
                         )}
 
@@ -993,8 +995,9 @@ export default function HostVisitsView() {
                 className="w-full rounded-2xl border border-slate-200 p-3 text-xs text-slate-800 focus:border-rose-500 focus:outline-none focus:ring-2 focus:ring-rose-500/20 transition resize-none placeholder:text-slate-400"
               />
               {rejectError && (
-                <p className="text-xs font-bold text-rose-600 animate-in fade-in duration-150">
-                  ⚠️ {rejectError}
+                <p className="text-xs font-bold text-rose-600 animate-in fade-in duration-150 flex items-center gap-1.5">
+                  <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                  <span>{rejectError}</span>
                 </p>
               )}
             </div>

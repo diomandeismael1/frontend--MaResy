@@ -2,6 +2,7 @@
 import { useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useSelector, useDispatch } from 'react-redux';
+import { CheckCircle2, Check, AlertTriangle } from 'lucide-react';
 import { resetRegistration as resetPropertiesRegistration } from '../../../../features/properties/myPropertiesSlice';
 import { resetRegistration as resetRentalRegistration } from '../../../../features/properties/myRentalPropertiesSlice';
 
@@ -44,7 +45,7 @@ export default function StepDone() {
     <div className="text-center py-4">
       {/* Animation de succès */}
       <div className="w-20 h-20 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-5 animate-fade-up">
-        <span className="text-4xl">🎉</span>
+        <CheckCircle2 className="w-10 h-10 text-green-600" />
       </div>
 
       <h2 className="font-display text-2xl font-semibold text-ink-900 mb-2">
@@ -58,26 +59,26 @@ export default function StepDone() {
       <div className="bg-sand-50 rounded-2xl p-4 text-left space-y-2 mb-6">
         {createdUser?.email && (
           <div className="flex items-center gap-2 text-sm">
-            <span className="text-green-500">✓</span>
+            <Check className="w-4 h-4 text-green-500" />
             <span className="text-ink-700">Compte hôte — <strong>{createdUser.email}</strong></span>
           </div>
         )}
         <div className="flex items-center gap-2 text-sm">
-          <span className="text-green-500">✓</span>
+          <Check className="w-4 h-4 text-green-500" />
           <span className="text-ink-700">
             Logement publié — <strong>{createdProperty?.title || 'Annonce en ligne'}</strong>
           </span>
         </div>
         {uploadedCount > 0 ? (
           <div className="flex items-center gap-2 text-sm">
-            <span className="text-green-500">✓</span>
+            <Check className="w-4 h-4 text-green-500" />
             <span className="text-ink-700">
               <strong>{uploadedCount} photo{uploadedCount > 1 ? 's' : ''}</strong> ajoutée{uploadedCount > 1 ? 's' : ''}
             </span>
           </div>
         ) : (
           <div className="flex items-center gap-2 text-sm">
-            <span className="text-amber-400">⚠</span>
+            <AlertTriangle className="w-4 h-4 text-amber-400" />
             <span className="text-ink-500">Aucune photo — ajoutez-en depuis votre tableau de bord</span>
           </div>
         )}

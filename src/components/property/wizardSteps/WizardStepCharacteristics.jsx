@@ -16,6 +16,13 @@ import {
   Hammer,
   Clock,
   Compass,
+  Waves,
+  Sun,
+  Snowflake,
+  Trees,
+  Shield,
+  Wifi,
+  Utensils,
 } from 'lucide-react';
 import AmenitiesPicker from '../AmenitiesPicker';
 import PropertyDocumentsPicker from '../PropertyDocumentsPicker';
@@ -713,15 +720,16 @@ export default function WizardStepCharacteristics() {
             </label>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
               {[
-                { key: 'garage', label: 'Garage', icon: '🚗', field: 'has_garage' },
-                { key: 'piscine', label: 'Piscine', icon: '🏊' },
-                { key: 'balcon', label: 'Balcon', icon: '🪴' },
-                { key: 'clim', label: 'Climatisation', icon: '❄️' },
-                { key: 'jardin', label: 'Jardin', icon: '🌿' },
-                { key: 'gardien', label: 'Gardien / Sécurité', icon: '💂' },
-                { key: 'wifi', label: 'Wi-Fi Fibre', icon: '📶' },
-                { key: 'cuisine', label: 'Cuisine équipée', icon: '🍳' },
+                { key: 'garage', label: 'Garage', icon: 'Car', IconComp: Car, field: 'has_garage' },
+                { key: 'piscine', label: 'Piscine', icon: 'Waves', IconComp: Waves },
+                { key: 'balcon', label: 'Balcon', icon: 'Sun', IconComp: Sun },
+                { key: 'clim', label: 'Climatisation', icon: 'Snowflake', IconComp: Snowflake },
+                { key: 'jardin', label: 'Jardin', icon: 'Trees', IconComp: Trees },
+                { key: 'gardien', label: 'Gardien / Sécurité', icon: 'Shield', IconComp: Shield },
+                { key: 'wifi', label: 'Wi-Fi Fibre', icon: 'Wifi', IconComp: Wifi },
+                { key: 'cuisine', label: 'Cuisine équipée', icon: 'Utensils', IconComp: Utensils },
               ].map((item) => {
+                const ItemIcon = item.IconComp;
                 const isChecked = item.field
                   ? Boolean(local[item.field])
                   : local.amenities.some((a) => a.label === item.label);
@@ -758,14 +766,14 @@ export default function WizardStepCharacteristics() {
                         : 'bg-slate-50 border-slate-200 text-slate-700 hover:border-slate-300 hover:bg-slate-100/70'
                     }`}
                   >
-                    <span className="text-base">{item.icon}</span>
+                    <ItemIcon className="w-4 h-4 shrink-0" />
                     <span className="flex-1 truncate">{item.label}</span>
                     <span
                       className={`w-4 h-4 rounded-full flex items-center justify-center text-[10px] ${
                         isChecked ? 'bg-rose-500 text-white' : 'border border-slate-300'
                       }`}
                     >
-                      {isChecked ? '✓' : ''}
+                      {isChecked ? <Check className="w-3 h-3" /> : ''}
                     </span>
                   </button>
                 );

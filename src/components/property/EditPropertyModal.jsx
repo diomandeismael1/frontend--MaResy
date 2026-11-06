@@ -21,6 +21,7 @@ import {
   Check,
   ExternalLink,
   ShieldCheck,
+  ImageIcon,
 } from 'lucide-react';
 
 import { updateProperty } from '../../features/properties/myPropertiesSlice';
@@ -320,7 +321,9 @@ export default function EditPropertyModal({ isOpen, onClose, property, onUpdated
           {/* HEADER */}
           <div className="px-6 py-4.5 bg-gradient-to-r from-rose-500 via-rose-600 to-rose-700 text-white flex items-center justify-between shadow-xs">
             <div className="flex items-center gap-3 min-w-0">
-              <span className="text-2xl shrink-0">{badge.emoji}</span>
+              <div className="w-10 h-10 rounded-2xl bg-white/15 flex items-center justify-center shrink-0">
+                <Building className="w-5 h-5 text-white" />
+              </div>
               <div className="min-w-0">
                 <div className="flex items-center gap-2">
                   <h2 className="text-lg font-bold truncate">Modifier l'annonce</h2>
@@ -350,7 +353,7 @@ export default function EditPropertyModal({ isOpen, onClose, property, onUpdated
                 onClick={onClose}
                 className="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white text-base transition"
               >
-                ✕
+                <X className="w-4 h-4" />
               </button>
             </div>
           </div>
@@ -453,10 +456,10 @@ export default function EditPropertyModal({ isOpen, onClose, property, onUpdated
                       onChange={handleChange}
                       className="w-full px-3 py-1.5 rounded-xl border border-slate-200 bg-white font-bold text-xs text-slate-800 focus:border-rose-500 outline-none transition"
                     >
-                      <option value="published">🟢 Publiée (En ligne)</option>
-                      <option value="sold">🏷️ Marquée Vendue</option>
-                      <option value="rented">🔑 Marquée Louée</option>
-                      <option value="archived">📦 Archivée</option>
+                      <option value="published">Publiée (En ligne)</option>
+                      <option value="sold">Marquée Vendue</option>
+                      <option value="rented">Marquée Louée</option>
+                      <option value="archived">Archivée</option>
                     </select>
                   </div>
                 </div>
@@ -847,8 +850,8 @@ export default function EditPropertyModal({ isOpen, onClose, property, onUpdated
               <div className="space-y-4">
                 <div className="p-4 rounded-2xl bg-gradient-to-r from-pink-50 to-rose-50 border border-rose-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-xl bg-rose-500 text-white flex items-center justify-center text-lg shadow-xs shrink-0">
-                      📸
+                    <div className="w-10 h-10 rounded-xl bg-rose-500 text-white flex items-center justify-center shadow-xs shrink-0">
+                      <Camera className="w-5 h-5" />
                     </div>
                     <div>
                       <h4 className="text-sm font-bold text-slate-800">Gestion des photographies</h4>
@@ -862,7 +865,7 @@ export default function EditPropertyModal({ isOpen, onClose, property, onUpdated
                     onClick={() => setShowPhotosManager(true)}
                     className="px-4 py-2 rounded-xl bg-white hover:bg-rose-50 text-rose-600 border border-rose-200 text-xs font-bold shadow-xs transition active:scale-95 flex items-center gap-1.5 self-start sm:self-auto"
                   >
-                    <span>🖼️</span> Ouvrir l'Atelier Photos
+                    <ImageIcon className="w-4 h-4" /> Ouvrir l'Atelier Photos
                   </button>
                 </div>
 

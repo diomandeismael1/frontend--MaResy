@@ -2,6 +2,7 @@
 import { useEffect } from "react";
 import { Link } from "react-router-dom";
 import { useSelector, useDispatch } from "react-redux";
+import { MapPin, Building2, Camera, CheckCircle2, Check } from "lucide-react";
 import { resetRegistration } from "../../features/properties/myRentalPropertiesSlice";
 
 // Vous pouvez réutiliser les mêmes étapes ou importer des étapes spécifiques
@@ -14,22 +15,22 @@ const STEPS = [
   {
     n: 1,
     label: 'Lieu',
-    icon: '📍',
+    IconComp: MapPin,
   },
   {
     n: 2,
     label: 'Logement & Bail',
-    icon: '🏢',
+    IconComp: Building2,
   },
   {
     n: 3,
     label: 'Photos',
-    icon: '📸',
+    IconComp: Camera,
   },
   {
     n: 4,
     label: 'Terminé',
-    icon: '✅',
+    IconComp: CheckCircle2,
   },
 ];
 
@@ -133,7 +134,7 @@ export default function AddMonthlyProperty() {
                         : 'bg-slate-100 text-slate-400'
                     }`}
                   >
-                    {completed ? '✓' : s.icon}
+                    {completed ? <Check className="w-5 h-5" /> : <s.IconComp className="w-5 h-5" />}
                   </div>
 
                   {/* LABEL */}

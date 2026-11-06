@@ -1,5 +1,6 @@
 // src/components/bookings/BookingSummaryStep.jsx
 import React from 'react';
+import { Home, MapPin, Calendar, User, AlertTriangle } from 'lucide-react';
 
 const formatDateFR = (dateStr) => {
   if (!dateStr) return 'N/A';
@@ -49,8 +50,8 @@ const BookingSummaryStep = ({
             className="w-full sm:w-24 h-24 sm:h-24 object-cover rounded-xl border border-slate-200 shadow-sm"
           />
         ) : (
-          <div className="w-full sm:w-24 h-24 rounded-xl bg-indigo-50 border border-indigo-100 flex items-center justify-center text-3xl text-indigo-500">
-            🏡
+          <div className="w-full sm:w-24 h-24 rounded-xl bg-indigo-50 border border-indigo-100 flex items-center justify-center text-indigo-500">
+            <Home className="w-8 h-8" />
           </div>
         )}
         <div className="flex-1 min-w-0 space-y-1">
@@ -59,9 +60,12 @@ const BookingSummaryStep = ({
               Résidence
             </span>
             {property?.city && (
-              <span className="text-xs text-slate-500 font-medium truncate">
-                📍 {property.city}
-                {property.quarter ? `, ${property.quarter}` : ''}
+              <span className="text-xs text-slate-500 font-medium truncate inline-flex items-center gap-1">
+                <MapPin className="w-3 h-3" />
+                <span>
+                  {property.city}
+                  {property.quarter ? `, ${property.quarter}` : ''}
+                </span>
               </span>
             )}
           </div>
@@ -84,7 +88,7 @@ const BookingSummaryStep = ({
         {/* Dates du séjour */}
         <div className="bg-white border border-slate-200 rounded-2xl p-4 space-y-3 shadow-xs">
           <div className="flex items-center gap-2 pb-2 border-b border-slate-100">
-            <span className="text-base">📅</span>
+            <Calendar className="w-4 h-4 text-slate-500" />
             <h5 className="text-xs font-bold uppercase tracking-wider text-slate-500">
               Dates du séjour
             </h5>
@@ -110,7 +114,7 @@ const BookingSummaryStep = ({
         {/* Coordonnées du voyageur */}
         <div className="bg-white border border-slate-200 rounded-2xl p-4 space-y-3 shadow-xs">
           <div className="flex items-center gap-2 pb-2 border-b border-slate-100">
-            <span className="text-base">👤</span>
+            <User className="w-4 h-4 text-slate-500" />
             <h5 className="text-xs font-bold uppercase tracking-wider text-slate-500">
               Voyageur / Locataire
             </h5>
@@ -197,7 +201,7 @@ const BookingSummaryStep = ({
       {/* Affichage d'erreur éventuelle */}
       {backendError && (
         <div className="p-3.5 bg-rose-50 border border-rose-200 rounded-xl text-rose-700 text-xs font-semibold flex items-center gap-2">
-          <span>⚠️</span>
+          <AlertTriangle className="w-4 h-4 shrink-0" />
           <span>{backendError}</span>
         </div>
       )}

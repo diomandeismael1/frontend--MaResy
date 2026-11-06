@@ -34,12 +34,9 @@ import {
   getHostRoleLabel,
 } from '../utils/whatsapp';
 import {
-  getPropertyCoverImage,
-  formatPropertyPrice,
-  getListingBadge,
-  getPropertySpecs,
   normalizeListingType,
 } from '../utils/propertyHelpers';
+import PropertyCard from '../components/property/PropertyCard';
 
 export default function HostPublicProfilePage() {
   const { id } = useParams();
@@ -188,7 +185,7 @@ export default function HostPublicProfilePage() {
 
   return (
     <div className="min-h-screen bg-[#F8F6F0] pb-28">
-      {/* 🧭 BARRE DE NAVIGATION SUPÉRIEURE */}
+      {/* BARRE DE NAVIGATION SUPÉRIEURE */}
       <nav className="sticky top-0 z-40 bg-white/90 backdrop-blur-md border-b border-[#E7E8E3] px-4 md:px-10 py-3.5 flex items-center justify-between gap-3">
         <button
           type="button"
@@ -536,153 +533,17 @@ export default function HostPublicProfilePage() {
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
               {filteredProperties.map((item) => {
-                const cover = getPropertyCoverImage(item);
-                const priceInfo = formatPropertyPrice(item);
-                const badge = getListingBadge(item);
-                const specs = getPropertySpecs(item);
-                const isCurrentFromProperty =
-                  fromPropertyId && String(item.id) === String(fromPropertyId);
-                const targetPath = item.is_dedicated_rental
-                  ? `/rentals/${item.id}`
-                  : `/properties/${item.id}`;
-                const itemWhatsappUrl = buildWhatsAppUrl(
-                  phone,
-                  buildPropertyWhatsAppMessage(item, displayName)
+                const isCurrentFromProperty = Boolean(
+                  fromPropertyId && String(item.id) === String(fromPropertyId)
                 );
 
                 return (
-                  <div
+                  <PropertyCard
                     key={item.id}
-                    className={`group bg-white rounded-3xl border overflow-hidden shadow-xs hover:shadow-xl transition-all flex flex-col ${
-                      isCurrentFromProperty
-                        ? 'border-[#123C32] ring-2 ring-[#E5C78B]'
-                        : 'border-[#E7E8E3]'
-                    }`}
-                  >
-                    {/* Image de couverture */}
-                    <div
-                      onClick={() => navigate(targetPath)}
-                      className="relative h-56 w-full overflow-hidden bg-slate-200 cursor-pointer"
-                    >
-                      <img
-                        src={cover}
-                        alt={item.title}
-                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                      />
-
-                      <div className="absolute top-3 left-3 flex flex-wrap items-center gap-1.5">
-                        <span
-                          className={`px-3 py-1 rounded-full text-[11px] font-extrabold text-white shadow-sm ${badge.bgClass}`}
-                        >
-                          {badge.emoji} {badge.label}
-                        </span>
-
-                        {item.is_boosted && (
-                          <span className="px-2.5 py-1 rounded-full text-[10px] font-extrabold bg-amber-500 text-white flex items-center gap-1 shadow-sm">
-                            <Zap className="w-3 h-3 fill-current" />
-                            <span>À la Une</span>
-                          </span>
-                        )}
-                      </div>
-
-                      {item.video_url && (
-                        <span className="absolute bottom-3 right-3 px-2.5 py-1 rounded-xl bg-black/75 text-[#E5C78B] text-[11px] font-bold flex items-center gap-1.5 backdrop-blur-xs">
-                          <Clapperboard className="w-3.5 h-3.5" />
-                          <span>Vidéo Réel</span>
-                        </span>
-                      )}
-
-                      {isCurrentFromProperty && (
-                        <span className="absolute bottom-3 left-3 px-2.5 py-1 rounded-xl bg-[#123C32] text-[#E5C78B] text-[10px] font-extrabold">
-                          Annonce consultée
-                        </span>
-                      )}
-                    </div>
-
-                    {/* Corps de la carte */}
-                    <div className="p-5 flex-1 flex flex-col justify-between space-y-4">
-                      <div
-                        onClick={() => navigate(targetPath)}
-                        className="cursor-pointer space-y-1.5"
-                      >
-                        <div className="flex items-center gap-1.5 text-xs font-bold text-emerald-700">
-                          <MapPin className="w-3.5 h-3.5 shrink-0" />
-                          <span className="truncate">
-                            {item.city || 'Abidjan'}
-                            {item.quarter ? ` • ${item.quarter}` : ''}
-                            {item.locality ? ` • ${item.locality}` : ''}
-                          </span>
-                        </div>
-
-                        <h3 className="font-extrabold text-slate-900 text-base line-clamp-1 group-hover:text-[#123C32] transition-colors">
-                          {item.title}
-                        </h3>
-
-                        <p className="text-xs text-slate-500 line-clamp-2 leading-relaxed">
-                          {item.description}
-                        </p>
-                      </div>
-
-                      <div className="space-y-3 pt-3 border-t border-slate-100">
-                        {/* Prix & Caractéristiques */}
-                        <div className="flex items-center justify-between gap-2">
-                          <div>
-                            <span className="text-lg font-black text-[#123C32]">
-                              {priceInfo.formattedAmount}
-                            </span>
-                            <span className="text-xs font-bold text-slate-500 ml-1">
-                              {priceInfo.label}
-                            </span>
-                          </div>
-
-                          <div className="flex items-center gap-2.5 text-xs text-slate-600 font-semibold">
-                            {specs.rooms && (
-                              <span className="inline-flex items-center gap-1">
-                                <BedDouble className="w-3.5 h-3.5 text-slate-400" />
-                                {specs.rooms}p
-                              </span>
-                            )}
-                            {specs.bathrooms && (
-                              <span className="inline-flex items-center gap-1">
-                                <ShowerHead className="w-3.5 h-3.5 text-slate-400" />
-                                {specs.bathrooms}
-                              </span>
-                            )}
-                            {specs.surface && (
-                              <span className="inline-flex items-center gap-1">
-                                <Maximize2 className="w-3.5 h-3.5 text-slate-400" />
-                                {specs.surface}m²
-                              </span>
-                            )}
-                          </div>
-                        </div>
-
-                        {/* Actions : Voir le bien + WhatsApp direct sur ce bien */}
-                        <div className="flex items-center gap-2">
-                          <button
-                            type="button"
-                            onClick={() => navigate(targetPath)}
-                            className="flex-1 py-2.5 px-3 rounded-xl bg-[#123C32] hover:bg-[#28665A] text-[#E5C78B] text-xs font-extrabold transition cursor-pointer"
-                          >
-                            Voir les détails
-                          </button>
-
-                          {itemWhatsappUrl && (
-                            <a
-                              href={itemWhatsappUrl}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              title="Contacter sur WhatsApp pour cette offre"
-                              className="inline-flex items-center justify-center gap-1.5 py-2.5 px-3.5 rounded-xl bg-[#25D366] hover:bg-[#1ebe5d] text-white text-xs font-extrabold transition shadow-xs"
-                            >
-                              <MessageCircle className="w-4 h-4 fill-current" />
-                              <span>WhatsApp</span>
-                            </a>
-                          )}
-                        </div>
-                      </div>
-                    </div>
-                  </div>
+                    property={item}
+                    hostOverride={host}
+                    highlightCurrent={isCurrentFromProperty}
+                  />
                 );
               })}
             </div>

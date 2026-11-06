@@ -4,6 +4,7 @@ import { MapContainer, TileLayer, Marker, Popup, useMap } from 'react-leaflet';
 import { useSelector, useDispatch } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
 import L from 'leaflet';
+import { Zap, LocateFixed, Loader2, MapPin, Coins, BedDouble, FileText, Building } from 'lucide-react';
 
 import { fetchProperties } from '../../features/properties/propertiesSlice';
 import {
@@ -61,8 +62,10 @@ function createMarkerIcon(category, isActive = false, isBoosted = false) {
   
   const size = isActive ? 44 : (isBoosted ? 42 : 36);
   const half = size / 2;
-  const fontSize = isActive ? 18 : (isBoosted ? 17 : 14);
-  const iconSymbol = isBoosted ? '⚡' : '⌂';
+  const svgSize = isActive ? 18 : (isBoosted ? 17 : 15);
+  const iconSvg = isBoosted
+    ? `<svg xmlns="http://www.w3.org/2000/svg" width="${svgSize}" height="${svgSize}" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>`
+    : `<svg xmlns="http://www.w3.org/2000/svg" width="${svgSize}" height="${svgSize}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>`;
 
   const pulseRingHtml = isBoosted ? `
     <span style="
@@ -99,7 +102,7 @@ function createMarkerIcon(category, isActive = false, isBoosted = false) {
           position: relative;
           z-index: 2;
         ">
-          <span style="transform: rotate(45deg); font-size: ${fontSize}px; line-height: 1; filter: drop-shadow(0 1px 2px rgba(0,0,0,0.5));">${iconSymbol}</span>
+          <span style="transform: rotate(45deg); display: flex; align-items: center; justify-content: center; filter: drop-shadow(0 1px 2px rgba(0,0,0,0.5));">${iconSvg}</span>
         </div>
       </div>
     `,
@@ -242,7 +245,7 @@ function MapUserLocationControl() {
             title="Afficher ma position sur la carte"
             className="flex items-center gap-1.5 px-3 py-2 bg-white/95 hover:bg-white text-slate-800 hover:text-blue-600 rounded-xl shadow-lg border border-slate-200/80 backdrop-blur-md text-xs font-semibold transition-all hover:scale-105 active:scale-95 disabled:opacity-50"
           >
-            <span>{locating ? "⏳" : "🎯"}</span>
+            {locating ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <LocateFixed className="w-3.5 h-3.5" />}
             <span>{locating ? "Recherche..." : "Autour de moi"}</span>
           </button>
         </div>
@@ -252,7 +255,10 @@ function MapUserLocationControl() {
         <Marker position={[userCoords.lat, userCoords.lng]} icon={userLocationMapIcon}>
           <Popup>
             <div className="text-xs font-medium space-y-1">
-              <p className="font-bold text-blue-600">📍 Votre position actuelle</p>
+              <p className="font-bold text-blue-600 flex items-center gap-1">
+                <MapPin className="w-3.5 h-3.5" />
+                <span>Votre position actuelle</span>
+              </p>
               <p className="text-slate-500 font-mono">
                 {userCoords.lat.toFixed(5)}, {userCoords.lng.toFixed(5)}
               </p>
@@ -311,7 +317,7 @@ export default function UnifiedPropertyMap({
         </div>
         {mapped.some((p) => p.is_boosted) && (
           <div className="bg-gradient-to-r from-amber-500 to-orange-500 text-white px-3 py-1.5 rounded-xl shadow-md text-xs font-extrabold flex items-center gap-1.5 border border-amber-300/40">
-            <span>⚡</span>
+            <Zap className="w-3.5 h-3.5 fill-current" />
             <span>{mapped.filter((p) => p.is_boosted).length} À la Une</span>
           </div>
         )}
@@ -378,8 +384,9 @@ export default function UnifiedPropertyMap({
       {/* ── Alerte si aucun bien géolocalisé ── */}
       {!loading && mapped.length === 0 && rawList.length > 0 && (
         <div className="absolute inset-0 z-[998] flex items-center justify-center pointer-events-none p-4">
-          <div className="bg-white/95 backdrop-blur-md rounded-2xl shadow-md p-4 text-center text-xs font-medium text-slate-600 border border-slate-200 pointer-events-auto max-w-sm">
-            📍 Aucun bien avec coordonnées GPS valides parmi la sélection courante.
+          <div className="bg-white/95 backdrop-blur-md rounded-2xl shadow-md p-4 text-center text-xs font-medium text-slate-600 border border-slate-200 pointer-events-auto max-w-sm flex items-center gap-2">
+            <MapPin className="w-4 h-4 text-slate-400 shrink-0" />
+            <span>Aucun bien avec coordonnées GPS valides parmi la sélection courante.</span>
           </div>
         </div>
       )}
@@ -427,10 +434,10 @@ function PropertyMapPopup({ property, onViewDetail }) {
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
-              fontSize: '38px',
+              color: '#94a3b8',
             }}
           >
-            {badgeConfig.emoji}
+            <Building className="w-10 h-10" />
           </div>
         )}
 
@@ -471,7 +478,7 @@ function PropertyMapPopup({ property, onViewDetail }) {
               gap: '3px',
             }}
           >
-            ⚡ À la Une
+            <Zap className="w-3 h-3 fill-current" /> À la Une
           </span>
         )}
       </div>
@@ -493,8 +500,8 @@ function PropertyMapPopup({ property, onViewDetail }) {
           {property.title || 'Bien immobilier'}
         </p>
 
-        <p style={{ fontSize: '12px', color: '#64748b', margin: '0 0 8px' }}>
-          📍 {locationText}
+        <p style={{ fontSize: '12px', color: '#64748b', margin: '0 0 8px', display: 'flex', alignItems: 'center', gap: '4px' }}>
+          <MapPin className="w-3.5 h-3.5" /> {locationText}
         </p>
 
         {/* Badges Caractéristiques unifiés */}
@@ -508,9 +515,12 @@ function PropertyMapPopup({ property, onViewDetail }) {
               borderRadius: '8px',
               fontSize: '11px',
               fontWeight: 700,
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '4px',
             }}
           >
-            💰 {priceData.full}
+            <Coins className="w-3 h-3" /> {priceData.full}
           </span>
 
           {/* Superficie */}
@@ -539,9 +549,12 @@ function PropertyMapPopup({ property, onViewDetail }) {
                 borderRadius: '8px',
                 fontSize: '11px',
                 fontWeight: 600,
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '4px',
               }}
             >
-              🛏 {specs.rooms} {specs.rooms > 1 ? 'pièces' : 'pièce'}
+              <BedDouble className="w-3 h-3" /> {specs.rooms} {specs.rooms > 1 ? 'pièces' : 'pièce'}
             </span>
           )}
 
@@ -555,9 +568,12 @@ function PropertyMapPopup({ property, onViewDetail }) {
                 borderRadius: '8px',
                 fontSize: '11px',
                 fontWeight: 600,
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '4px',
               }}
             >
-              📄 {specs.titleDeed}
+              <FileText className="w-3 h-3" /> {specs.titleDeed}
             </span>
           )}
 
@@ -571,9 +587,12 @@ function PropertyMapPopup({ property, onViewDetail }) {
                 borderRadius: '8px',
                 fontSize: '11px',
                 fontWeight: 600,
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '4px',
               }}
             >
-              ⚡ Viabilisé
+              <Zap className="w-3 h-3" /> Viabilisé
             </span>
           )}
         </div>

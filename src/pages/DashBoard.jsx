@@ -27,6 +27,7 @@ import {
   MessageCircle,
   CheckCircle2,
   Pencil,
+  Phone,
 } from 'lucide-react';
 
 import api from '../services/api';
@@ -533,8 +534,10 @@ export default function Dashboard() {
                   {stats.activeProperties} active{stats.activeProperties > 1 ? 's' : ''}
                 </span>
                 {stats.boostedProperties > 0 && (
-                  <span className="font-extrabold text-amber-600">
-                    • ⚡ {stats.boostedProperties} boostée{stats.boostedProperties > 1 ? 's' : ''}
+                  <span className="font-extrabold text-amber-600 inline-flex items-center gap-1">
+                    <span>•</span>
+                    <Zap className="w-3 h-3 fill-current" />
+                    <span>{stats.boostedProperties} boostée{stats.boostedProperties > 1 ? 's' : ''}</span>
                   </span>
                 )}
                 {stats.soldProperties > 0 && (
@@ -754,24 +757,34 @@ export default function Dashboard() {
                                     {status.label}
                                   </span>
                                 </div>
-                                <p className="truncate text-xs text-slate-500 mt-0.5">
-                                  {visit.client_email || visit.client?.email || 'Email non renseigné'}
-                                  {visitorPhone ? ` • 📞 ${visitorPhone}` : ''}
+                                <p className="truncate text-xs text-slate-500 mt-0.5 flex items-center gap-1.5">
+                                  <span>{visit.client_email || visit.client?.email || 'Email non renseigné'}</span>
+                                  {visitorPhone && (
+                                    <span className="inline-flex items-center gap-1">
+                                      <span>•</span>
+                                      <Phone className="w-3 h-3 shrink-0" />
+                                      <span>{visitorPhone}</span>
+                                    </span>
+                                  )}
                                 </p>
                               </div>
                             </div>
 
                             <div className="pl-13 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs">
-                              <span className="font-bold text-[#123C32]">
-                                🏠 {propertyTitle}
+                              <span className="font-bold text-[#123C32] inline-flex items-center gap-1">
+                                <Home className="w-3.5 h-3.5 shrink-0" />
+                                <span>{propertyTitle}</span>
                               </span>
-                              <span className="text-slate-500 font-medium">
-                                📅 {formatDate(visitDate)}
-                                {visit.visit_time
-                                  ? ` à ${visit.visit_time}`
-                                  : formatTime(visitDate)
-                                  ? ` · ${formatTime(visitDate)}`
-                                  : ''}
+                              <span className="text-slate-500 font-medium inline-flex items-center gap-1">
+                                <Calendar className="w-3.5 h-3.5 shrink-0" />
+                                <span>
+                                  {formatDate(visitDate)}
+                                  {visit.visit_time
+                                    ? ` à ${visit.visit_time}`
+                                    : formatTime(visitDate)
+                                    ? ` · ${formatTime(visitDate)}`
+                                    : ''}
+                                </span>
                               </span>
                             </div>
                           </div>
@@ -1062,7 +1075,7 @@ export default function Dashboard() {
                           <span
                             className={`rounded-full px-2.5 py-1 text-[10px] font-extrabold text-white shadow-xs ${badge.bgClass}`}
                           >
-                            {badge.emoji} {badge.shortLabel}
+                            {badge.shortLabel}
                           </span>
 
                           <span
@@ -1278,7 +1291,10 @@ export default function Dashboard() {
                 className="w-full rounded-2xl border border-slate-200 p-3 text-xs text-slate-800 focus:border-[#123C32] focus:outline-none focus:ring-2 focus:ring-[#123C32]/15 transition resize-none placeholder:text-slate-400"
               />
               {rejectReasonError && (
-                <p className="text-xs font-bold text-rose-600">⚠️ {rejectReasonError}</p>
+                <p className="text-xs font-bold text-rose-600 flex items-center gap-1">
+                  <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
+                  <span>{rejectReasonError}</span>
+                </p>
               )}
             </div>
 

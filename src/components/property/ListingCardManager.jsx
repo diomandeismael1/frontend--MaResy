@@ -92,7 +92,7 @@ export default function ListingCardManager({
       };
 
       setLocalProperty(updatedProp);
-      setBoostSuccessMsg("🚀 Boost activé avec succès pour 7 jours !");
+      setBoostSuccessMsg("Boost activé avec succès pour 7 jours !");
 
       if (onBoostSuccess) {
         onBoostSuccess(data.listing || updatedProp, data.remaining_credits);

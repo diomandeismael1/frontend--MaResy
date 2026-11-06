@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
 import { registerUser, clearAuthError } from '../features/auth/authSlice';
 import BrandLogo from '../components/common/BrandLogo';
-import { UserCheck, Building2, ShieldCheck, FileText, User } from 'lucide-react';
+import { UserCheck, Building2, ShieldCheck, FileText, User, AlertTriangle } from 'lucide-react';
 
 const ENTITY_TYPES = [
   {
@@ -216,7 +216,7 @@ export default function RegisterOwner() {
         <div className="bg-white rounded-3xl border border-slate-200/80 shadow-xl p-6 sm:p-9 space-y-6">
           {(clientError || error) && (
             <div className="p-4 rounded-2xl bg-rose-50 border border-rose-200 text-rose-700 text-sm flex items-start gap-3">
-              <span className="text-base shrink-0">⚠️</span>
+              <AlertTriangle className="w-5 h-5 text-rose-600 shrink-0 mt-0.5" />
               <div className="font-medium text-xs sm:text-sm">{clientError || error}</div>
             </div>
           )}

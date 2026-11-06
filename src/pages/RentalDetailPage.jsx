@@ -30,26 +30,41 @@ import {
   Clock,
   Clapperboard,
   Play,
+  Wifi,
+  Snowflake,
+  Waves,
+  Car,
+  Shield,
+  Sunrise,
+  Utensils,
+  Sparkles,
+  DoorOpen,
+  BedDouble,
+  ShowerHead,
+  Maximize2,
+  Sofa,
+  FileText,
+  CheckCircle2,
 } from 'lucide-react';
 
 // Mappage des icônes pour les aménagements/équipements de location
 const RENTAL_AMENITY_ICONS = {
-  wifi: '📶',
-  climatisation: '❄️',
-  piscine: '🏊‍♂️',
-  parking: '🅿️',
-  securite: '🛡️',
-  balcon: '🌅',
-  cuisine: '🍳',
-  machine: '🧺',
+  wifi: Wifi,
+  climatisation: Snowflake,
+  piscine: Waves,
+  parking: Car,
+  securite: Shield,
+  balcon: Sunrise,
+  cuisine: Utensils,
+  machine: Sparkles,
 };
 
 function getAmenityIcon(name = '') {
   const cleanName = name.toLowerCase().trim();
-  for (const [key, icon] of Object.entries(RENTAL_AMENITY_ICONS)) {
-    if (cleanName.includes(key)) return icon;
+  for (const [key, IconComp] of Object.entries(RENTAL_AMENITY_ICONS)) {
+    if (cleanName.includes(key)) return IconComp;
   }
-  return '✨';
+  return CheckCircle2;
 }
 
 export default function RentalDetailPage() {
@@ -161,20 +176,21 @@ export default function RentalDetailPage() {
   if (Array.isArray(rental.amenities)) {
     parsedAmenities = rental.amenities.map((item) => {
       if (typeof item === 'object' && item !== null) {
-        return { label: item.label || item.name, icon: item.icon || getAmenityIcon(item.label || item.name) };
+        const label = item.label || item.name || '';
+        return { label, Icon: getAmenityIcon(label) };
       }
-      return { label: item, icon: getAmenityIcon(item) };
+      return { label: item, Icon: getAmenityIcon(item) };
     });
   } else if (typeof rental.amenities === 'string') {
     try {
       const parsed = JSON.parse(rental.amenities);
       if (Array.isArray(parsed)) {
-        parsedAmenities = parsed.map((item) => ({ label: item, icon: getAmenityIcon(item) }));
+        parsedAmenities = parsed.map((item) => ({ label: item, Icon: getAmenityIcon(item) }));
       }
     } catch {
       parsedAmenities = rental.amenities.split(',').map((item) => ({
         label: item.trim(),
-        icon: getAmenityIcon(item.trim()),
+        Icon: getAmenityIcon(item.trim()),
       }));
     }
   }
@@ -187,7 +203,7 @@ export default function RentalDetailPage() {
 
   return (
     <div className="min-h-screen bg-slate-50 pb-36 lg:pb-20">
-      {/* 🧭 NAVIGATION COLLANTE AVEC BOUTON PLANIFIER VISITE IMMÉDIAT */}
+      {/* NAVIGATION COLLANTE AVEC BOUTON PLANIFIER VISITE IMMÉDIAT */}
       <nav className="sticky top-0 z-40 bg-white/90 backdrop-blur-md border-b border-slate-200/80 px-4 md:px-10 py-3 flex items-center justify-between gap-3 shadow-2xs">
         <div className="flex items-center gap-3 min-w-0">
           <button
@@ -267,7 +283,7 @@ export default function RentalDetailPage() {
       </nav>
 
       <main className="max-w-7xl mx-auto px-4 md:px-8 pt-5">
-        {/* 🖼️ CARROUSEL PHOTOS & VIDÉO */}
+        {/* CARROUSEL PHOTOS & VIDÉO */}
         <section className="mb-6">
           {/* Commutateur Photos / Vidéo si une vidéo est disponible */}
           {rental.video_url && (
@@ -414,7 +430,7 @@ export default function RentalDetailPage() {
           )}
         </section>
 
-        {/* ⚡ CARTE D'ACTION IMMÉDIATE EN HAUT DE PAGE */}
+        {/* CARTE D'ACTION IMMÉDIATE EN HAUT DE PAGE */}
         <section className="mb-8 bg-white rounded-3xl p-5 sm:p-6 border border-slate-200/90 shadow-sm">
           <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-5">
             <div className="space-y-2 min-w-0">
@@ -468,41 +484,41 @@ export default function RentalDetailPage() {
           </div>
         </section>
 
-        {/* 📑 DISPOSITION DES DÉTAILS */}
+        {/* DISPOSITION DES DÉTAILS */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
           {/* COLONNE GAUCHE : DÉTAILS DU LOGEMENT */}
           <div className="lg:col-span-2 space-y-8">
             {/* SPÉCIFICATIONS DU BAIL */}
             <div className="flex flex-wrap gap-3">
               <div className="flex items-center gap-2 bg-white px-4 py-2.5 rounded-2xl shadow-2xs border border-slate-200 text-slate-700 text-sm font-semibold">
-                <span>🛏</span>
+                <DoorOpen className="w-4 h-4 text-emerald-600" />
                 <span>{(rental.living_rooms || 0) + (rental.bedrooms || 0) || 1} Pièce(s)</span>
               </div>
               {rental.bedrooms && (
                 <div className="flex items-center gap-2 bg-white px-4 py-2.5 rounded-2xl shadow-2xs border border-slate-200 text-slate-700 text-sm font-semibold">
-                  <span>🛌</span>
+                  <BedDouble className="w-4 h-4 text-emerald-600" />
                   <span>{rental.bedrooms} Chambre(s)</span>
                 </div>
               )}
               {rental.bathrooms && (
                 <div className="flex items-center gap-2 bg-white px-4 py-2.5 rounded-2xl shadow-2xs border border-slate-200 text-slate-700 text-sm font-semibold">
-                  <span>🚿</span>
+                  <ShowerHead className="w-4 h-4 text-emerald-600" />
                   <span>{rental.bathrooms} Salle(s) de bain</span>
                 </div>
               )}
               {rental.total_area && (
                 <div className="flex items-center gap-2 bg-white px-4 py-2.5 rounded-2xl shadow-2xs border border-slate-200 text-slate-700 text-sm font-semibold">
-                  <span>📐</span>
+                  <Maximize2 className="w-4 h-4 text-emerald-600" />
                   <span>{rental.total_area} m²</span>
                 </div>
               )}
               <div className="flex items-center gap-2 bg-white px-4 py-2.5 rounded-2xl shadow-2xs border border-slate-200 text-slate-700 text-sm font-semibold">
-                <span>🛋</span>
+                <Sofa className="w-4 h-4 text-emerald-600" />
                 <span>{rental.furnished ? 'Meublé' : 'Non meublé'}</span>
               </div>
               {rental.minimum_lease_months && (
                 <div className="flex items-center gap-2 bg-white px-4 py-2.5 rounded-2xl shadow-2xs border border-slate-200 text-slate-700 text-sm font-semibold">
-                  <span>📜</span>
+                  <FileText className="w-4 h-4 text-emerald-600" />
                   <span>{rental.minimum_lease_months} mois de bail minimum</span>
                 </div>
               )}
@@ -521,22 +537,25 @@ export default function RentalDetailPage() {
               <h3 className="text-xl font-bold text-slate-800">Caractéristiques & Équipements</h3>
               {parsedAmenities.length > 0 ? (
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 text-sm text-slate-700">
-                  {parsedAmenities.map((amenity, idx) => (
-                    <div
-                      key={idx}
-                      className="flex items-center gap-3 bg-white px-4 py-3 rounded-2xl shadow-2xs border border-slate-200"
-                    >
-                      <span className="text-xl">{amenity.icon}</span>
-                      <span className="font-medium text-slate-800">{amenity.label}</span>
-                    </div>
-                  ))}
+                  {parsedAmenities.map((amenity, idx) => {
+                    const AmenityIcon = amenity.Icon || CheckCircle2;
+                    return (
+                      <div
+                        key={idx}
+                        className="flex items-center gap-3 bg-white px-4 py-3 rounded-2xl shadow-2xs border border-slate-200"
+                      >
+                        <AmenityIcon className="w-5 h-5 text-emerald-600 shrink-0" />
+                        <span className="font-medium text-slate-800">{amenity.label}</span>
+                      </div>
+                    );
+                  })}
                 </div>
               ) : (
                 <p className="text-slate-500 italic">Aucun équipement spécifique listé.</p>
               )}
             </div>
 
-            {/* 👤 FICHE DU PROPRIÉTAIRE / AGENCE & SES AUTRES ANNONCES */}
+            {/* FICHE DU PROPRIÉTAIRE / AGENCE & SES AUTRES ANNONCES */}
             <OwnerProfileSection property={rental} />
           </div>
 
@@ -624,7 +643,7 @@ export default function RentalDetailPage() {
         </div>
       </main>
 
-      {/* 📱 BARRE D'ACTION FLOTTANTE MOBILE */}
+      {/* BARRE D'ACTION FLOTTANTE MOBILE */}
       <div className="lg:hidden fixed bottom-[82px] md:bottom-4 inset-x-3 z-30">
         <div className="max-w-lg mx-auto bg-white/95 backdrop-blur-xl border border-slate-200/90 rounded-2xl px-4 py-3 shadow-[0_10px_30px_rgba(15,23,42,0.16)] flex items-center justify-between gap-3">
           <div className="min-w-0">

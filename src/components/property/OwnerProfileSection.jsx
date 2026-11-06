@@ -24,12 +24,7 @@ import {
   buildPropertyWhatsAppMessage,
   getHostRoleLabel,
 } from '../../utils/whatsapp';
-import {
-  getPropertyCoverImage,
-  formatPropertyPrice,
-  getListingBadge,
-  getPropertySpecs,
-} from '../../utils/propertyHelpers';
+import PropertyCard from './PropertyCard';
 
 export default function OwnerProfileSection({ property }) {
   const navigate = useNavigate();
@@ -107,7 +102,7 @@ export default function OwnerProfileSection({ property }) {
 
   return (
     <div className="space-y-6">
-      {/* 👤 CARTE PROFIL DU PROPRIÉTAIRE / AGENCE */}
+      {/* CARTE PROFIL DU PROPRIÉTAIRE / AGENCE */}
       <div className="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
         {/* Bandeau supérieur identité */}
         <div className="p-6 sm:p-7 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-5">
@@ -241,7 +236,7 @@ export default function OwnerProfileSection({ property }) {
         </div>
       </div>
 
-      {/* 🏘️ APERÇU DES AUTRES ANNONCES DE CE PROPRIÉTAIRE */}
+      {/* APERÇU DES AUTRES ANNONCES DE CE PROPRIÉTAIRE */}
       {otherListings.length > 0 && (
         <div className="bg-white p-6 rounded-3xl border border-slate-200 shadow-sm space-y-4">
           <div className="flex items-center justify-between gap-2 flex-wrap">
@@ -266,70 +261,15 @@ export default function OwnerProfileSection({ property }) {
             )}
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-            {otherListings.map((item) => {
-              const cover = getPropertyCoverImage(item);
-              const priceInfo = formatPropertyPrice(item);
-              const badge = getListingBadge(item);
-              const specs = getPropertySpecs(item);
-              const targetPath = item.is_dedicated_rental
-                ? `/rentals/${item.id}`
-                : `/properties/${item.id}`;
-
-              return (
-                <div
-                  key={item.id}
-                  onClick={() => navigate(targetPath)}
-                  className="group rounded-2xl border border-slate-200 overflow-hidden bg-slate-50/60 hover:bg-white hover:shadow-md transition cursor-pointer flex flex-col"
-                >
-                  <div className="relative h-36 w-full overflow-hidden bg-slate-200">
-                    <img
-                      src={cover}
-                      alt={item.title}
-                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                    />
-                    <span
-                      className={`absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold text-white shadow-xs ${badge.bgClass}`}
-                    >
-                      {badge.shortLabel}
-                    </span>
-                  </div>
-
-                  <div className="p-3.5 flex-1 flex flex-col justify-between space-y-2">
-                    <div>
-                      <div className="flex items-center gap-1 text-[11px] text-emerald-700 font-semibold truncate">
-                        <MapPin className="w-3 h-3 shrink-0" />
-                        <span className="truncate">
-                          {item.city || 'Abidjan'}
-                          {item.quarter ? ` • ${item.quarter}` : ''}
-                        </span>
-                      </div>
-                      <h5 className="font-bold text-slate-900 text-xs sm:text-sm line-clamp-1 mt-0.5 group-hover:text-[#123C32]">
-                        {item.title}
-                      </h5>
-                    </div>
-
-                    <div className="pt-2 border-t border-slate-200/70 flex items-center justify-between gap-2">
-                      <span className="font-extrabold text-[#123C32] text-xs sm:text-sm">
-                        {priceInfo.full}
-                      </span>
-                      <div className="flex items-center gap-2 text-[11px] text-slate-500">
-                        {specs.rooms && (
-                          <span className="inline-flex items-center gap-0.5">
-                            <BedDouble className="w-3 h-3" /> {specs.rooms}p
-                          </span>
-                        )}
-                        {specs.surface && (
-                          <span className="inline-flex items-center gap-0.5">
-                            <Maximize2 className="w-3 h-3" /> {specs.surface}m²
-                          </span>
-                        )}
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              );
-            })}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            {otherListings.map((item) => (
+              <PropertyCard
+                key={item.id}
+                property={item}
+                hostOverride={rawHost}
+                compact={true}
+              />
+            ))}
           </div>
         </div>
       )}

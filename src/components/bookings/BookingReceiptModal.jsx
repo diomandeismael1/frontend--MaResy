@@ -1,4 +1,5 @@
 import React from 'react';
+import { X, Printer } from 'lucide-react';
 import BrandLogo from '../common/BrandLogo';
 
 const formatFCFA = (val) => {
@@ -66,7 +67,7 @@ const BookingReceiptModal = ({ booking, receipt, onClose }) => {
               className="text-slate-300 hover:text-white p-1 rounded-full transition print:hidden"
               aria-label="Fermer"
             >
-              ✕
+              <X className="w-5 h-5" />
             </button>
           </div>
 
@@ -146,7 +147,7 @@ const BookingReceiptModal = ({ booking, receipt, onClose }) => {
             onClick={handlePrint}
             className="px-4 py-2.5 bg-white border border-slate-200 hover:bg-slate-100 text-slate-700 text-xs font-bold rounded-xl transition flex items-center gap-1.5"
           >
-            <span>🖨️</span> Imprimer / Enregistrer PDF
+            <Printer className="w-4 h-4" /> Imprimer / Enregistrer PDF
           </button>
           <button
             type="button"

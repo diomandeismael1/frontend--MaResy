@@ -18,6 +18,13 @@ import {
   Video,
   Clapperboard,
   Check,
+  Trees,
+  DoorOpen,
+  Hammer,
+  Mountain,
+  Building,
+  Clock,
+  Zap,
 } from 'lucide-react';
 import api from '../../../services/api';
 import {
@@ -630,56 +637,65 @@ export default function WizardStepPhotosReview() {
 
           <div className="flex flex-wrap gap-2 text-xs">
             {formData.surface_area && (
-              <span className="px-3 py-1 rounded-xl bg-white border border-slate-200 font-bold text-slate-700">
-                📐 {formData.surface_area} m² {formData.listing_type === 'sale_house' ? 'habitable' : ''}
+              <span className="px-3 py-1 rounded-xl bg-white border border-slate-200 font-bold text-slate-700 inline-flex items-center gap-1">
+                <Maximize2 className="w-3.5 h-3.5 text-slate-500" />
+                <span>{formData.surface_area} m² {formData.listing_type === 'sale_house' ? 'habitable' : ''}</span>
               </span>
             )}
 
             {formData.land_surface_area && (
-              <span className="px-3 py-1 rounded-xl bg-white border border-slate-200 font-bold text-slate-700">
-                🌳 Terrain : {formData.land_surface_area} m²
+              <span className="px-3 py-1 rounded-xl bg-white border border-slate-200 font-bold text-slate-700 inline-flex items-center gap-1">
+                <Trees className="w-3.5 h-3.5 text-emerald-600" />
+                <span>Terrain : {formData.land_surface_area} m²</span>
               </span>
             )}
 
             {formData.num_rooms > 0 && (
-              <span className="px-3 py-1 rounded-xl bg-white border border-slate-200 font-bold text-slate-700">
-                🚪 {formData.num_rooms} pièces ({formData.bedrooms || 0} chb, {formData.bathrooms || 0} sdb)
+              <span className="px-3 py-1 rounded-xl bg-white border border-slate-200 font-bold text-slate-700 inline-flex items-center gap-1">
+                <DoorOpen className="w-3.5 h-3.5 text-slate-500" />
+                <span>{formData.num_rooms} pièces ({formData.bedrooms || 0} chb, {formData.bathrooms || 0} sdb)</span>
               </span>
             )}
 
             {formData.property_condition && (
-              <span className="px-3 py-1 rounded-xl bg-white border border-slate-200 font-bold text-slate-700">
-                🔨 État : {formData.property_condition}
+              <span className="px-3 py-1 rounded-xl bg-white border border-slate-200 font-bold text-slate-700 inline-flex items-center gap-1">
+                <Hammer className="w-3.5 h-3.5 text-slate-500" />
+                <span>État : {formData.property_condition}</span>
               </span>
             )}
 
             {formData.topography && formData.listing_type === 'sale_land' && (
-              <span className="px-3 py-1 rounded-xl bg-white border border-slate-200 font-bold text-slate-700">
-                🏔️ Relief : {formData.topography}
+              <span className="px-3 py-1 rounded-xl bg-white border border-slate-200 font-bold text-slate-700 inline-flex items-center gap-1">
+                <Mountain className="w-3.5 h-3.5 text-slate-500" />
+                <span>Relief : {formData.topography}</span>
               </span>
             )}
 
             {formData.land_usage && formData.listing_type === 'rent_land' && (
-              <span className="px-3 py-1 rounded-xl bg-white border border-slate-200 font-bold text-slate-700">
-                🏢 Usage : {formData.land_usage}
+              <span className="px-3 py-1 rounded-xl bg-white border border-slate-200 font-bold text-slate-700 inline-flex items-center gap-1">
+                <Building className="w-3.5 h-3.5 text-slate-500" />
+                <span>Usage : {formData.land_usage}</span>
               </span>
             )}
 
             {formData.lease_duration && formData.listing_type === 'rent_land' && (
-              <span className="px-3 py-1 rounded-xl bg-white border border-slate-200 font-bold text-slate-700">
-                ⏳ Bail : {formData.lease_duration}
+              <span className="px-3 py-1 rounded-xl bg-white border border-slate-200 font-bold text-slate-700 inline-flex items-center gap-1">
+                <Clock className="w-3.5 h-3.5 text-slate-500" />
+                <span>Bail : {formData.lease_duration}</span>
               </span>
             )}
 
             {formData.staggered_payment && (
-              <span className="px-3 py-1 rounded-xl bg-emerald-50 border border-emerald-200 font-bold text-emerald-700">
-                ✓ Paiement échelonné accepté
+              <span className="px-3 py-1 rounded-xl bg-emerald-50 border border-emerald-200 font-bold text-emerald-700 inline-flex items-center gap-1">
+                <Check className="w-3.5 h-3.5" />
+                <span>Paiement échelonné accepté</span>
               </span>
             )}
 
             {formData.is_serviced && (
-              <span className="px-3 py-1 rounded-xl bg-blue-50 border border-blue-200 font-bold text-blue-700">
-                💧⚡ Viabilisé
+              <span className="px-3 py-1 rounded-xl bg-blue-50 border border-blue-200 font-bold text-blue-700 inline-flex items-center gap-1">
+                <Zap className="w-3.5 h-3.5" />
+                <span>Viabilisé</span>
               </span>
             )}
           </div>
@@ -732,7 +748,7 @@ export default function WizardStepPhotosReview() {
                     key={i}
                     className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-xs font-semibold text-slate-600"
                   >
-                    <span>{a.icon || '✓'}</span>
+                    <Check className="w-3.5 h-3.5 text-emerald-600" />
                     <span>{a.label || a}</span>
                   </span>
                 ))}

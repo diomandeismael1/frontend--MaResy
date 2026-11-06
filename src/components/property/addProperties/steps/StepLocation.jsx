@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
+import { MapPin } from 'lucide-react';
 import LocationPicker from '../../LocationPicker'
 import {
   updateFormData,
@@ -47,7 +48,7 @@ export default function StepLocation() {
 const handleNext = () => {
     const errs = validate();
     if (Object.keys(errs).length) { setErrors(errs); return; }
-    // ✅ Sauvegarde tout dans Redux, y compris lat/lng
+    // Sauvegarde tout dans Redux, y compris lat/lng
     dispatch(updateFormData(local));
     dispatch(nextStep());
   };
@@ -153,7 +154,7 @@ const handleNext = () => {
         {(local.city || local.locality || local.quarter) && (
           <div className="mt-3 flex items-center gap-2 text-sm text-slate-600
             bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5">
-            <span className="text-base">📍</span>
+            <MapPin className="w-4 h-4 text-rose-500 shrink-0" />
             <span>
               {[local.quarter, local.locality, local.city]
                 .filter(Boolean)

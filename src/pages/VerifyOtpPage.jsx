@@ -406,8 +406,9 @@ export default function VerifyOtpPage() {
                     className="w-full text-xs font-mono p-2.5 rounded-xl border border-slate-300 focus:outline-none focus:border-[#123C32] focus:ring-2 focus:ring-[#123C32]/10 bg-white"
                   />
                   {phoneEditError && (
-                    <p className="text-[11px] font-semibold text-rose-600 mt-1">
-                      ⚠️ {phoneEditError}
+                    <p className="text-[11px] font-semibold text-rose-600 mt-1 flex items-center gap-1">
+                      <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                      <span>{phoneEditError}</span>
                     </p>
                   )}
                 </div>

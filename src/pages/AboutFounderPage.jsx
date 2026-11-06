@@ -23,7 +23,8 @@ import {
   Smartphone,
   Flame,
   Award,
-  CheckSquare
+  CheckSquare,
+  AlertTriangle
 } from 'lucide-react';
 import BrandLogo from '../components/common/BrandLogo';
 
@@ -416,7 +417,8 @@ export default function AboutFounderPage() {
                 </p>
               </div>
               <div className="mt-6 pt-4 border-t border-white/10 flex items-center gap-2 text-rose-300 text-xs font-semibold">
-                <span>⚠️ Risque d'opacité et délais longs</span>
+                <AlertTriangle className="w-4 h-4 shrink-0" />
+                <span>Risque d'opacité et délais longs</span>
               </div>
             </div>
 
@@ -430,7 +432,8 @@ export default function AboutFounderPage() {
                 </p>
               </div>
               <div className="mt-6 pt-4 border-t border-white/10 flex items-center gap-2 text-amber-300 text-xs font-semibold">
-                <span>⚠️ Vulnérabilité aux litiges réels</span>
+                <AlertTriangle className="w-4 h-4 shrink-0" />
+                <span>Vulnérabilité aux litiges réels</span>
               </div>
             </div>
 

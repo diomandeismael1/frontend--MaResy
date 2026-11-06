@@ -1,71 +1,128 @@
 // src/components/AmenitiesPicker.jsx
 import { useState } from 'react';
+import {
+  Wifi,
+  Zap,
+  Monitor,
+  Snowflake,
+  Flame,
+  Wind,
+  Utensils,
+  Coffee,
+  Shield,
+  KeyRound,
+  Camera,
+  Car,
+  Waves,
+  Trees,
+  Sun,
+  Sparkles,
+  BedDouble,
+  Check,
+  Star,
+  Home,
+  Tv,
+  ShowerHead,
+  Bath,
+  X,
+} from 'lucide-react';
+
+const ICON_COMPONENTS = {
+  Wifi,
+  Zap,
+  Monitor,
+  Snowflake,
+  Flame,
+  Wind,
+  Utensils,
+  Coffee,
+  Shield,
+  KeyRound,
+  Camera,
+  Car,
+  Waves,
+  Trees,
+  Sun,
+  Sparkles,
+  BedDouble,
+  Check,
+  Star,
+  Home,
+  Tv,
+  ShowerHead,
+  Bath,
+};
+
+function renderAmenityIcon(iconKey, className = 'w-4 h-4') {
+  const Comp = ICON_COMPONENTS[iconKey] || Check;
+  return <Comp className={className} />;
+}
 
 // Suggestions prédéfinies groupées par catégorie
 const SUGGESTIONS = [
   {
     category: 'Connectivité',
     items: [
-      { label: 'Wi-Fi',         icon: '📶' },
-      { label: 'Wi-Fi fibre',   icon: '🚀' },
-      { label: 'Espace bureau', icon: '🖥' },
+      { label: 'Wi-Fi',         icon: 'Wifi' },
+      { label: 'Wi-Fi fibre',   icon: 'Zap' },
+      { label: 'Espace bureau', icon: 'Monitor' },
     ],
   },
   {
     category: 'Confort',
     items: [
-      { label: 'Climatisation', icon: '❄️' },
-      { label: 'Chauffage',     icon: '🔥' },
-      { label: 'Ventilateur',   icon: '🌀' },
+      { label: 'Climatisation', icon: 'Snowflake' },
+      { label: 'Chauffage',     icon: 'Flame' },
+      { label: 'Ventilateur',   icon: 'Wind' },
     ],
   },
   {
     category: 'Cuisine',
     items: [
-      { label: 'Cuisine équipée', icon: '🍳' },
-      { label: 'Réfrigérateur',   icon: '🧊' },
-      { label: 'Micro-ondes',     icon: '📡' },
-      { label: 'Cafetière',       icon: '☕' },
+      { label: 'Cuisine équipée', icon: 'Utensils' },
+      { label: 'Réfrigérateur',   icon: 'Snowflake' },
+      { label: 'Micro-ondes',     icon: 'Zap' },
+      { label: 'Cafetière',       icon: 'Coffee' },
     ],
   },
   {
     category: 'Sécurité',
     items: [
-      { label: 'Gardien',          icon: '💂' },
-      { label: 'Digicode',         icon: '🔐' },
-      { label: 'Caméra extérieure',icon: '📷' },
+      { label: 'Gardien',           icon: 'Shield' },
+      { label: 'Digicode',          icon: 'KeyRound' },
+      { label: 'Caméra extérieure', icon: 'Camera' },
     ],
   },
   {
     category: 'Extérieur',
     items: [
-      { label: 'Parking',          icon: '🚗' },
-      { label: 'Piscine',          icon: '🏊' },
-      { label: 'Jardin',           icon: '🌿' },
-      { label: 'Terrasse',         icon: '🪴' },
-      { label: 'Barbecue',         icon: '🔥' },
+      { label: 'Parking',  icon: 'Car' },
+      { label: 'Piscine',  icon: 'Waves' },
+      { label: 'Jardin',   icon: 'Trees' },
+      { label: 'Terrasse', icon: 'Sun' },
+      { label: 'Barbecue', icon: 'Flame' },
     ],
   },
   {
     category: 'Services',
     items: [
-      { label: 'Ménage inclus',    icon: '🧹' },
-      { label: 'Linge de maison',  icon: '🛏' },
-      { label: 'Machine à laver',  icon: '🫧' },
-      { label: 'Sèche-linge',      icon: '🌬' },
+      { label: 'Ménage inclus',   icon: 'Sparkles' },
+      { label: 'Linge de maison', icon: 'BedDouble' },
+      { label: 'Machine à laver', icon: 'Waves' },
+      { label: 'Sèche-linge',     icon: 'Wind' },
     ],
   },
 ];
 
 // Liste des icônes sélectionnables pour les entrées personnalisées
 const ICON_OPTIONS = [
-  '✅','⭐','🏠','🔑','📦','🎮','🎵','🐾','👶','♿','🚿','🛁','📺','🎬',
+  'Check', 'Star', 'Home', 'KeyRound', 'Sparkles', 'Tv', 'ShowerHead', 'Bath', 'Wifi', 'Shield', 'Car', 'Waves', 'Trees', 'Sun',
 ];
 
 export default function AmenitiesPicker({ amenities = [], onChange }) {
   // amenities = [{ label, icon }]  — pas encore d'id (pas encore enregistré)
   const [customLabel, setCustomLabel] = useState('');
-  const [customIcon,  setCustomIcon]  = useState('✅');
+  const [customIcon,  setCustomIcon]  = useState('Check');
   const [showIcons,   setShowIcons]   = useState(false);
   const [activeTab,   setActiveTab]   = useState(0);
 
@@ -88,7 +145,7 @@ export default function AmenitiesPicker({ amenities = [], onChange }) {
     if (isSelected(trimmed)) return; // doublon
     onChange([...amenities, { label: trimmed, icon: customIcon }]);
     setCustomLabel('');
-    setCustomIcon('✅');
+    setCustomIcon('Check');
     setShowIcons(false);
   };
 
@@ -118,7 +175,7 @@ export default function AmenitiesPicker({ amenities = [], onChange }) {
                   group
                 "
               >
-                <span>{a.icon}</span>
+                {renderAmenityIcon(a.icon, 'w-3.5 h-3.5')}
                 <span>{a.label}</span>
                 {/* Bouton supprimer */}
                 <button
@@ -132,7 +189,7 @@ export default function AmenitiesPicker({ amenities = [], onChange }) {
                   "
                   aria-label={`Retirer ${a.label}`}
                 >
-                  ✕
+                  <X className="w-3 h-3" />
                 </button>
               </span>
             ))}
@@ -198,9 +255,9 @@ export default function AmenitiesPicker({ amenities = [], onChange }) {
                     : 'bg-white text-slate-700 border-slate-200 hover:border-rose-300 hover:bg-rose-50'}
                 `}
               >
-                <span>{item.icon}</span>
+                {renderAmenityIcon(item.icon, 'w-4 h-4')}
                 <span>{item.label}</span>
-                {selected && <span className="text-white/80 text-xs">✓</span>}
+                {selected && <Check className="w-3.5 h-3.5 text-white/80" />}
               </button>
             );
           })}
@@ -221,12 +278,12 @@ export default function AmenitiesPicker({ amenities = [], onChange }) {
               onClick={() => setShowIcons(!showIcons)}
               className="
                 w-12 h-12 rounded-xl border border-slate-200
-                bg-white text-xl flex items-center justify-center
+                bg-white text-slate-700 flex items-center justify-center
                 hover:border-rose-300 transition-colors
               "
               title="Choisir une icône"
             >
-              {customIcon}
+              {renderAmenityIcon(customIcon, 'w-5 h-5')}
             </button>
 
             {/* Picker d'icônes */}
@@ -243,12 +300,12 @@ export default function AmenitiesPicker({ amenities = [], onChange }) {
                     type="button"
                     onClick={() => { setCustomIcon(icon); setShowIcons(false); }}
                     className={`
-                      w-8 h-8 rounded-lg text-lg flex items-center justify-center
+                      w-8 h-8 rounded-lg flex items-center justify-center text-slate-700
                       hover:bg-rose-50 transition-colors
-                      ${customIcon === icon ? 'bg-rose-100' : ''}
+                      ${customIcon === icon ? 'bg-rose-100 text-rose-600' : ''}
                     `}
                   >
-                    {icon}
+                    {renderAmenityIcon(icon, 'w-4 h-4')}
                   </button>
                 ))}
               </div>

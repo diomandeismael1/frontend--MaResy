@@ -3,6 +3,7 @@
 import LocationPicker from '../../../components/property/LocationPicker'
 import {useState} from 'react' ;
 import { useDispatch, useSelector } from 'react-redux';
+import { MapPin } from 'lucide-react';
 import { nextStep, prevStep, goToStep, updateFormData} from '../../../features/properties/myRentalPropertiesSlice'
 
 export default function StepMonthlyLocation(){
@@ -133,7 +134,7 @@ export default function StepMonthlyLocation(){
     {/* Résumé de localisation sous la carte */}
     {(local.city || local.locality || local.quarter) && (
       <div className="mt-3 flex items-center gap-2 text-sm text-slate-600 bg-indigo-50/50 border border-indigo-100 rounded-xl px-4 py-2.5">
-        <span className="text-base">📍</span>
+        <MapPin className="w-4 h-4 text-indigo-600 shrink-0" />
         <span>
           {[local.quarter, local.locality, local.city]
             .filter(Boolean)

@@ -10,6 +10,7 @@ import {
   Calendar,
   X,
   Loader2,
+  MapPin,
 } from 'lucide-react';
 import {
   checkInBooking,
@@ -152,8 +153,9 @@ const BookingCheckInCard = ({ booking, onReceiptClick }) => {
             </p>
             <div className="flex flex-wrap items-center gap-2 pt-0.5">
               {[prop.quarter, prop.city].filter(Boolean).length > 0 && (
-                <span className="text-[11px] text-slate-500">
-                  📍 {[prop.quarter, prop.city].filter(Boolean).join(', ')}
+                <span className="text-[11px] text-slate-500 inline-flex items-center gap-1">
+                  <MapPin className="w-3 h-3 text-slate-400" />
+                  <span>{[prop.quarter, prop.city].filter(Boolean).join(', ')}</span>
                 </span>
               )}
               <span className="text-[11px] font-mono text-indigo-600 font-semibold">
@@ -437,8 +439,9 @@ const BookingCheckInCard = ({ booking, onReceiptClick }) => {
                 className="w-full rounded-2xl border border-slate-200 p-3 text-xs text-slate-800 focus:border-rose-500 focus:outline-none focus:ring-2 focus:ring-rose-500/20 transition resize-none placeholder:text-slate-400"
               />
               {cancelReasonError && (
-                <p className="text-xs font-bold text-rose-600 animate-in fade-in duration-150">
-                  ⚠️ {cancelReasonError}
+                <p className="text-xs font-bold text-rose-600 animate-in fade-in duration-150 flex items-center gap-1.5">
+                  <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
+                  <span>{cancelReasonError}</span>
                 </p>
               )}
             </div>

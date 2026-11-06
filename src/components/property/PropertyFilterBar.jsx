@@ -538,7 +538,7 @@ export default function PropertyFilterBar({
                 <div className="flex flex-wrap gap-2">
                   {[
                     { id: 'all', label: 'Tous les terrains' },
-                    { id: 'true', label: '⚡ Viabilisé (Eau / Élec disponibles)' },
+                    { id: 'true', label: 'Viabilisé (Eau / Élec disponibles)' },
                     { id: 'false', label: 'Non viabilisé' },
                   ].map((opt) => {
                     const isSelected = (filters.isServiced || 'all') === opt.id;
@@ -700,7 +700,7 @@ export default function PropertyFilterBar({
             <span
               className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-xl ${theme.lightBg} ${theme.textAccent} text-xs font-medium`}
             >
-              📍 {filters.locality}
+              <MapPin className="w-3 h-3" /> {filters.locality}
               <button
                 onClick={() => onFilterChange({ ...filters, locality: 'all' })}
                 className="hover:text-red-500 ml-0.5"
@@ -715,7 +715,7 @@ export default function PropertyFilterBar({
             <span
               className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-amber-50 text-amber-700 text-xs font-medium border border-amber-200"
             >
-              📄 Titre: {filters.titleDeedType}
+              <FileText className="w-3 h-3" /> Titre: {filters.titleDeedType}
               <button
                 onClick={() => onFilterChange({ ...filters, titleDeedType: 'all' })}
                 className="hover:text-red-500 ml-0.5"
@@ -730,7 +730,7 @@ export default function PropertyFilterBar({
             <span
               className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-amber-50 text-amber-700 text-xs font-medium border border-amber-200"
             >
-              ⚡ {filters.isServiced === 'true' ? 'Viabilisé' : 'Non viabilisé'}
+              <Zap className="w-3 h-3" /> {filters.isServiced === 'true' ? 'Viabilisé' : 'Non viabilisé'}
               <button
                 onClick={() => onFilterChange({ ...filters, isServiced: 'all' })}
                 className="hover:text-red-500 ml-0.5"
@@ -745,7 +745,7 @@ export default function PropertyFilterBar({
             <span
               className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-xl ${theme.lightBg} ${theme.textAccent} text-xs font-medium`}
             >
-              💰 Min : {Number(filters.minPrice).toLocaleString('fr-FR')} FCFA
+              <Coins className="w-3 h-3" /> Min : {Number(filters.minPrice).toLocaleString('fr-FR')} FCFA
               <button
                 onClick={() => onFilterChange({ ...filters, minPrice: '' })}
                 className="hover:text-red-500 ml-0.5"
@@ -760,7 +760,7 @@ export default function PropertyFilterBar({
             <span
               className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-xl ${theme.lightBg} ${theme.textAccent} text-xs font-medium`}
             >
-              💰 Max : {Number(filters.maxPrice).toLocaleString('fr-FR')} FCFA
+              <Coins className="w-3 h-3" /> Max : {Number(filters.maxPrice).toLocaleString('fr-FR')} FCFA
               <button
                 onClick={() => onFilterChange({ ...filters, maxPrice: '' })}
                 className="hover:text-red-500 ml-0.5"
@@ -775,7 +775,7 @@ export default function PropertyFilterBar({
             <span
               className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-xl ${theme.lightBg} ${theme.textAccent} text-xs font-medium`}
             >
-              📐 Superficie :{' '}
+              <Maximize2 className="w-3 h-3" /> Superficie :{' '}
               {filters.minSurface ? `${filters.minSurface} m²` : '0 m²'} -{' '}
               {filters.maxSurface ? `${filters.maxSurface} m²` : 'illimité'}
               <button
@@ -794,7 +794,7 @@ export default function PropertyFilterBar({
             <span
               className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-xl ${theme.lightBg} ${theme.textAccent} text-xs font-medium`}
             >
-              🛏️{' '}
+              <DoorOpen className="w-3 h-3" />{' '}
               {filters.rooms === '5+'
                 ? '5 pièces et +'
                 : `${filters.rooms} pièce${Number(filters.rooms) > 1 ? 's' : ''}`}

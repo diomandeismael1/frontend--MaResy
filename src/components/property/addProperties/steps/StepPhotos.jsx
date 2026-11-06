@@ -1,5 +1,5 @@
 import { useState, useCallback } from 'react';
-import {Camera} from 'lucide-react';
+import { Camera, X } from 'lucide-react';
 
 import { useDispatch, useSelector } from 'react-redux';
 
@@ -270,7 +270,7 @@ export default function StepPhotos() {
                     hover:bg-red-500
                   "
                 >
-                  ✕
+                  <X className="w-4 h-4" />
                 </button>
 
               </div>

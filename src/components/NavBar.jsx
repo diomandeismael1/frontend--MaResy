@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
 import { logoutUser } from '../features/auth/authSlice';
-import { House, Building, CircleUser, ClipboardList, Plus, DoorOpen, CalendarCheck, Bookmark, Sparkles, ShieldCheck, Bell, Clapperboard } from 'lucide-react';
+import { House, Building, CircleUser, ClipboardList, Plus, DoorOpen, CalendarCheck, Bookmark, Sparkles, ShieldCheck, Bell, Clapperboard, Menu, X } from 'lucide-react';
 import BrandLogo from './common/BrandLogo';
 
 export default function Navbar() {
@@ -161,7 +161,7 @@ export default function Navbar() {
                     className="flex items-center gap-3 p-1.5 rounded-2xl hover:bg-background transition-all focus:outline-none cursor-pointer"
                   >
                   <div className="w-10 h-10 rounded-full bg-primary/10 text-primary font-bold flex items-center justify-center border border-primary/20">
-                    {user?.first_name ? user.first_name[0].toUpperCase() + (user.last_name ? user.last_name[0].toUpperCase() : '') : '👤'}
+                    {user?.first_name ? user.first_name[0].toUpperCase() + (user.last_name ? user.last_name[0].toUpperCase() : '') : <CircleUser className="w-5 h-5" />}
                   </div>
                   <div className="text-left hidden lg:block">
                     <p className="text-sm font-bold text-text-main leading-tight">
@@ -359,7 +359,7 @@ export default function Navbar() {
               onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
               className="p-2 rounded-xl text-text-main hover:bg-border-soft transition-all cursor-pointer"
             >
-              {isMobileMenuOpen ? '✕' : '☰'}
+              {isMobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
             </button>
           </div>
         </div>

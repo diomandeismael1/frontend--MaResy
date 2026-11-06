@@ -1,7 +1,7 @@
 import { useEffect, useState, useRef } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useDispatch } from 'react-redux';
-import { CheckCircle2, AlertCircle, Loader2, ArrowRight } from 'lucide-react';
+import { CheckCircle2, AlertCircle, Loader2, ArrowRight, Check } from 'lucide-react';
 import api from '../services/api';
 import { fetchMe, setCredentials } from '../features/auth/authSlice';
 
@@ -87,8 +87,9 @@ export default function VerifyEmail() {
             <div>
               <h1 className="text-2xl font-bold text-slate-800">Adresse e-mail confirmée !</h1>
               <p className="mt-2 text-sm text-slate-600">{message}</p>
-              <div className="mt-3 inline-block px-3 py-1 bg-emerald-50 text-emerald-700 text-xs font-semibold rounded-full border border-emerald-200">
-                ✓ Compte activé & connecté
+              <div className="mt-3 inline-flex items-center gap-1 px-3 py-1 bg-emerald-50 text-emerald-700 text-xs font-semibold rounded-full border border-emerald-200">
+                <Check className="w-3.5 h-3.5 shrink-0" />
+                <span>Compte activé & connecté</span>
               </div>
             </div>
 

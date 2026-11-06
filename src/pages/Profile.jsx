@@ -33,6 +33,7 @@ import {
   LayoutGrid,
   FileText,
   MapPin,
+  AlertTriangle,
 } from 'lucide-react';
 
 import { logoutUser, fetchMe } from '../features/auth/authSlice';
@@ -882,8 +883,9 @@ export default function Profile() {
             )}
 
             {bookingError && (
-              <div className="p-4 bg-rose-50 border border-rose-200 rounded-2xl text-rose-700 text-xs font-semibold">
-                ⚠️ {bookingError}
+              <div className="p-4 bg-rose-50 border border-rose-200 rounded-2xl text-rose-700 text-xs font-semibold flex items-center gap-2">
+                <AlertTriangle className="w-4 h-4 shrink-0" />
+                <span>{bookingError}</span>
               </div>
             )}
 
@@ -934,8 +936,9 @@ export default function Profile() {
                               {propertyTitle}
                             </h4>
                             {booking.property?.city && (
-                              <p className="text-xs text-slate-500 truncate mt-0.5">
-                                📍 {booking.property.city}
+                              <p className="text-xs text-slate-500 truncate mt-0.5 flex items-center gap-1">
+                                <MapPin className="w-3 h-3 shrink-0" />
+                                <span>{booking.property.city}</span>
                               </p>
                             )}
                           </div>
@@ -1472,7 +1475,9 @@ export default function Profile() {
                               className="w-full h-full object-cover"
                             />
                           ) : (
-                            <span className="text-xl">{isRental ? '🏢' : '🏡'}</span>
+                            <span className="text-slate-400">
+                              {isRental ? <Building2 className="w-6 h-6" /> : <Home className="w-6 h-6" />}
+                            </span>
                           )}
                         </div>
                         <div className="min-w-0">
@@ -1480,8 +1485,9 @@ export default function Profile() {
                             {title}
                           </h4>
                           <div className="flex items-center gap-2 mt-0.5">
-                            <span className="text-[11px] text-slate-500 truncate">
-                              📍 {city}
+                            <span className="text-[11px] text-slate-500 truncate flex items-center gap-1">
+                              <MapPin className="w-3 h-3 shrink-0" />
+                              <span>{city}</span>
                             </span>
                             <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-100 text-slate-600">
                               {isRental ? 'Bail / Location' : 'Résidence'}

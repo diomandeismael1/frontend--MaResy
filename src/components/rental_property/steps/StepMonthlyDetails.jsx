@@ -2,6 +2,7 @@
 
 import { useState, useRef } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
+import { Building2, Home, Palmtree, Sofa, Coins } from 'lucide-react';
 import {
   updateFormData,
   prevStep,
@@ -128,7 +129,7 @@ export default function StepMonthlyDetails() {
     }
   }
 
-  function TypeBtn({ value, label, icon }) {
+  function TypeBtn({ value, label, IconComp }) {
     const active = local.property_type === value;
 
     return (
@@ -141,7 +142,9 @@ export default function StepMonthlyDetails() {
             : 'border-slate-200 hover:border-slate-300'
         }`}
       >
-        <div className="text-3xl mb-2">{icon}</div>
+        <div className="mb-2 text-indigo-600">
+          <IconComp className="w-7 h-7" />
+        </div>
         <p className="font-semibold text-slate-700 text-sm">{label}</p>
       </button>
     );
@@ -176,10 +179,10 @@ export default function StepMonthlyDetails() {
             Type de bien
           </label>
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-            <TypeBtn value="apartment" label="Appartement" icon="🏢" />
-            <TypeBtn value="house" label="Maison" icon="🏡" />
-            <TypeBtn value="villa" label="Villa" icon="🏖️" />
-            <TypeBtn value="studio" label="Studio" icon="🛋️" />
+            <TypeBtn value="apartment" label="Appartement" IconComp={Building2} />
+            <TypeBtn value="house" label="Maison" IconComp={Home} />
+            <TypeBtn value="villa" label="Villa" IconComp={Palmtree} />
+            <TypeBtn value="studio" label="Studio" IconComp={Sofa} />
           </div>
         </div>
 
@@ -218,8 +221,9 @@ export default function StepMonthlyDetails() {
 
         {/* SECTION FINANCIÈRE */}
         <div className="p-6 bg-slate-50/70 rounded-2xl border border-slate-200 mb-8">
-          <h3 className="text-base font-bold text-slate-800 mb-4">
-            💰 Conditions financières
+          <h3 className="text-base font-bold text-slate-800 mb-4 flex items-center gap-2">
+            <Coins className="w-5 h-5 text-indigo-600" />
+            <span>Conditions financières</span>
           </h3>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-5 mb-5">

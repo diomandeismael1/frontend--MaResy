@@ -2,6 +2,7 @@
 import React, { useEffect, useState, useMemo } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
+import { ArrowRight, Check, FileText, Bell, AlertTriangle, Info } from 'lucide-react';
 import {
   createBooking,
   fetchAvailability,
@@ -237,7 +238,7 @@ const BookingModal = ({ property, initialCheckIn = '', initialCheckOut = '', onC
                         {checkIn || 'Non sélectionnée'}
                       </span>
                     </div>
-                    <span className="text-slate-300">➔</span>
+                    <ArrowRight className="w-4 h-4 text-slate-300" />
                     <div>
                       <span className="text-[10px] uppercase font-bold text-slate-400 block">Départ</span>
                       <span className="font-bold text-slate-800 text-sm">
@@ -307,8 +308,8 @@ const BookingModal = ({ property, initialCheckIn = '', initialCheckOut = '', onC
             {/* ===================== ÉTAPE 3 : CONFIRMATION & SUCCÈS DIRECT ===================== */}
             {currentStep === 3 && (
               <div className="space-y-6 text-center animate-fade-in py-2">
-                <div className="w-16 h-16 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center mx-auto text-3xl shadow-inner">
-                  ✓
+                <div className="w-16 h-16 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center mx-auto shadow-inner">
+                  <Check className="w-8 h-8" />
                 </div>
 
                 <div>
@@ -334,9 +335,13 @@ const BookingModal = ({ property, initialCheckIn = '', initialCheckOut = '', onC
                     <span className="font-semibold text-slate-800">{property?.title}</span>
                   </div>
 
-                  <div className="flex justify-between">
+                  <div className="flex justify-between items-center">
                     <span className="text-slate-500">Période ({nights} nuits)</span>
-                    <span className="font-semibold text-slate-800">{checkIn} ➔ {checkOut}</span>
+                    <span className="font-semibold text-slate-800 inline-flex items-center gap-1">
+                      <span>{checkIn}</span>
+                      <ArrowRight className="w-3 h-3 text-slate-400" />
+                      <span>{checkOut}</span>
+                    </span>
                   </div>
 
                   <div className="flex justify-between">
@@ -346,8 +351,9 @@ const BookingModal = ({ property, initialCheckIn = '', initialCheckOut = '', onC
                     </span>
                   </div>
 
-                  <div className="p-3 bg-indigo-50/60 rounded-xl border border-indigo-100 text-[11px] text-indigo-900">
-                    ℹ️ Statut : <strong>Confirmé</strong>. L'hôte est informé de votre arrivée prochaine.
+                  <div className="p-3 bg-indigo-50/60 rounded-xl border border-indigo-100 text-[11px] text-indigo-900 flex items-center gap-2">
+                    <Info className="w-4 h-4 text-indigo-600 shrink-0" />
+                    <span>Statut : <strong>Confirmé</strong>. L'hôte est informé de votre arrivée prochaine.</span>
                   </div>
                 </div>
 
@@ -358,7 +364,7 @@ const BookingModal = ({ property, initialCheckIn = '', initialCheckOut = '', onC
                     onClick={() => setShowReceiptModal(true)}
                     className="w-full sm:w-auto px-5 py-2.5 border border-slate-200 hover:bg-slate-50 text-slate-700 rounded-xl font-bold text-xs transition flex items-center justify-center gap-1.5 cursor-pointer"
                   >
-                    <span>📄</span> Afficher le reçu officiel
+                    <FileText className="w-4 h-4" /> Afficher le reçu officiel
                   </button>
 
                   <button
@@ -389,8 +395,8 @@ const BookingModal = ({ property, initialCheckIn = '', initialCheckOut = '', onC
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center gap-3">
-              <div className="w-12 h-12 rounded-2xl bg-indigo-50 border border-indigo-100 flex items-center justify-center text-2xl text-indigo-600 shrink-0">
-                🛎️
+              <div className="w-12 h-12 rounded-2xl bg-indigo-50 border border-indigo-100 flex items-center justify-center text-indigo-600 shrink-0">
+                <Bell className="w-6 h-6" />
               </div>
               <div>
                 <h4 className="text-base sm:text-lg font-black text-slate-900">
@@ -411,8 +417,9 @@ const BookingModal = ({ property, initialCheckIn = '', initialCheckOut = '', onC
             </p>
 
             {error && (
-              <div className="p-3 bg-rose-50 border border-rose-200 text-rose-700 text-xs rounded-xl font-semibold">
-                ⚠️ {error}
+              <div className="p-3 bg-rose-50 border border-rose-200 text-rose-700 text-xs rounded-xl font-semibold flex items-center gap-2">
+                <AlertTriangle className="w-4 h-4 shrink-0" />
+                <span>{error}</span>
               </div>
             )}
 

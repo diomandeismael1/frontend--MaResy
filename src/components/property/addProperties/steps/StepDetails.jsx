@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
+import { Building2, Home, Palmtree, Sofa } from 'lucide-react';
 import {
   updateFormData,
   prevStep,
@@ -87,7 +88,7 @@ export default function StepDetails() {
     }
   }
 
-  function TypeBtn({ value, label, icon }) {
+  function TypeBtn({ value, label, IconComp }) {
     const active = local.type === value;
 
     return (
@@ -100,7 +101,9 @@ export default function StepDetails() {
             : 'border-slate-200 hover:border-slate-300'
         }`}
       >
-        <div className="text-3xl mb-3">{icon}</div>
+        <div className="mb-3 text-rose-500">
+          <IconComp className="w-7 h-7" />
+        </div>
         <p className="font-semibold text-slate-700">{label}</p>
       </button>
     );
@@ -135,10 +138,10 @@ export default function StepDetails() {
             Type de logement
           </label>
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-            <TypeBtn value="apartment" label="Appartement" icon="🏢" />
-            <TypeBtn value="house" label="Maison" icon="🏡" />
-            <TypeBtn value="villa" label="Villa" icon="🏖️" />
-            <TypeBtn value="studio" label="Studio" icon="🛋️" />
+            <TypeBtn value="apartment" label="Appartement" IconComp={Building2} />
+            <TypeBtn value="house" label="Maison" IconComp={Home} />
+            <TypeBtn value="villa" label="Villa" IconComp={Palmtree} />
+            <TypeBtn value="studio" label="Studio" IconComp={Sofa} />
           </div>
         </div>
 

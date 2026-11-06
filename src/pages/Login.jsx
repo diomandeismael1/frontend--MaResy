@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
+import { Heart, MessageCircle, ArrowRight } from 'lucide-react';
 import { loginUser, clearAuthError } from '../features/auth/authSlice';
 import BrandLogo from '../components/common/BrandLogo';
 
@@ -85,7 +86,7 @@ export default function Login() {
         {/* CONTEXTUAL MESSAGE FROM REDIRECT */}
         {location.state?.message && !error && (
           <div className="bg-[#E5C78B]/20 border border-[#C9A867]/50 text-[#123C32] px-4 py-3 rounded-2xl mb-4 text-xs font-semibold flex items-center gap-2 shadow-sm">
-            <span>❤️</span>
+            <Heart className="w-4 h-4 text-[#123C32] shrink-0" />
             <span>{location.state.message}</span>
           </div>
         )}
@@ -101,7 +102,8 @@ export default function Login() {
           error?.toLowerCase().includes('valider')) && (
           <div className="mb-5 p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-slate-800 text-xs space-y-2">
             <p className="font-semibold text-emerald-900 flex items-center gap-1.5">
-              <span>💬</span> Validation par code WhatsApp requise
+              <MessageCircle className="w-4 h-4 text-emerald-700 shrink-0" />
+              <span>Validation par code WhatsApp requise</span>
             </p>
             <p className="text-slate-600">
               Un code à 6 chiffres vous a été envoyé pour activer votre compte.
@@ -112,7 +114,7 @@ export default function Login() {
               className="w-full mt-1.5 bg-[#123C32] hover:bg-[#28665A] text-white py-2.5 px-4 rounded-xl font-bold transition flex items-center justify-center gap-2 shadow-sm"
             >
               <span>Saisir mon code de vérification WhatsApp</span>
-              <span>→</span>
+              <ArrowRight className="w-4 h-4" />
             </button>
           </div>
         )}

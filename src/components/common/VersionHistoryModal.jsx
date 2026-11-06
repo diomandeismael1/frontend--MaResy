@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { History, X, AlertTriangle, FileText, Archive } from 'lucide-react';
 import api from '../../services/api';
 
 export default function VersionHistoryModal({ isOpen, onClose, title = "Historique des versions", historyEndpoint }) {
@@ -41,7 +42,7 @@ export default function VersionHistoryModal({ isOpen, onClose, title = "Historiq
         {/* HEADER */}
         <div className="px-6 py-5 bg-gradient-to-r from-slate-900 to-slate-800 text-white flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <span className="text-2xl">⏳</span>
+            <History className="w-6 h-6 text-slate-300" />
             <div>
               <h2 className="text-xl font-bold">{title}</h2>
               <p className="text-xs text-slate-300">Rétention automatique : 2 dernières versions consécutives</p>
@@ -49,9 +50,9 @@ export default function VersionHistoryModal({ isOpen, onClose, title = "Historiq
           </div>
           <button
             onClick={onClose}
-            className="w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white text-lg transition"
+            className="w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white transition"
           >
-            ✕
+            <X className="w-5 h-5" />
           </button>
         </div>
 
@@ -65,14 +66,15 @@ export default function VersionHistoryModal({ isOpen, onClose, title = "Historiq
           )}
 
           {error && (
-            <div className="p-4 rounded-2xl bg-rose-50 border border-rose-200 text-rose-700 text-sm">
-              ⚠️ {error}
+            <div className="p-4 rounded-2xl bg-rose-50 border border-rose-200 text-rose-700 text-sm flex items-center gap-2">
+              <AlertTriangle className="w-4 h-4 shrink-0" />
+              <span>{error}</span>
             </div>
           )}
 
           {!loading && !error && history.length === 0 && (
             <div className="py-12 text-center text-slate-400">
-              <p className="text-4xl mb-2">📜</p>
+              <FileText className="w-10 h-10 mx-auto mb-2 text-slate-300" />
               <p className="text-base font-semibold text-slate-700">Aucune version trouvée</p>
               <p className="text-sm">Les modifications futures seront archivées ici.</p>
             </div>
@@ -101,8 +103,9 @@ export default function VersionHistoryModal({ isOpen, onClose, title = "Historiq
                         ● Version Active (Courante)
                       </span>
                     ) : (
-                      <span className="text-xs font-semibold px-2.5 py-1 rounded-xl bg-slate-200 text-slate-700 border border-slate-300">
-                        📦 Version Archivée
+                      <span className="text-xs font-semibold px-2.5 py-1 rounded-xl bg-slate-200 text-slate-700 border border-slate-300 inline-flex items-center gap-1">
+                        <Archive className="w-3.5 h-3.5" />
+                        <span>Version Archivée</span>
                       </span>
                     )}
                   </div>

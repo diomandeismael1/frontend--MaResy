@@ -24,6 +24,7 @@ import {
   X,
   LogIn,
   UserPlus,
+  Link2,
 } from 'lucide-react';
 import {
   fetchReelsFeed,
@@ -621,7 +622,7 @@ function ReelItem({
                 onClick={handleWhatsAppShare}
                 className="w-full px-3 py-2 rounded-xl text-left text-xs font-bold text-emerald-400 hover:bg-white/10 flex items-center gap-2 transition cursor-pointer"
               >
-                <span>📱</span>
+                <MessageCircle className="w-3.5 h-3.5 shrink-0" />
                 <span>Partager WhatsApp</span>
               </button>
               <button
@@ -629,7 +630,7 @@ function ReelItem({
                 onClick={handleCopyLink}
                 className="w-full px-3 py-2 rounded-xl text-left text-xs font-bold text-[#E5C78B] hover:bg-white/10 flex items-center gap-2 transition cursor-pointer"
               >
-                <span>🔗</span>
+                <Link2 className="w-3.5 h-3.5 shrink-0" />
                 <span>Copier le lien</span>
               </button>
             </div>

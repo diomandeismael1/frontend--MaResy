@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Mail, ArrowLeft, CheckCircle2, AlertCircle, Loader2 } from 'lucide-react';
+import { Mail, ArrowLeft, CheckCircle2, AlertCircle, Loader2, Clock, Folder } from 'lucide-react';
 import api from '../services/api';
 
 export default function ForgotPassword() {
@@ -67,9 +67,15 @@ export default function ForgotPassword() {
               </div>
             </div>
 
-            <div className="text-xs text-slate-500 bg-slate-50 border border-slate-100 p-3.5 rounded-xl space-y-1">
-              <p>⏱️ Le lien reçu expirera dans <strong>15 minutes</strong>.</p>
-              <p>📁 Pensez à vérifier vos courriers indésirables (spams) si vous ne trouvez pas l'e-mail.</p>
+            <div className="text-xs text-slate-500 bg-slate-50 border border-slate-100 p-3.5 rounded-xl space-y-1.5">
+              <p className="flex items-center gap-1.5">
+                <Clock className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                <span>Le lien reçu expirera dans <strong>15 minutes</strong>.</span>
+              </p>
+              <p className="flex items-center gap-1.5">
+                <Folder className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                <span>Pensez à vérifier vos courriers indésirables (spams) si vous ne trouvez pas l'e-mail.</span>
+              </p>
             </div>
 
             <button

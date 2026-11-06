@@ -1,5 +1,6 @@
 import { useState, useCallback, useRef } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
+import { Camera, X } from 'lucide-react';
 import {
   uploadPropertyImages,
   activateProperty,
@@ -114,7 +115,9 @@ export default function StepMonthlyPhotos() {
           />
 
           <label htmlFor="photo-input" className="cursor-pointer block">
-            <div className="text-6xl mb-4">📸</div>
+            <div className="mb-4 flex justify-center text-indigo-600">
+              <Camera className="w-12 h-12" />
+            </div>
             <h3 className="text-lg font-semibold text-slate-700">
               Ajoutez des photos de votre logement
             </h3>
@@ -138,7 +141,7 @@ export default function StepMonthlyPhotos() {
                   onClick={() => removeFile(index)}
                   className="absolute top-2 right-2 w-7 h-7 rounded-full bg-black/60 text-white flex items-center justify-center hover:bg-red-500"
                 >
-                  ✕
+                  <X className="w-4 h-4" />
                 </button>
               </div>
             ))}
