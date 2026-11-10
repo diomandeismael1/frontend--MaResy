@@ -196,7 +196,8 @@ export default function VisitDeepLinkPage() {
     : null;
 
   const propertyCover = property ? getPropertyCoverImage(property) : null;
-  const propertyPriceLabel = property ? formatPropertyPrice(property) : null;
+  const propertyPriceObj = property ? formatPropertyPrice(property) : null;
+  const propertyPriceLabel = propertyPriceObj?.full || propertyPriceObj?.formattedAmount || 'Prix sur demande';
   const badgeConfig = property ? getListingBadge(property) : null;
 
   // Coordonnées du visiteur
