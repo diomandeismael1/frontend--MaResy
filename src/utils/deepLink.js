@@ -11,6 +11,11 @@ export const ALLOWED_DEEP_LINK_PREFIXES = [
   '/hosts',
   '/bookings',
   '/dashboard/visits',
+  '/visits',
+  '/my-visits',
+  '/my-bookings',
+  '/host-bookings',
+  '/dashboard',
   '/messages',
   '/notifications',
 ];
@@ -103,10 +108,32 @@ export function isSafeInternalPath(rawUrl) {
  * @returns {string}
  */
 export function sanitizeTargetUrl(rawUrl, notif = null) {
-  if (typeof rawUrl !== 'string') return '/';
-  const normalized = normalizeCommentNotificationUrl(rawUrl, notif);
-  if (!isSafeInternalPath(normalized)) {
+  // Détection de repli intelligent si l'URL est absente ou vide mais qu'on a le type & l'id d'entité
+  const fallbackForNotif = () => {
+    if (!notif?.entity_id) return '/';
+    if (notif.type === 'VISIT_REQUEST') {
+      return `/dashboard/visits/${encodeURIComponent(notif.entity_id)}`;
+    }
+    if (notif.type === 'BOOKING_UPDATE') {
+      return `/bookings/${encodeURIComponent(notif.entity_id)}`;
+    }
     return '/';
+  };
+
+  if (typeof rawUrl !== 'string') {
+    return fallbackForNotif();
   }
+
+  const normalized = normalizeCommentNotificationUrl(rawUrl, notif);
+  if (!normalized || normalized === '/') {
+    const fallback = fallbackForNotif();
+    if (fallback !== '/') return fallback;
+  }
+
+  if (!isSafeInternalPath(normalized)) {
+    const fallback = fallbackForNotif();
+    return fallback;
+  }
+
   return normalized;
 }

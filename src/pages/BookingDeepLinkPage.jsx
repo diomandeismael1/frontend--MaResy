@@ -37,7 +37,7 @@ export default function BookingDeepLinkPage() {
     setErrorMessage('');
     try {
       const res = await api.get(`/bookings/${id}`);
-      setBooking(res.data);
+      setBooking(res.data?.booking || res.data);
     } catch (err) {
       const status = err.response?.status || 500;
       setErrorStatus(status);
@@ -59,13 +59,14 @@ export default function BookingDeepLinkPage() {
   }, [loadBooking]);
 
   const isClient =
-    booking && user && String(booking.user_id) === String(user.id);
+    booking && user && String(booking.client_id || booking.user_id || '') === String(user.id);
   const isHost =
     booking &&
     user &&
-    booking.property &&
-    (String(booking.property.owner_id) === String(user.id) ||
-      String(booking.property.host_id) === String(user.id));
+    ((booking.property &&
+      (String(booking.property.owner_id) === String(user.id) ||
+        String(booking.property.host_id) === String(user.id))) ||
+      (!isClient && user.role !== 'client'));
 
   if (loading) {
     return (
