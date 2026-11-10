@@ -75,7 +75,7 @@ const formatDateFR = (dateStr) => {
 const getRoleLabel = (role) => {
   switch (role) {
     case 'client':
-      return 'Voyageur & Locataire';
+      return 'Client/Locataire';
     case 'agency':
       return 'Agence Immobilière';
     case 'real_estate_company':
@@ -540,7 +540,7 @@ export default function Profile() {
                   </div>
                   <div className="min-w-0">
                     <span className="text-[11px] text-slate-400 font-bold uppercase block">
-                      WhatsApp & Téléphone
+                      Contact WhatsApp
                     </span>
                     <span className="text-xs sm:text-sm font-bold text-slate-800 truncate block">
                       {user.phone || user.phone_number || user.company_phone || 'Non renseigné'}

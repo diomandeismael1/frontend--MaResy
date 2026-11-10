@@ -49,6 +49,7 @@ const LAND_DEED_TYPES = [
   { value: 'Attestation Villageoise', label: 'Attestation Villageoise' },
   { value: 'Extrait Topo', label: 'Extrait Topo' },
   {value: 'attestation de vente', label: 'attestation de vente'},
+  {value:'attestation de droit d`\ usage(ADU)',label:"Attestation de Droit d'Usage" }
 ];
 
 const PROPERTY_CONDITIONS = [
@@ -146,7 +147,7 @@ export default function WizardStepCharacteristics() {
     // 1. Validation Location Longue Durée (rental)
     if (isRental) {
       if (!local.surface_area || Number(local.surface_area) <= 0) {
-        errs.surface_area = 'La surface habitable (m²) est obligatoire (> 0 m²).';
+        errs.surface_area = 'Veuillez entrer une superficie supérieur à 0 m².';
       }
       if (!local.num_rooms || Number(local.num_rooms) <= 0) {
         errs.num_rooms = 'Le nombre de pièces est obligatoire (min 1).';
@@ -156,7 +157,7 @@ export default function WizardStepCharacteristics() {
     // 2. Validation Vente Maison (sale_house)
     else if (isSaleHouse) {
       if (!local.surface_area || Number(local.surface_area) <= 0) {
-        errs.surface_area = 'La surface habitable (m²) est obligatoire (> 0 m²).';
+        errs.surface_area = 'Veuillez entrer une superficie supérieur à 0 m².';
       }
       if (!local.num_rooms || Number(local.num_rooms) <= 0) {
         errs.num_rooms = 'Le nombre de pièces est obligatoire (min 1).';
@@ -165,7 +166,7 @@ export default function WizardStepCharacteristics() {
         ? local.title_deed_type
         : (local.title_deed_type ? [local.title_deed_type] : []);
       if (docs.length === 0) {
-        errs.title_deed_type = 'Veuillez sélectionner au moins un document de propriété.';
+        errs.title_deed_type = 'Veuillez sélectionner au moins un document lié à la propriété.';
       }
       if (!local.property_condition) {
         errs.property_condition = "L'état du bien est obligatoire.";
@@ -175,13 +176,13 @@ export default function WizardStepCharacteristics() {
     // 3. Validation Terrain en Vente (sale_land)
     else if (listingType === 'sale_land') {
       if (!local.surface_area || Number(local.surface_area) <= 0) {
-        errs.surface_area = 'La superficie totale (m²) est obligatoire (> 0 m²).';
+        errs.surface_area = 'Veuillez entrer une superficie supérieur à 0 m².';
       }
       const docs = Array.isArray(local.title_deed_type)
         ? local.title_deed_type
         : (local.title_deed_type ? [local.title_deed_type] : []);
       if (docs.length === 0) {
-        errs.title_deed_type = 'Veuillez sélectionner au moins un document / titre foncier.';
+        errs.title_deed_type = 'Veuillez sélectionner au moins un document.';
       }
       if (!local.topography) {
         errs.topography = 'Le relief / topographie est obligatoire.';
@@ -191,7 +192,7 @@ export default function WizardStepCharacteristics() {
     // 4. Validation Terrain en Location (rent_land)
     else if (listingType === 'rent_land') {
       if (!local.surface_area || Number(local.surface_area) <= 0) {
-        errs.surface_area = 'La superficie totale (m²) est obligatoire (> 0 m²).';
+        errs.surface_area = 'Veuillez entrer une superficie supérieur à 0 m².';
       }
       if (!local.land_usage) {
         errs.land_usage = "L'usage autorisé est obligatoire.";

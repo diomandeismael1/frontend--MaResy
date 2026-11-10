@@ -35,7 +35,7 @@ export default function AboutFounderPage() {
     {
       id: 'software-qa',
       title: 'Architecture Logicielle & Testeur Logiciel Certifié (QA)',
-      category: 'Excellence Technique & Fiabilité Zéro Défaut',
+      category: 'Excellence Technique & Assurance qualité logiciel',
       badge: 'QA Certifié & Full-Stack',
       badgeColor: 'bg-emerald-50 text-emerald-800 border-emerald-200',
       icon: <CheckSquare className="w-7 h-7 text-emerald-700" />,
@@ -53,7 +53,7 @@ export default function AboutFounderPage() {
     },
     {
       id: 'mclu-foncier',
-      title: 'Expertise Foncière & Procédures MCLU',
+      title: 'Procédures administratives foncière',
       category: 'Ministère de la Construction, du Logement et de l\'Urbanisme',
       badge: 'Réglementation & Droit Domanial CI',
       badgeColor: 'bg-amber-50 text-amber-800 border-amber-200',
@@ -61,14 +61,14 @@ export default function AboutFounderPage() {
       accentGradient: 'from-[#28665A] to-[#E5C78B]',
       bgGlow: 'bg-amber-500/10',
       description:
-        'Maîtrise approfondie des circuits administratifs et techniques du Ministère de la Construction et du Logement de Côte d\'Ivoire (MCLU) pour sécuriser chaque mètre carré et éliminer les risques de spoliation.',
+        'Maîtrise approfondie des circuits administratifs pour sécuriser chaque mètre carré et éliminer les risques de spoliation.',
       points: [
-        'Audit chirurgical des dossiers d\'ACD (Arrêté de Concession Définitive) et suivi des étapes domaniales au MCLU.',
+        '',
         'Contrôle de conformité des arrêtés d\'approbation de lotissement au Journal Officiel et vérification cadastrale.',
         'Vérification des attestations de cession villageoise, des états fonciers et conformité des actes auprès des études notariales.',
         'Sécurisation intégrale des transactions de la diaspora ivoirienne contre les litiges de doubles attributions.'
       ],
-      tags: ['ACD (MCLU)', 'Lotissements Approuvés', 'Sécurisation Foncière', 'Cadastre & Domanialité', 'Conformité Notariée', 'Protection Diaspora']
+      tags: ['ACD', 'Approbation de lotissement', 'Sécurisation Foncière', 'Domanialité', 'Conformité Notariée', 'Protection Diaspora','']
     },
     {
       id: 'process',
@@ -103,9 +103,9 @@ export default function AboutFounderPage() {
     {
       step: '02',
       title: 'L’Alliance du Code, de la QA et du Droit Domanial',
-      subtitle: 'Modélisation des procédures officielles du MCLU',
+      subtitle: 'Modélisation des procédures domaniales officielles',
       description:
-        'Traduction des exigences du Ministère de la Construction et des normes d\'assurance qualité logicielle (QA) en règles de validation inviolables au sein de l\'architecture backend.',
+        'Traduction des exigences en règles de validation inviolables au sein de l\'architecture backend.',
       icon: <Cpu className="w-5 h-5 text-[#28665A]" />
     },
     {
@@ -124,7 +124,7 @@ export default function AboutFounderPage() {
         'Déploiement d’outils d’audit foncier instantanés et renforcement continu des passerelles numériques avec les acteurs notariaux et institutionnels de l\'UEMOA.',
       icon: <Target className="w-5 h-5 text-[#E5C78B]" />
     }
-  ];
+  ]
 
   const VALUE_CARDS = [
     {
@@ -133,7 +133,7 @@ export default function AboutFounderPage() {
       icon: <ShieldCheck className="w-6 h-6 text-[#123C32]" />
     },
     {
-      title: 'Rigueur QA & Zéro Bug',
+      title: 'Rigueur Quallity Assurance & Zéro Bug',
       desc: 'Méthodologie de test rigoureuse certifiée garantissant la sécurité des transactions et la disponibilité du service.',
       icon: <CheckSquare className="w-6 h-6 text-[#28665A]" />
     },
