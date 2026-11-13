@@ -4,7 +4,6 @@ import { NavLink, useLocation } from 'react-router-dom';
 import { useSelector } from 'react-redux';
 import {
   Home,
-  Bell,
   Clapperboard,
   User,
 } from 'lucide-react';
@@ -12,7 +11,6 @@ import {
 export default function BottomNav() {
   const location = useLocation();
   const { isAuthenticated, user } = useSelector((state) => state.auth || {});
-  const unreadCount = useSelector((state) => Number(state.notifications?.unreadCount ?? 0));
 
   // Lien dynamique Profil selon l'état de connexion
   const profilePath = isAuthenticated ? '/profile' : '/login';
@@ -24,13 +22,6 @@ export default function BottomNav() {
       path: '/',
       icon: Home,
       exact: true,
-    },
-    {
-      id: 'notifications',
-      label: 'Alertes',
-      path: '/notifications',
-      icon: Bell,
-      unreadCount,
     },
     {
       id: 'reels',
@@ -76,9 +67,6 @@ export default function BottomNav() {
               ? item.matchPaths.some((p) => location.pathname.startsWith(p))
               : location.pathname.startsWith(item.path);
 
-            const formattedBadge =
-              item.unreadCount > 99 ? '99+' : item.unreadCount;
-
             return (
               <NavLink
                 key={item.id}
@@ -106,16 +94,6 @@ export default function BottomNav() {
                       }
                     `}
                   />
-
-                  {/* Badge dynamique de notifications non lues */}
-                  {item.id === 'notifications' && item.unreadCount > 0 && (
-                    <span
-                      className="absolute -top-2 -right-3 min-w-[18px] h-[18px] px-1 rounded-full bg-[#E5C78B] text-[#123C32] text-[10px] font-extrabold flex items-center justify-center leading-none ring-2 ring-[#123C32] shadow-md animate-pulse"
-                      aria-label={`${item.unreadCount} notifications non lues`}
-                    >
-                      {formattedBadge}
-                    </span>
-                  )}
 
                   {/* Pastille lumineuse animée distinctive sur l'onglet Réels */}
                   {item.hasReelPulse && (

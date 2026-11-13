@@ -23,7 +23,6 @@ import {
   Zap,
   Sparkles,
   ExternalLink,
-  Bell,
   MessageCircle,
   CheckCircle2,
   Pencil,
@@ -184,7 +183,6 @@ export default function Dashboard() {
   const { properties = [] } = useSelector((state) => state.myProperties);
   const { rentalProperties = [] } = useSelector((state) => state.myRentalProperties);
   const { hostBookings = [] } = useSelector((state) => state.bookings);
-  const { unreadCount = 0 } = useSelector((state) => state.notifications || {});
 
   const role = user?.role;
   const isCompany =
@@ -468,19 +466,6 @@ export default function Dashboard() {
               >
                 <RefreshCw className="w-4 h-4" />
               </button>
-
-              <Link
-                to="/notifications"
-                className="inline-flex items-center gap-2 px-4 py-3 rounded-2xl bg-white/10 hover:bg-white/20 border border-white/15 text-white text-xs sm:text-sm font-bold transition"
-              >
-                <Bell className="w-4 h-4 text-[#E5C78B]" />
-                <span>Alertes</span>
-                {unreadCount > 0 && (
-                  <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-[#E5C78B] text-[#123C32]">
-                    {unreadCount}
-                  </span>
-                )}
-              </Link>
 
               <Link
                 to={publicProfileUrl}

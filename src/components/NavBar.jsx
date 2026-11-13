@@ -2,15 +2,13 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
 import { logoutUser } from '../features/auth/authSlice';
-import { House, Building, CircleUser, ClipboardList, Plus, DoorOpen, CalendarCheck, Bookmark, Sparkles, ShieldCheck, Bell, Clapperboard, Menu, X } from 'lucide-react';
+import { House, Building, CircleUser, ClipboardList, Plus, DoorOpen, CalendarCheck, Bookmark, Sparkles, ShieldCheck, Clapperboard, Menu, X } from 'lucide-react';
 import BrandLogo from './common/BrandLogo';
 
 export default function Navbar() {
   const navigate = useNavigate();
   const dispatch = useDispatch();
   const { isAuthenticated, user } = useSelector((state) => state.auth);
-  const unreadCount = useSelector((state) => Number(state.notifications?.unreadCount ?? 0));
-  const formattedUnread = unreadCount > 99 ? '99+' : unreadCount;
   const role = user?.role;
 
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
@@ -139,22 +137,8 @@ export default function Navbar() {
                 </Link>
               </div>
             ) : (
-              /* ZONE CLOCHE NOTIFICATIONS + MENU DROPDOWN PROFIL */
+              /* MENU DROPDOWN PROFIL */
               <div className="flex items-center gap-3 pl-4 border-l border-border-soft">
-                <Link
-                  to="/notifications"
-                  className="relative w-10 h-10 rounded-2xl bg-[#123C32]/8 hover:bg-[#123C32]/15 border border-[#123C32]/15 text-[#123C32] flex items-center justify-center transition-all active:scale-95"
-                  title="Notifications et alertes"
-                  aria-label="Notifications et alertes"
-                >
-                  <Bell className="w-5 h-5" />
-                  {unreadCount > 0 && (
-                    <span className="absolute -top-1.5 -right-1.5 min-w-[19px] h-[19px] px-1 rounded-full bg-[#E5C78B] text-[#123C32] text-[10px] font-extrabold flex items-center justify-center leading-none ring-2 ring-[#123C32] shadow-md animate-pulse">
-                      {formattedUnread}
-                    </span>
-                  )}
-                </Link>
-
                 <div className="relative">
                   <button
                     onClick={() => setIsDropdownOpen(!isDropdownOpen)}
@@ -192,22 +176,6 @@ export default function Navbar() {
                     >
                       <CircleUser className="w-4 h-4 text-primary" />
                       <span>Mon Profil</span>
-                    </Link>
-
-                    <Link
-                      to="/notifications"
-                      onClick={() => setIsDropdownOpen(false)}
-                      className="flex items-center justify-between px-4 py-2 text-sm text-text-main hover:bg-background font-medium transition-colors"
-                    >
-                      <span className="flex items-center gap-2">
-                        <Bell className="w-4 h-4 text-primary" />
-                        <span>Notifications</span>
-                      </span>
-                      {unreadCount > 0 && (
-                        <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-[#E5C78B] text-[#123C32]">
-                          {formattedUnread}
-                        </span>
-                      )}
                     </Link>
 
                     {role === 'admin' && (

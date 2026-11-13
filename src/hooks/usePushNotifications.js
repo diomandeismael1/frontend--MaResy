@@ -1,6 +1,6 @@
 import { useEffect, useRef, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useSelector, useDispatch } from 'react-redux';
+import { useSelector } from 'react-redux';
 import { PushNotifications } from '@capacitor/push-notifications';
 import { LocalNotifications } from '@capacitor/local-notifications';
 import { App as CapacitorApp } from '@capacitor/app';
@@ -11,10 +11,6 @@ import {
   registerDeviceTokenOnServer,
   unregisterDevice as unregisterDeviceService,
 } from '../services/pushNotifications';
-import {
-  fetchNotifications,
-  prependIncomingNotifications,
-} from '../features/notifications/notificationSlice';
 import { useToast } from '../components/common/ToastProvider';
 
 export { unregisterDeviceService as unregisterDevice };
@@ -38,7 +34,6 @@ function isFirebaseConfiguredOnDevice() {
 
 export function usePushNotifications() {
   const navigate = useNavigate();
-  const dispatch = useDispatch();
   const { showToast } = useToast();
   const { user, isAuthenticated, isCheckingAuth } = useSelector((state) => state.auth);
 
@@ -239,16 +234,17 @@ export function usePushNotifications() {
       const items = res.data?.notifications;
       if (!Array.isArray(items) || items.length === 0) return;
 
-      // Met à jour immédiatement le store Redux (badge non lu + liste)
-      dispatch(prependIncomingNotifications(items));
-
       for (const notif of items) {
         const title = notif.title || 'IMOYA';
         const body = notif.body || '';
         const targetUrl = sanitizeTargetUrl(notif.target_url || '/', notif);
 
         // Affiche une vraie notification système Android dans la barre de statut du téléphone
-        if (isAndroidNative() && localPermissionGrantedRef.current) {
+        if (
+          isAndroidNative() &&
+          localPermissionGrantedRef.current &&
+          !isFirebaseConfiguredOnDevice()
+        ) {
           try {
             const notifId = Number(notif.id) || Math.floor(Date.now() % 2147483000);
             await LocalNotifications.schedule({
@@ -274,7 +270,11 @@ export function usePushNotifications() {
         }
 
         // Si l'application est ouverte au premier plan, affiche aussi le toast interactif IMOYA
-        if (isAppActiveRef.current && showToastRef.current) {
+        if (
+          !isFirebaseConfiguredOnDevice() &&
+          isAppActiveRef.current &&
+          showToastRef.current
+        ) {
           showToastRef.current({
             title,
             body,
@@ -285,13 +285,10 @@ export function usePushNotifications() {
     } catch {
       // Silencieux en cas de coupure réseau passagère
     }
-  }, [isCheckingAuth, isAuthenticated, user?.id, dispatch]);
+  }, [isCheckingAuth, isAuthenticated, user?.id]);
 
   useEffect(() => {
     if (isCheckingAuth || !isAuthenticated || !user?.id) return undefined;
-
-    // Charge l'historique initial et le compteur unread_count dès la connexion
-    dispatch(fetchNotifications());
 
     // Vérification immédiate à l'ouverture / connexion
     const initialTimer = setTimeout(() => {
@@ -307,7 +304,7 @@ export function usePushNotifications() {
       clearTimeout(initialTimer);
       clearInterval(intervalId);
     };
-  }, [isCheckingAuth, isAuthenticated, user?.id, dispatch, checkPendingServerNotifications]);
+  }, [isCheckingAuth, isAuthenticated, user?.id, checkPendingServerNotifications]);
 }
 
 export default usePushNotifications;

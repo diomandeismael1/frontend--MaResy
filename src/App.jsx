@@ -44,7 +44,6 @@ import AboutFounderPage from './pages/AboutFounderPage'
 import EditPropertyPage from './pages/EditPropertyPage'
 import BookingDeepLinkPage from './pages/BookingDeepLinkPage'
 import VisitDeepLinkPage from './pages/VisitDeepLinkPage'
-import NotificationsPage from './pages/NotificationsPage'
 import NotFound from './pages/NotFound'
 import useAndroidBackHandler from './hooks/useAndroidBackHandler'
 import useSafeArea from './hooks/useSafeArea'
@@ -113,11 +112,7 @@ function AppLayout() {
             <Profile />
           </ProtectedRoute>
         } />
-        <Route path="/notifications" element={
-          <ProtectedRoute>
-            <NotificationsPage />
-          </ProtectedRoute>
-        } />
+        <Route path="/notifications" element={<Navigate to="/profile" replace />} />
 
         {/* Espace Visites Client */}
         <Route path="/my-visits" element={
