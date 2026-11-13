@@ -17,6 +17,7 @@ export const ALLOWED_DEEP_LINK_PREFIXES = [
   '/host-bookings',
   '/dashboard',
   '/messages',
+  '/notifications',
 ];
 
 /**

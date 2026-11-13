@@ -29,6 +29,7 @@ import {
   ChevronRight,
   MessageSquareWarning,
   ExternalLink,
+  Bell,
   LayoutGrid,
   FileText,
   MapPin,
@@ -135,6 +136,7 @@ export default function Profile() {
   const { properties = [] } = useSelector((state) => state.myProperties);
   const { rentalProperties = [] } = useSelector((state) => state.myRentalProperties);
   const { favorites = [] } = useSelector((state) => state.favorites);
+  const { unreadCount = 0 } = useSelector((state) => state.notifications || {});
 
   // État local
   const [imageError, setImageError] = useState(false);
@@ -371,8 +373,21 @@ export default function Profile() {
               <span>Espace Personnel IMOYA</span>
             </div>
 
-            {/* Raccourci vitrine publique */}
+            {/* Raccourci Alertes & Notifications + Déconnexion rapide mobile */}
             <div className="relative z-10 flex items-center gap-2">
+              <Link
+                to="/notifications"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-white text-xs font-bold transition"
+              >
+                <Bell className="w-3.5 h-3.5 text-[#E5C78B]" />
+                <span className="hidden sm:inline">Alertes</span>
+                {unreadCount > 0 && (
+                  <span className="px-1.5 py-0.2 rounded-full text-[10px] font-black bg-[#E5C78B] text-[#123C32]">
+                    {unreadCount}
+                  </span>
+                )}
+              </Link>
+
               {isHost && (
                 <Link
                   to={publicProfileUrl}

@@ -6,6 +6,7 @@ import propertiesReducer from './features/properties/propertiesSlice';
 import bookingsReducer from './features/bookings/bookingSlice';
 import myPropertiesReducer from './features/properties/myPropertiesSlice';
 import myRentalPropertiesReducer from '../src/features/properties/myRentalPropertiesSlice';
+import notificationsReducer from './features/notifications/notificationSlice';
 
 export const store = configureStore({
   reducer: {
@@ -16,5 +17,6 @@ export const store = configureStore({
     bookings: bookingsReducer,
     myProperties: myPropertiesReducer,
     myRentalProperties: myRentalPropertiesReducer,
+    notifications: notificationsReducer,
   },
 });
