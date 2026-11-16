@@ -28,9 +28,11 @@ import {
   CheckCircle2,
   Pencil,
   Phone,
+  HelpCircle,
 } from 'lucide-react';
 
 import api from '../services/api';
+import { fetchMe } from '../features/auth/authSlice';
 import { fetchMyProperties } from '../features/properties/myPropertiesSlice';
 import { fetchMyRentalProperties } from '../features/properties/myRentalPropertiesSlice';
 import { fetchHostBookings } from '../features/bookings/bookingSlice';
@@ -198,7 +200,12 @@ export default function Dashboard() {
   const [loading, setLoading] = useState(true);
   const [actionLoading, setActionLoading] = useState(null);
   const [error, setError] = useState(null);
+  const [subscriptionQuota, setSubscriptionQuota] = useState(null);
   const [boostingProperty, setBoostingProperty] = useState(null);
+  const [boostConfirmProperty, setBoostConfirmProperty] = useState(null);
+  const [boostActionLoading, setBoostActionLoading] = useState(false);
+  const [boostSuccessMsg, setBoostSuccessMsg] = useState('');
+  const [boostErrorMsg, setBoostErrorMsg] = useState('');
   const [rejectModalVisit, setRejectModalVisit] = useState(null);
   const [rejectReason, setRejectReason] = useState('');
   const [rejectReasonError, setRejectReasonError] = useState('');
@@ -224,7 +231,11 @@ export default function Dashboard() {
     setError(null);
 
     try {
-      const visitsRes = await api.get('/visit-requests/host');
+      const [visitsRes, quotaRes] = await Promise.all([
+        api.get('/visit-requests/host'),
+        api.get('/subscriptions/current').catch(() => null),
+      ]);
+
       const rawVisits = visitsRes.data;
       const visitsList =
         rawVisits?.visit_requests ||
@@ -233,6 +244,10 @@ export default function Dashboard() {
         (Array.isArray(rawVisits) ? rawVisits : []);
 
       setVisits(visitsList);
+
+      if (quotaRes?.data) {
+        setSubscriptionQuota(quotaRes.data);
+      }
     } catch (err) {
       console.error('Erreur chargement dashboard :', err);
       setError(
@@ -311,6 +326,35 @@ export default function Dashboard() {
     };
   }, [allProperties, visits, hostBookings]);
 
+  // ------------------ DONNÉES DU FORFAIT ET DES QUOTAS ------------------
+  const planInfo = useMemo(() => {
+    const planName = subscriptionQuota?.plan?.name || user?.subscription?.plan?.name || 'Plan Gratuit';
+    const planCode = subscriptionQuota?.plan?.code || user?.subscription?.plan?.code || 'free';
+    const maxQuota = Number(subscriptionQuota?.max_active_listings || user?.max_simultaneous_listings || 5);
+    const activeListings = Number(
+      subscriptionQuota?.current_active_listings !== undefined
+        ? subscriptionQuota.current_active_listings
+        : stats.activeProperties
+    );
+    const quotaPct = Math.min(100, Math.round((activeListings / maxQuota) * 100));
+    const availableBoosts = Number(
+      subscriptionQuota?.available_boost_tokens ??
+        subscriptionQuota?.boost_credits ??
+        user?.available_boost_tokens ??
+        user?.boost_credits ??
+        0
+    );
+
+    return {
+      planName,
+      planCode,
+      maxQuota,
+      activeListings,
+      quotaPct,
+      availableBoosts,
+    };
+  }, [subscriptionQuota, user, stats.activeProperties]);
+
   const filteredRecentVisits = useMemo(() => {
     const sorted = [...visits].sort(
       (a, b) =>
@@ -331,6 +375,42 @@ export default function Dashboard() {
       .sort((a, b) => new Date(b.created_at || 0) - new Date(a.created_at || 0))
       .slice(0, 3);
   }, [allProperties]);
+
+  // ------------------ ACTION BOOST 7 JOURS ------------------
+  const handleExecuteBoost = async (prop) => {
+    if (!prop) return;
+    const targetId = prop.entity_id || prop.id;
+    setBoostActionLoading(true);
+    setBoostErrorMsg('');
+    setBoostSuccessMsg('');
+
+    try {
+      const res = await api.post(`/properties/${targetId}/boost`);
+      setBoostSuccessMsg(res.data?.message || 'Boost de 7 jours activé avec succès !');
+      dispatch(fetchMe());
+      dispatch(fetchMyProperties());
+      dispatch(fetchMyRentalProperties());
+
+      const updatedQuota = await api.get('/subscriptions/current').catch(() => null);
+      if (updatedQuota?.data) {
+        setSubscriptionQuota(updatedQuota.data);
+      }
+
+      setTimeout(() => {
+        setBoostConfirmProperty(null);
+        setBoostSuccessMsg('');
+      }, 1600);
+    } catch (err) {
+      console.error('Erreur activation boost :', err);
+      setBoostErrorMsg(
+        err.response?.data?.error ||
+          err.response?.data?.message ||
+          "Impossible d'activer le boost. Vérifiez votre solde de jetons."
+      );
+    } finally {
+      setBoostActionLoading(false);
+    }
+  };
 
   // ------------------ ACTIONS STATUT VISITE ------------------
   const handleStatusChange = async (visitId, newStatus, reason = null) => {
@@ -517,6 +597,87 @@ export default function Dashboard() {
             </button>
           </div>
         )}
+
+        {/* ========================================================= */}
+        {/* WIDGET : MON PLAN ACTUEL & GESTION DES QUOTAS / BOOSTS   */}
+        {/* ========================================================= */}
+        <section className="bg-white rounded-3xl p-5 sm:p-6 border border-[#E7E8E3] shadow-xs">
+          <div className="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-6">
+            {/* Informations Plan & Jauge de Quota */}
+            <div className="flex-1 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <span className="px-3 py-1 rounded-xl bg-[#123C32] text-[#E5C78B] text-xs font-black uppercase tracking-wider shadow-xs">
+                    {planInfo.planName}
+                  </span>
+                  <span className="text-xs font-bold text-slate-500">
+                    Abonnement actif
+                  </span>
+                </div>
+                <Link
+                  to="/subscriptions"
+                  className="inline-flex items-center gap-1.5 text-xs font-extrabold text-[#123C32] hover:text-[#28665A] hover:underline"
+                >
+                  <span>Changer de forfait</span>
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </Link>
+              </div>
+
+              {/* Jauge de quota */}
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between text-xs">
+                  <span className="font-bold text-slate-700">
+                    Jauge de quota : <strong className="text-slate-900 font-black">{planInfo.activeListings} / {planInfo.maxQuota} annonces publiées</strong> ({planInfo.planName})
+                  </span>
+                  <span className={`font-extrabold ${planInfo.quotaPct >= 100 ? 'text-rose-600' : 'text-slate-500'}`}>
+                    {planInfo.quotaPct}% utilisé
+                  </span>
+                </div>
+                <div className="h-3 w-full bg-slate-100 rounded-full overflow-hidden p-0.5 border border-slate-200/60">
+                  <div
+                    className={`h-full rounded-full transition-all duration-500 ${
+                      planInfo.quotaPct >= 100
+                        ? 'bg-rose-500'
+                        : planInfo.quotaPct >= 80
+                        ? 'bg-amber-500'
+                        : 'bg-gradient-to-r from-[#123C32] to-[#28665A]'
+                    }`}
+                    style={{ width: `${planInfo.quotaPct}%` }}
+                  />
+                </div>
+              </div>
+            </div>
+
+            {/* Séparateur sur grand écran */}
+            <div className="hidden lg:block w-px h-16 bg-slate-200" />
+
+            {/* Solde des Boosts */}
+            <div className="lg:w-80 bg-[#F8F6F0] p-4 rounded-2xl border border-[#123C32]/10 flex items-center justify-between gap-4">
+              <div className="flex items-center gap-3">
+                <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-amber-400 to-orange-500 text-white flex items-center justify-center font-black shadow-md shadow-amber-500/20 shrink-0">
+                  <Zap className="w-5 h-5 fill-current" />
+                </div>
+                <div>
+                  <p className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">
+                    Solde de boosts
+                  </p>
+                  <p className="text-sm sm:text-base font-black text-slate-900">
+                    {planInfo.availableBoosts} Boost{planInfo.availableBoosts > 1 ? 's' : ''} disponible{planInfo.availableBoosts > 1 ? 's' : ''}
+                  </p>
+                  <p className="text-[11px] font-medium text-slate-500">
+                    7 jours/boost de mise en avant
+                  </p>
+                </div>
+              </div>
+              <Link
+                to="/subscriptions"
+                className="px-3 py-2 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-[#123C32] text-xs font-black shadow-2xs transition shrink-0"
+              >
+                Recharger
+              </Link>
+            </div>
+          </div>
+        </section>
 
         {/* ========================================================= */}
         {/* 2. INDICATEURS CLÉS DE PERFORMANCE (KPI)                  */}
@@ -1138,17 +1299,17 @@ export default function Dashboard() {
                           onClick={(e) => {
                             e.preventDefault();
                             e.stopPropagation();
-                            setBoostingProperty(property);
+                            setBoostConfirmProperty(property);
                           }}
                           className={`px-3 py-1.5 rounded-xl text-xs font-extrabold transition flex items-center gap-1 cursor-pointer ${
                             property.is_boosted
                               ? 'bg-[#E5C78B] text-[#123C32] shadow-2xs'
                               : 'bg-[#123C32] hover:bg-[#28665A] text-[#E5C78B]'
                           }`}
-                          title="Propulser cette annonce en tête de liste"
+                          title="Consommer 1 boost pour mettre en avant ce bien pendant 7 jours"
                         >
                           <Zap className="w-3 h-3 fill-current" />
-                          <span>{property.is_boosted ? 'Prolonger' : 'Booster'}</span>
+                          <span>{property.is_boosted ? 'Prolonger (7j)' : 'Booster (7j)'}</span>
                         </button>
 
                         {!property.is_dedicated_rental && (
@@ -1191,6 +1352,129 @@ export default function Dashboard() {
           </button>
         </div>
       </div>
+
+      {/* MODALE DE CONFIRMATION DE BOOST 7 JOURS */}
+      {boostConfirmProperty && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-in fade-in duration-200">
+          <div className="bg-white rounded-3xl max-w-md w-full p-6 sm:p-7 shadow-2xl border border-[#E7E8E3] animate-in zoom-in-95 duration-200 relative space-y-4">
+            <button
+              type="button"
+              onClick={() => {
+                setBoostConfirmProperty(null);
+                setBoostErrorMsg('');
+                setBoostSuccessMsg('');
+              }}
+              className="absolute top-5 right-5 w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-500 transition cursor-pointer"
+            >
+              <X className="w-4 h-4" />
+            </button>
+
+            <div className="flex items-center gap-3">
+              <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-amber-400 to-orange-500 text-white flex items-center justify-center font-bold shadow-md shadow-amber-500/25 shrink-0">
+                <Zap className="w-6 h-6 fill-current" />
+              </div>
+              <div>
+                <h3 className="text-lg font-black text-slate-900">
+                  Mettre en avant cette annonce
+                </h3>
+                <p className="text-xs text-slate-500 font-medium">
+                  {boostConfirmProperty.is_boosted ? 'Prolonger la visibilité' : 'Activation du Boost IMOYA'}
+                </p>
+              </div>
+            </div>
+
+            {/* Récapitulatif du bien */}
+            <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-100 flex items-center gap-3">
+              <img
+                src={getPropertyCoverImage(boostConfirmProperty)}
+                alt={boostConfirmProperty.title || 'Bien'}
+                className="w-14 h-14 rounded-xl object-cover shrink-0"
+              />
+              <div className="min-w-0 flex-1">
+                <p className="font-bold text-slate-900 text-xs truncate">
+                  {boostConfirmProperty.title || 'Logement sans titre'}
+                </p>
+                <p className="text-[11px] text-slate-500 truncate">
+                  {[boostConfirmProperty.locality || boostConfirmProperty.quarter, boostConfirmProperty.city].filter(Boolean).join(', ') || 'Abidjan'}
+                </p>
+                <p className="text-xs font-black text-[#123C32] mt-0.5">
+                  {formatPropertyPrice(boostConfirmProperty)?.full}
+                </p>
+              </div>
+            </div>
+
+            {/* Confirmation claire */}
+            <div className="p-4 rounded-2xl bg-amber-50/80 border border-amber-200/80 space-y-2">
+              <p className="text-xs font-extrabold text-amber-950">
+                Consommer 1 boost pour mettre en avant ce bien pendant 7 jours ?
+              </p>
+              <p className="text-[11px] text-amber-900/80 leading-relaxed">
+                Chaque boost propulse votre annonce en tête des résultats et dans le fil Réels pendant 7 jours.
+              </p>
+              <div className="pt-2 border-t border-amber-200/60 flex items-center justify-between text-xs font-bold text-amber-950">
+                <span>Solde disponible :</span>
+                <span className="font-black text-[#123C32]">
+                  {planInfo.availableBoosts} jeton{planInfo.availableBoosts > 1 ? 's' : ''} restant{planInfo.availableBoosts > 1 ? 's' : ''}
+                </span>
+              </div>
+            </div>
+
+            {boostErrorMsg && (
+              <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold flex items-center gap-2">
+                <AlertTriangle className="w-4 h-4 shrink-0" />
+                <span>{boostErrorMsg}</span>
+              </div>
+            )}
+
+            {boostSuccessMsg && (
+              <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-bold flex items-center gap-2">
+                <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-600" />
+                <span>{boostSuccessMsg}</span>
+              </div>
+            )}
+
+            {/* Actions */}
+            <div className="flex items-center gap-2.5 pt-2">
+              <button
+                type="button"
+                disabled={boostActionLoading}
+                onClick={() => {
+                  setBoostConfirmProperty(null);
+                  setBoostErrorMsg('');
+                }}
+                className="flex-1 py-2.5 px-4 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 font-bold text-xs transition cursor-pointer"
+              >
+                Annuler
+              </button>
+
+              {planInfo.availableBoosts > 0 ? (
+                <button
+                  type="button"
+                  disabled={boostActionLoading || Boolean(boostSuccessMsg)}
+                  onClick={() => handleExecuteBoost(boostConfirmProperty)}
+                  className="flex-1 py-2.5 px-4 rounded-xl bg-[#123C32] hover:bg-[#28665A] text-[#E5C78B] font-extrabold text-xs transition shadow-md disabled:opacity-50 cursor-pointer flex items-center justify-center gap-1.5"
+                >
+                  {boostActionLoading ? (
+                    <span>Application...</span>
+                  ) : (
+                    <>
+                      <Zap className="w-3.5 h-3.5 fill-current" />
+                      <span>Confirmer (1 Boost)</span>
+                    </>
+                  )}
+                </button>
+              ) : (
+                <Link
+                  to="/subscriptions"
+                  className="flex-1 py-2.5 px-4 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white font-extrabold text-xs transition shadow-md text-center"
+                >
+                  Recharger mes boosts
+                </Link>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
 
       {boostingProperty && (
         <BoostModal

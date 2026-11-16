@@ -72,12 +72,12 @@ export default function SubscriptionPlans({ onSubscriptionChange, showEnterprise
   const staticPlansConfig = [
     {
       code: 'free',
-      name: 'Plan Gratuit (Free)',
+      name: 'Plan Gratuit',
       priceCFA: 0,
       priceFormatted: '0 FCFA',
       period: '/ mois',
       target: 'Particuliers qui louent ou vendent occasionnellement leur propre bien.',
-      quota: '1 seule annonce active simultanée',
+      quota: "Jusqu'à 5 annonces actives simultanément • 0 Boost",
       icon: <User className="w-5 h-5 text-slate-500" />,
       iconBg: 'bg-slate-100 text-slate-600',
       profileBadge: (
@@ -86,42 +86,43 @@ export default function SubscriptionPlans({ onSubscriptionChange, showEnterprise
         </span>
       ),
       features: [
-        { label: '1 annonce active simultanée', included: true },
+        { label: "Jusqu'à 5 offres actives simultanées", included: true },
+        { label: '0 boost inclus', included: true },
+        { label: 'Fiche bien standard', included: true },
+        { label: 'Réception des demandes de visite', included: true },
         { label: 'Messagerie intégrée acheteurs / locataires', included: true },
-        { label: 'Support standard par email', included: true },
-        { label: 'Visibilité standard sur la carte', included: true },
-        { label: 'Boosts offerts mensuels', included: false },
+        { label: 'Support standard', included: true },
+        { label: 'Visibilité prioritaire en tête de recherche & Réels', included: false },
         { label: 'Statistiques de vues détaillées', included: false },
         { label: 'Badge profil certifié', included: false },
-        { label: 'Page agence personnalisée', included: false },
       ],
       ctaLabel: 'Plan Actuel',
       popular: false,
     },
     {
       code: 'starter',
-      name: 'Plan Starter',
+      name: 'Plan Starter / Hôte Pro',
       priceCFA: 9900,
       priceFormatted: '9 900 FCFA',
       period: '/ mois',
-      target: 'Propriétaires multi-biens, démarcheurs indépendants.',
-      quota: "Jusqu'à 3 annonces actives simultanées",
+      target: 'Bailleurs actifs, propriétaires multi-biens, hôtes indépendants.',
+      quota: "Jusqu'à 15 annonces actives • 2 Boosts offerts (7 jours de visibilité chacun)",
       icon: <Sparkles className="w-5 h-5 text-blue-600" />,
       iconBg: 'bg-blue-50 text-blue-600',
       profileBadge: (
         <span className="inline-flex items-center text-[11px] font-semibold text-blue-700 bg-blue-50 px-2 py-0.5 rounded-md border border-blue-200">
-          <Sparkles className="w-3.5 h-3.5 mr-1 text-blue-600" /> Vendeur / Bailleur Actif
+          <Sparkles className="w-3.5 h-3.5 mr-1 text-blue-600" /> Hôte Vérifié
         </span>
       ),
       features: [
-        { label: 'Jusqu’à 3 annonces actives simultanées', included: true },
-        { label: '1 boost "Express" (3 jours) offert par mois', included: true, highlight: true },
-        { label: 'Statistiques de vues basiques', included: true },
+        { label: "Jusqu'à 15 offres actives simultanées", included: true },
+        { label: '2 Boosts offerts (7 jours de visibilité chacun)', included: true, highlight: true },
+        { label: 'Mise en avant en tête de recherche & Réels pendant 7 jours', included: true, highlight: true },
+        { label: 'Badge Hôte Vérifié', included: true },
+        { label: 'Statistiques de vues et contacts générés', included: true },
         { label: 'Support prioritaire WhatsApp', included: true },
         { label: 'Messagerie instantanée directe', included: true },
-        { label: 'Badge "Vendeur / Bailleur Actif"', included: true },
-        { label: 'Tableau de bord analytique complet', included: false },
-        { label: 'Page profil agence dédiée', included: false },
+        { label: 'Gestion multi-agents collaborateurs', included: false },
       ],
       ctaLabel: 'Choisir Starter',
       popular: false,
@@ -129,30 +130,31 @@ export default function SubscriptionPlans({ onSubscriptionChange, showEnterprise
     },
     {
       code: 'pro',
-      name: 'Plan Pro',
+      name: 'Plan Business / Agence',
       priceCFA: 29900,
       priceFormatted: '29 900 FCFA',
       period: '/ mois',
-      target: 'Petites agences immobilières, résidences meublées, cabinets de gestion locative.',
-      quota: "Jusqu'à 15 annonces actives simultanées",
+      target: 'Agences immobilières, résidences meublées, cabinets de gestion locative.',
+      quota: "Annonces illimitées (jusqu'à 50) • 5 Boosts offerts (7 jours chacun)",
       icon: <Building2 className="w-5 h-5 text-emerald-600" />,
       iconBg: 'bg-emerald-50 text-emerald-600',
       profileBadge: (
         <span className="inline-flex items-center text-[11px] font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200">
-          <ShieldCheck className="w-3.5 h-3.5 mr-1 text-emerald-600" /> Agence Pro Recommandée
+          <ShieldCheck className="w-3.5 h-3.5 mr-1 text-emerald-600" /> Agence Partenaire
         </span>
       ),
       features: [
-        { label: 'Jusqu’à 15 annonces actives simultanées', included: true },
-        { label: '2 boosts "Semaine" (7 jours) offerts par mois', included: true, highlight: true },
-        { label: 'Badge "Agence Pro Recommandée / Certifiée"', included: true, highlight: true },
+        { label: "Annonces illimitées (jusqu'à 50 offres simultanées)", included: true },
+        { label: '5 Boosts offerts (7 jours chacun)', included: true, highlight: true },
+        { label: 'Mise en avant en tête de recherche et dans la section Réels', included: true, highlight: true },
+        { label: 'Gestion multi-agents collaborateurs', included: true, highlight: true },
+        { label: 'Remises exclusives sur recharges de tokens boost', included: true },
+        { label: 'Badge Agence Partenaire certifiée', included: true, highlight: true },
         { label: 'Tableau de bord analytique complet (clics, contacts)', included: true },
         { label: 'Page profil agence dédiée avec logo et coordonnées', included: true },
-        { label: 'Support prioritaire et assistance WhatsApp dédiée', included: true },
-        { label: 'Priorité d’affichage dans les recherches', included: true },
-        { label: 'Multi-agents collaborateurs', included: false },
+        { label: 'Support dédié & assistance prioritaire WhatsApp', included: true },
       ],
-      ctaLabel: 'Passer Pro',
+      ctaLabel: 'Passer Business',
       popular: true,
       btnStyle: 'bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white shadow-emerald-200',
     },
@@ -223,13 +225,18 @@ export default function SubscriptionPlans({ onSubscriptionChange, showEnterprise
             : '/ mois';
 
         let quotaText = cfg.quota;
-        if (dynamic.max_listings !== undefined) {
+        const incBoosts = dynamic.features?.included_boosts ?? (cfg.code === 'free' ? 0 : cfg.code === 'starter' ? 2 : cfg.code === 'pro' ? 5 : 10);
+        if (cfg.code === 'free') {
+          quotaText = "Jusqu'à 5 annonces actives simultanément • 0 Boost";
+        } else if (cfg.code === 'starter') {
+          quotaText = "Jusqu'à 15 annonces actives • 2 Boosts offerts (7 jours de visibilité chacun)";
+        } else if (cfg.code === 'pro') {
+          quotaText = "Annonces illimitées (50 max) • 5 Boosts offerts (7 jours chacun)";
+        } else if (dynamic.max_listings !== undefined) {
           if (Number(dynamic.max_listings) >= 999999) {
-            quotaText = 'Annonces actives ILLIMITÉES';
-          } else if (Number(dynamic.max_listings) === 1) {
-            quotaText = '1 seule annonce active simultanée';
+            quotaText = `Annonces illimitées • ${incBoosts} Boosts offerts (7 jours chacun)`;
           } else {
-            quotaText = `Jusqu'à ${dynamic.max_listings} annonces actives simultanées`;
+            quotaText = `Jusqu'à ${dynamic.max_listings} annonces actives • ${incBoosts} Boosts offerts`;
           }
         }
 
@@ -361,6 +368,19 @@ export default function SubscriptionPlans({ onSubscriptionChange, showEnterprise
         </div>
       )}
 
+      {/* Bannière / Tooltip explicatif Boosts */}
+      <div className="mb-8 p-4 rounded-2xl bg-[#F8F6F0] border border-[#123C32]/15 flex items-center gap-3.5 text-xs text-[#123C32] shadow-xs">
+        <div className="w-9 h-9 rounded-xl bg-[#123C32] text-[#E5C78B] flex items-center justify-center shrink-0 shadow-xs">
+          <HelpCircle className="w-5 h-5" />
+        </div>
+        <div className="flex-1">
+          <span className="font-extrabold text-[#123C32]">Comment fonctionnent les Boosts ? </span>
+          <span className="text-slate-700">
+            Chaque boost propulse votre annonce en tête des résultats et dans le fil Réels pendant 7 jours.
+          </span>
+        </div>
+      </div>
+
       {/* Grille des cartes comparatives */}
       <div className={`grid grid-cols-1 ${displayedPlans.length === 4 ? 'lg:grid-cols-4' : 'lg:grid-cols-3'} gap-6 sm:gap-8 items-stretch`}>
         {displayedPlans.map((plan) => {
@@ -428,12 +448,21 @@ export default function SubscriptionPlans({ onSubscriptionChange, showEnterprise
                   )}
                 </div>
 
-                {/* Quota d'annonces mis en avant */}
-                <div className="mt-3 py-2 px-3 rounded-xl bg-slate-50 border border-slate-100 flex items-center gap-2">
-                  <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-                  <span className="text-xs font-bold text-slate-700">
-                    Quota : <strong className="text-slate-950 font-black">{plan.quota}</strong>
-                  </span>
+                {/* Quota d'annonces & Boosts inclus avec tooltip */}
+                <div className="mt-3 py-2.5 px-3 rounded-xl bg-slate-50 border border-slate-100 space-y-1">
+                  <div className="flex items-start gap-2">
+                    <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse mt-1 shrink-0" />
+                    <span className="text-xs font-bold text-slate-800 leading-snug">
+                      {plan.quota}
+                    </span>
+                  </div>
+                  <div className="group/tip relative inline-flex items-center gap-1 text-[11px] text-slate-500 cursor-help pl-4">
+                    <HelpCircle className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                    <span className="underline decoration-dotted text-slate-600">7 jours de visibilité / boost</span>
+                    <div className="invisible group-hover/tip:visible opacity-0 group-hover/tip:opacity-100 transition-opacity absolute bottom-full left-0 mb-1.5 w-64 p-3 bg-slate-900 text-white text-[11px] rounded-xl shadow-xl z-30 pointer-events-none leading-relaxed">
+                      Chaque boost propulse votre annonce en tête des résultats et dans le fil Réels pendant 7 jours.
+                    </div>
+                  </div>
                 </div>
               </div>
 
@@ -482,6 +511,250 @@ export default function SubscriptionPlans({ onSubscriptionChange, showEnterprise
             </div>
           );
         })}
+      </div>
+
+      {/* ========================================================================= */}
+      {/* TABLEAU COMPARATIF DÉTAILLÉ DES OFFRES IMOYA                            */}
+      {/* ========================================================================= */}
+      <div className="mt-16 bg-white rounded-3xl border border-slate-200/90 shadow-sm overflow-hidden">
+        <div className="p-6 sm:p-8 bg-gradient-to-r from-slate-50 to-slate-100/60 border-b border-slate-200/80">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+            <div>
+              <span className="text-[11px] font-black uppercase tracking-wider text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-lg border border-emerald-200/60 inline-flex items-center gap-1.5 mb-2">
+                <Sparkles className="w-3.5 h-3.5 text-emerald-600" />
+                Tableau Comparatif Détaillé
+              </span>
+              <h3 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">
+                Comparez les fonctionnalités et avantages réels
+              </h3>
+              <p className="text-xs sm:text-sm text-slate-600 mt-1">
+                Choisissez en toute transparence le forfait taillé pour votre volume d’activité.
+              </p>
+            </div>
+            <div className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-xs font-bold text-slate-700 shadow-2xs">
+              <Zap className="w-4 h-4 text-amber-500 fill-current" />
+              <span>1 Boost = 7 jours de visibilité tête de liste & Réels</span>
+            </div>
+          </div>
+        </div>
+
+        <div className="overflow-x-auto">
+          <table className="w-full text-left border-collapse text-xs sm:text-sm">
+            <thead>
+              <tr className="border-b border-slate-200 bg-slate-50/70">
+                <th className="py-4 px-6 font-extrabold text-slate-900 w-1/3">Fonctionnalités & Quotas</th>
+                <th className="py-4 px-4 font-extrabold text-slate-700 text-center">
+                  <div className="font-black text-slate-900">Plan Gratuit</div>
+                  <div className="text-[11px] font-semibold text-slate-500">0 FCFA / mois</div>
+                </th>
+                <th className="py-4 px-4 font-extrabold text-blue-700 text-center bg-blue-50/30">
+                  <div className="font-black text-blue-900">Starter / Hôte Pro</div>
+                  <div className="text-[11px] font-semibold text-blue-600">9 900 FCFA / mois</div>
+                </th>
+                <th className="py-4 px-4 font-extrabold text-emerald-700 text-center bg-emerald-50/40">
+                  <div className="font-black text-emerald-950">Business / Agence</div>
+                  <div className="text-[11px] font-semibold text-emerald-700">29 900 FCFA / mois</div>
+                </th>
+                {showEnterprise && (
+                  <th className="py-4 px-4 font-extrabold text-slate-900 text-center">
+                    <div className="font-black">Entreprise</div>
+                    <div className="text-[11px] font-semibold text-slate-500">69 900 FCFA / mois</div>
+                  </th>
+                )}
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {/* Section Quotas */}
+              <tr className="bg-slate-50/40 font-extrabold text-[11px] uppercase tracking-wider text-slate-500">
+                <td colSpan={showEnterprise ? 5 : 4} className="py-2.5 px-6">
+                  Quotas & Visibilité Réels
+                </td>
+              </tr>
+              <tr>
+                <td className="py-3.5 px-6 font-bold text-slate-800">
+                  Offres actives en simultané
+                  <p className="text-[11px] font-normal text-slate-500">Annonces publiées en ligne visibles des clients</p>
+                </td>
+                <td className="py-3.5 px-4 text-center font-black text-slate-900">5 annonces</td>
+                <td className="py-3.5 px-4 text-center font-black text-blue-700 bg-blue-50/20">15 annonces</td>
+                <td className="py-3.5 px-4 text-center font-black text-emerald-700 bg-emerald-50/30">
+                  Illimité (jusqu’à 50)
+                </td>
+                {showEnterprise && (
+                  <td className="py-3.5 px-4 text-center font-black text-slate-900">Illimité</td>
+                )}
+              </tr>
+              <tr>
+                <td className="py-3.5 px-6 font-bold text-slate-800">
+                  Boosts de visibilité inclus
+                  <p className="text-[11px] font-normal text-slate-500">Crédités chaque mois avec le forfait</p>
+                </td>
+                <td className="py-3.5 px-4 text-center text-slate-400 font-semibold">0 boost</td>
+                <td className="py-3.5 px-4 text-center font-black text-blue-700 bg-blue-50/20">
+                  2 Boosts offerts
+                </td>
+                <td className="py-3.5 px-4 text-center font-black text-emerald-700 bg-emerald-50/30">
+                  5 Boosts offerts
+                </td>
+                {showEnterprise && (
+                  <td className="py-3.5 px-4 text-center font-black text-slate-900">10 Boosts offerts</td>
+                )}
+              </tr>
+              <tr>
+                <td className="py-3.5 px-6 font-bold text-slate-800">
+                  Durée de mise en avant par boost
+                  <p className="text-[11px] font-normal text-slate-500">Durée consécutive par jeton de boost</p>
+                </td>
+                <td className="py-3.5 px-4 text-center text-slate-400 font-semibold">—</td>
+                <td className="py-3.5 px-4 text-center font-bold text-slate-800 bg-blue-50/20">7 jours consécutifs</td>
+                <td className="py-3.5 px-4 text-center font-bold text-slate-800 bg-emerald-50/30">7 jours consécutifs</td>
+                {showEnterprise && (
+                  <td className="py-3.5 px-4 text-center font-bold text-slate-800">7 jours consécutifs</td>
+                )}
+              </tr>
+              <tr>
+                <td className="py-3.5 px-6 font-bold text-slate-800">
+                  Tête des résultats de recherche
+                  <p className="text-[11px] font-normal text-slate-500">Position prioritaire devant les annonces standards</p>
+                </td>
+                <td className="py-3.5 px-4 text-center"><X className="w-4 h-4 text-slate-300 mx-auto" /></td>
+                <td className="py-3.5 px-4 text-center bg-blue-50/20">
+                  <span className="inline-flex items-center gap-1 text-xs font-bold text-blue-700">
+                    <Check className="w-4 h-4 text-blue-600" /> Oui (via boost)
+                  </span>
+                </td>
+                <td className="py-3.5 px-4 text-center bg-emerald-50/30">
+                  <span className="inline-flex items-center gap-1 text-xs font-bold text-emerald-700">
+                    <Check className="w-4 h-4 text-emerald-600" /> Prioritaire
+                  </span>
+                </td>
+                {showEnterprise && (
+                  <td className="py-3.5 px-4 text-center">
+                    <span className="inline-flex items-center gap-1 text-xs font-bold text-emerald-700">
+                      <Check className="w-4 h-4 text-emerald-600" /> Prioritaire VIP
+                    </span>
+                  </td>
+                )}
+              </tr>
+              <tr>
+                <td className="py-3.5 px-6 font-bold text-slate-800">
+                  Mise en avant section Réels & Shorts
+                  <p className="text-[11px] font-normal text-slate-500">Diffusion boostée dans le fil vidéo immersif</p>
+                </td>
+                <td className="py-3.5 px-4 text-center text-slate-400 font-semibold">Standard</td>
+                <td className="py-3.5 px-4 text-center bg-blue-50/20">
+                  <span className="inline-flex items-center gap-1 text-xs font-bold text-blue-700">
+                    <Check className="w-4 h-4 text-blue-600" /> Propulsé (7j)
+                  </span>
+                </td>
+                <td className="py-3.5 px-4 text-center bg-emerald-50/30">
+                  <span className="inline-flex items-center gap-1 text-xs font-bold text-emerald-700">
+                    <Check className="w-4 h-4 text-emerald-600" /> Propulsé & Prioritaire (7j)
+                  </span>
+                </td>
+                {showEnterprise && (
+                  <td className="py-3.5 px-4 text-center">
+                    <span className="inline-flex items-center gap-1 text-xs font-bold text-emerald-700">
+                      <Check className="w-4 h-4 text-emerald-600" /> Maximale
+                    </span>
+                  </td>
+                )}
+              </tr>
+
+              {/* Section Fiche & Outils */}
+              <tr className="bg-slate-50/40 font-extrabold text-[11px] uppercase tracking-wider text-slate-500">
+                <td colSpan={showEnterprise ? 5 : 4} className="py-2.5 px-6">
+                  Fonctionnalités, Outils & Profil
+                </td>
+              </tr>
+              <tr>
+                <td className="py-3.5 px-6 font-bold text-slate-800">Fiche bien standard & photos HD</td>
+                <td className="py-3.5 px-4 text-center"><Check className="w-4 h-4 text-emerald-500 mx-auto" /></td>
+                <td className="py-3.5 px-4 text-center bg-blue-50/20"><Check className="w-4 h-4 text-emerald-500 mx-auto" /></td>
+                <td className="py-3.5 px-4 text-center bg-emerald-50/30"><Check className="w-4 h-4 text-emerald-500 mx-auto" /></td>
+                {showEnterprise && (
+                  <td className="py-3.5 px-4 text-center"><Check className="w-4 h-4 text-emerald-500 mx-auto" /></td>
+                )}
+              </tr>
+              <tr>
+                <td className="py-3.5 px-6 font-bold text-slate-800">Réception demandes de visite & messagerie</td>
+                <td className="py-3.5 px-4 text-center"><Check className="w-4 h-4 text-emerald-500 mx-auto" /></td>
+                <td className="py-3.5 px-4 text-center bg-blue-50/20"><Check className="w-4 h-4 text-emerald-500 mx-auto" /></td>
+                <td className="py-3.5 px-4 text-center bg-emerald-50/30"><Check className="w-4 h-4 text-emerald-500 mx-auto" /></td>
+                {showEnterprise && (
+                  <td className="py-3.5 px-4 text-center"><Check className="w-4 h-4 text-emerald-500 mx-auto" /></td>
+                )}
+              </tr>
+              <tr>
+                <td className="py-3.5 px-6 font-bold text-slate-800">Badge de profil certifié</td>
+                <td className="py-3.5 px-4 text-center">
+                  <span className="text-[11px] font-semibold text-slate-600 bg-slate-100 px-2 py-0.5 rounded">Particulier</span>
+                </td>
+                <td className="py-3.5 px-4 text-center bg-blue-50/20">
+                  <span className="text-[11px] font-bold text-blue-700 bg-blue-50 border border-blue-200 px-2 py-0.5 rounded inline-flex items-center gap-1">
+                    <Sparkles className="w-3 h-3" /> Hôte Vérifié
+                  </span>
+                </td>
+                <td className="py-3.5 px-4 text-center bg-emerald-50/30">
+                  <span className="text-[11px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded inline-flex items-center gap-1">
+                    <ShieldCheck className="w-3 h-3" /> Agence Partenaire
+                  </span>
+                </td>
+                {showEnterprise && (
+                  <td className="py-3.5 px-4 text-center">
+                    <span className="text-[11px] font-bold text-amber-800 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded inline-flex items-center gap-1">
+                      <Building2 className="w-3 h-3" /> Entreprise
+                    </span>
+                  </td>
+                )}
+              </tr>
+              <tr>
+                <td className="py-3.5 px-6 font-bold text-slate-800">Statistiques de vues et contacts</td>
+                <td className="py-3.5 px-4 text-center text-slate-400 font-semibold">—</td>
+                <td className="py-3.5 px-4 text-center font-bold text-blue-700 bg-blue-50/20">Vues & contacts</td>
+                <td className="py-3.5 px-4 text-center font-bold text-emerald-700 bg-emerald-50/30">Tableau de bord complet</td>
+                {showEnterprise && (
+                  <td className="py-3.5 px-4 text-center font-bold text-slate-800">Analytics & API / Exports</td>
+                )}
+              </tr>
+              <tr>
+                <td className="py-3.5 px-6 font-bold text-slate-800">Gestion multi-agents collaborateurs</td>
+                <td className="py-3.5 px-4 text-center"><X className="w-4 h-4 text-slate-300 mx-auto" /></td>
+                <td className="py-3.5 px-4 text-center bg-blue-50/20"><X className="w-4 h-4 text-slate-300 mx-auto" /></td>
+                <td className="py-3.5 px-4 text-center bg-emerald-50/30">
+                  <span className="text-xs font-bold text-emerald-700 inline-flex items-center gap-1">
+                    <Check className="w-4 h-4 text-emerald-600" /> Inclus
+                  </span>
+                </td>
+                {showEnterprise && (
+                  <td className="py-3.5 px-4 text-center font-bold text-emerald-700">Illimité</td>
+                )}
+              </tr>
+              <tr>
+                <td className="py-3.5 px-6 font-bold text-slate-800">Remises sur recharges de tokens boost</td>
+                <td className="py-3.5 px-4 text-center"><X className="w-4 h-4 text-slate-300 mx-auto" /></td>
+                <td className="py-3.5 px-4 text-center bg-blue-50/20"><X className="w-4 h-4 text-slate-300 mx-auto" /></td>
+                <td className="py-3.5 px-4 text-center bg-emerald-50/30">
+                  <span className="text-xs font-bold text-emerald-700 inline-flex items-center gap-1">
+                    <Check className="w-4 h-4 text-emerald-600" /> Tarifs remisés (-20%)
+                  </span>
+                </td>
+                {showEnterprise && (
+                  <td className="py-3.5 px-4 text-center font-bold text-emerald-700">Tarifs remisés (-35%)</td>
+                )}
+              </tr>
+              <tr>
+                <td className="py-3.5 px-6 font-bold text-slate-800">Niveau de support client</td>
+                <td className="py-3.5 px-4 text-center text-slate-600 font-semibold">Standard</td>
+                <td className="py-3.5 px-4 text-center font-bold text-blue-700 bg-blue-50/20">Prioritaire WhatsApp</td>
+                <td className="py-3.5 px-4 text-center font-bold text-emerald-700 bg-emerald-50/30">Dédié & WhatsApp direct</td>
+                {showEnterprise && (
+                  <td className="py-3.5 px-4 text-center font-bold text-slate-800">Account Manager 24/7</td>
+                )}
+              </tr>
+            </tbody>
+          </table>
+        </div>
       </div>
 
       {/* ========================================================================= */}

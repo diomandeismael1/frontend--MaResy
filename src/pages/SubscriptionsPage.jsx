@@ -182,14 +182,14 @@ export default function SubscriptionsPage() {
                 <div>
                   <div className="flex items-center gap-2">
                     <span className="text-xs font-black uppercase tracking-wider text-amber-900">
-                      Crédits Booster Disponibles
+                      Solde de Boosts Disponibles
                     </span>
                     <span className="text-xs font-black text-amber-700 bg-amber-100/90 px-2.5 py-0.5 rounded-md border border-amber-300">
-                      {currentQuota?.boost_credits ?? user?.boost_credits ?? 0} crédit{(currentQuota?.boost_credits ?? user?.boost_credits ?? 0) > 1 ? 's' : ''}
+                      {currentQuota?.available_boost_tokens ?? currentQuota?.boost_credits ?? user?.available_boost_tokens ?? user?.boost_credits ?? 0} boost{(currentQuota?.available_boost_tokens ?? currentQuota?.boost_credits ?? user?.boost_credits ?? 0) > 1 ? 's' : ''} (7 jours/boost)
                     </span>
                   </div>
                   <p className="text-[11px] text-slate-600 mt-0.5">
-                    Inclus avec votre pack. Chaque crédit propulse une annonce en tête des résultats pendant 7 jours.
+                    Inclus avec votre forfait. Chaque boost propulse votre annonce en tête des résultats et dans le fil Réels pendant 7 jours.
                   </p>
                 </div>
               </div>
