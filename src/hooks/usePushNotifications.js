@@ -12,7 +12,7 @@ import {
   unregisterDevice as unregisterDeviceService,
 } from '../services/pushNotifications';
 import {
-  fetchNotifications,
+  fetchUnreadCount,
   prependIncomingNotifications,
 } from '../features/notifications/notificationSlice';
 import { useToast } from '../components/common/ToastProvider';
@@ -290,8 +290,8 @@ export function usePushNotifications() {
   useEffect(() => {
     if (isCheckingAuth || !isAuthenticated || !user?.id) return undefined;
 
-    // Charge l'historique initial et le compteur unread_count dès la connexion
-    dispatch(fetchNotifications());
+    // Charge le compteur ultra-léger unread_count dès la connexion (sans transférer l'historique lourd)
+    dispatch(fetchUnreadCount());
 
     // Vérification immédiate à l'ouverture / connexion
     const initialTimer = setTimeout(() => {

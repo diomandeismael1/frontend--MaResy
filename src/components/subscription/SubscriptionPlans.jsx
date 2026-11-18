@@ -18,7 +18,8 @@ import {
   AlertCircle,
   HelpCircle,
   Percent,
-  Tag
+  Tag,
+  Zap
 } from 'lucide-react';
 import api from '../../services/api';
 

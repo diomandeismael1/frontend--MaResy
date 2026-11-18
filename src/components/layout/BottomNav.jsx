@@ -8,11 +8,12 @@ import {
   Clapperboard,
   User,
 } from 'lucide-react';
+import useNotificationBadge from '../../hooks/useNotificationBadge';
 
 export default function BottomNav() {
   const location = useLocation();
   const { isAuthenticated, user } = useSelector((state) => state.auth || {});
-  const unreadCount = useSelector((state) => Number(state.notifications?.unreadCount ?? 0));
+  const { unreadCount } = useNotificationBadge();
 
   // Lien dynamique Profil selon l'état de connexion
   const profilePath = isAuthenticated ? '/profile' : '/login';

@@ -4,13 +4,13 @@ import { useDispatch, useSelector } from 'react-redux';
 import { logoutUser } from '../features/auth/authSlice';
 import { House, Building, CircleUser, ClipboardList, Plus, DoorOpen, CalendarCheck, Bookmark, Sparkles, ShieldCheck, Bell, Clapperboard, Menu, X } from 'lucide-react';
 import BrandLogo from './common/BrandLogo';
+import useNotificationBadge from '../hooks/useNotificationBadge';
 
 export default function Navbar() {
   const navigate = useNavigate();
   const dispatch = useDispatch();
   const { isAuthenticated, user } = useSelector((state) => state.auth);
-  const unreadCount = useSelector((state) => Number(state.notifications?.unreadCount ?? 0));
-  const formattedUnread = unreadCount > 99 ? '99+' : unreadCount;
+  const { unreadCount, formattedCount: formattedUnread } = useNotificationBadge();
   const role = user?.role;
 
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
