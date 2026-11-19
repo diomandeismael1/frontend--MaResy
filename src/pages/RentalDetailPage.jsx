@@ -8,6 +8,7 @@ import EditRentalModal from '../components/rental_property/EditRentalModal';
 import ImageManagerModal from '../components/common/ImageManagerModal';
 import BoostModal from '../components/property/BoostModal';
 import BoostCountdown from '../components/properties/BoostCountdown';
+import { useFeatureFlags } from '../hooks/useFeatureFlags';
 import OwnerProfileSection from '../components/property/OwnerProfileSection';
 import {
   getHostPhone,
@@ -71,6 +72,7 @@ export default function RentalDetailPage() {
   const { id } = useParams();
   const navigate = useNavigate();
   const dispatch = useDispatch();
+  const { monetizationEnabled } = useFeatureFlags();
 
   const [rental, setRental] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -235,19 +237,21 @@ export default function RentalDetailPage() {
 
           {isOwner && (
             <>
-              <button
-                type="button"
-                onClick={() => setIsBoostModalOpen(true)}
-                className={`px-3 py-2 rounded-xl text-xs font-bold transition flex items-center gap-1.5 shadow-sm cursor-pointer ${rental.is_boosted
-                    ? 'bg-amber-500 hover:bg-amber-600 text-white'
-                    : 'bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white'
-                  }`}
-              >
-                <Zap className="w-3.5 h-3.5 fill-current" />
-                <span className="hidden xl:inline">
-                  {rental.is_boosted ? 'Sponsorisé' : 'Sponsoriser'}
-                </span>
-              </button>
+              {monetizationEnabled && (
+                <button
+                  type="button"
+                  onClick={() => setIsBoostModalOpen(true)}
+                  className={`px-3 py-2 rounded-xl text-xs font-bold transition flex items-center gap-1.5 shadow-sm cursor-pointer ${rental.is_boosted
+                      ? 'bg-amber-500 hover:bg-amber-600 text-white'
+                      : 'bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white'
+                    }`}
+                >
+                  <Zap className="w-3.5 h-3.5 fill-current" />
+                  <span className="hidden xl:inline">
+                    {rental.is_boosted ? 'Sponsorisé' : 'Sponsoriser'}
+                  </span>
+                </button>
+              )}
               <button
                 onClick={() => setIsPhotosModalOpen(true)}
                 className="bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 px-3 py-2 rounded-xl text-xs font-bold transition flex items-center gap-1.5 cursor-pointer"

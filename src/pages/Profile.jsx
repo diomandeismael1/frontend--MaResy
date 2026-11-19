@@ -42,6 +42,7 @@ import { fetchMyRentalProperties } from '../features/properties/myRentalProperti
 import PropertyCard from '../components/property/PropertyCard';
 import EditProfileModal from '../components/profile/EditProfileModal';
 import BoostModal from '../components/property/BoostModal';
+import { useFeatureFlags } from '../hooks/useFeatureFlags';
 import api from '../services/api';
 
 // Générateur d'initiales pour l'avatar par défaut
@@ -129,6 +130,7 @@ const getBookingStatusBadge = (status) => {
 export default function Profile() {
   const dispatch = useDispatch();
   const navigate = useNavigate();
+  const { monetizationEnabled } = useFeatureFlags();
 
   const { user } = useSelector((state) => state.auth);
   const { properties = [] } = useSelector((state) => state.myProperties);
@@ -436,7 +438,7 @@ export default function Profile() {
                   <span>Modifier mon profil</span>
                 </button>
 
-                {isHost && (
+                {monetizationEnabled && isHost && (
                   <Link
                     to="/subscriptions"
                     className="bg-[#F8F6F0] hover:bg-[#E5C78B]/25 text-[#123C32] border border-[#123C32]/20 px-4 py-2.5 rounded-2xl font-extrabold text-xs sm:text-sm transition flex items-center gap-2"
@@ -773,7 +775,7 @@ export default function Profile() {
         )}
 
         {/* BANDEAU BOOSTERS DE PROFIL (RÉSERVÉ AUX HÔTES ET PROPRIÉTAIRES) */}
-        {isHost && !isClient && (activeSection === 'overview' || activeSection === 'portfolio') && (
+        {monetizationEnabled && isHost && !isClient && (activeSection === 'overview' || activeSection === 'portfolio') && (
           <div className="bg-gradient-to-r from-[#123C32] via-[#184d40] to-[#28665A] text-white border border-[#28665A] rounded-3xl p-5 sm:p-6 flex flex-col md:flex-row items-start md:items-center justify-between gap-5 shadow-lg">
             <div className="flex items-start sm:items-center gap-4">
               <div className="w-13 h-13 rounded-2xl bg-[#E5C78B] text-[#123C32] flex items-center justify-center font-black shadow-md shrink-0">
@@ -1306,25 +1308,27 @@ export default function Profile() {
                 <ChevronRight className="w-4 h-4 text-slate-400 group-hover:text-[#123C32] transition" />
               </a>
 
-              <Link
-                to="/subscriptions"
-                className="flex items-center justify-between p-4 rounded-2xl bg-[#F8F6F0]/70 hover:bg-[#F8F6F0] border border-[#E7E8E3] transition group"
-              >
-                <div className="flex items-center gap-3">
-                  <div className="w-9 h-9 rounded-xl bg-[#E5C78B]/30 text-[#123C32] flex items-center justify-center">
-                    <Sparkles className="w-4 h-4" />
+              {monetizationEnabled && (
+                <Link
+                  to="/subscriptions"
+                  className="flex items-center justify-between p-4 rounded-2xl bg-[#F8F6F0]/70 hover:bg-[#F8F6F0] border border-[#E7E8E3] transition group"
+                >
+                  <div className="flex items-center gap-3">
+                    <div className="w-9 h-9 rounded-xl bg-[#E5C78B]/30 text-[#123C32] flex items-center justify-center">
+                      <Sparkles className="w-4 h-4" />
+                    </div>
+                    <div>
+                      <p className="text-xs sm:text-sm font-bold text-slate-900">
+                        Tarifs & Forfaits Hôtes
+                      </p>
+                      <p className="text-[11px] text-slate-500">
+                        Offres de publication & boosts
+                      </p>
+                    </div>
                   </div>
-                  <div>
-                    <p className="text-xs sm:text-sm font-bold text-slate-900">
-                      Tarifs & Forfaits Hôtes
-                    </p>
-                    <p className="text-[11px] text-slate-500">
-                      Offres de publication & boosts
-                    </p>
-                  </div>
-                </div>
-                <ChevronRight className="w-4 h-4 text-slate-400 group-hover:text-[#123C32] transition" />
-              </Link>
+                  <ChevronRight className="w-4 h-4 text-slate-400 group-hover:text-[#123C32] transition" />
+                </Link>
+              )}
 
               <Link
                 to="/terms"

@@ -47,6 +47,7 @@ import { buildWhatsAppUrl } from '../utils/whatsapp';
 import BoostModal from '../components/property/BoostModal';
 import BoostCountdown from '../components/properties/BoostCountdown';
 import PlanCountdownBanner from '../components/subscription/PlanCountdownBanner';
+import { useFeatureFlags } from '../hooks/useFeatureFlags';
 
 // ============================================================
 // HELPERS
@@ -185,6 +186,7 @@ function QuickAction({ to, icon, title, description, variant = 'primary' }) {
 export default function Dashboard() {
   const dispatch = useDispatch();
   const navigate = useNavigate();
+  const { monetizationEnabled } = useFeatureFlags();
 
   const { user } = useSelector((s) => s.auth);
   const { properties = [] } = useSelector((state) => state.myProperties);
@@ -584,7 +586,7 @@ export default function Dashboard() {
                   <span>{spaceSubtitle}</span>
                 </span>
 
-                {Number(user?.boost_credits || 0) > 0 && (
+                {monetizationEnabled && Number(user?.boost_credits || 0) > 0 && (
                   <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-[#E5C78B] text-[#123C32] text-xs font-black">
                     <Zap className="w-3.5 h-3.5 fill-current" />
                     <span>
@@ -667,15 +669,35 @@ export default function Dashboard() {
         {/* ========================================================= */}
         {/* WIDGET : MON PLAN ACTUEL, DÉCOMPTE & GESTION DES QUOTAS   */}
         {/* ========================================================= */}
-        <PlanCountdownBanner
-          planType={planInfo.planCode}
-          planName={planInfo.planName}
-          planExpiresAt={planInfo.planExpiresAt}
-          maxListings={planInfo.maxQuota}
-          activeListings={planInfo.activeListings}
-          pausedListings={planInfo.pausedListings}
-          availableBoosts={planInfo.availableBoosts}
-        />
+        {monetizationEnabled ? (
+          <PlanCountdownBanner
+            planType={planInfo.planCode}
+            planName={planInfo.planName}
+            planExpiresAt={planInfo.planExpiresAt}
+            maxListings={planInfo.maxQuota}
+            activeListings={planInfo.activeListings}
+            pausedListings={planInfo.pausedListings}
+            availableBoosts={planInfo.availableBoosts}
+          />
+        ) : (
+          <section className="bg-white rounded-3xl p-5 sm:p-6 border border-[#E7E8E3] shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="flex items-center gap-3.5">
+              <div className="w-11 h-11 rounded-2xl bg-[#123C32] text-[#E5C78B] flex items-center justify-center shrink-0 shadow-xs">
+                <Sparkles className="w-5 h-5" />
+              </div>
+              <div>
+                <div className="flex items-center gap-2 flex-wrap">
+                  <span className="px-3 py-1 rounded-xl bg-[#123C32] text-[#E5C78B] text-xs font-black uppercase tracking-wider">
+                    Accès Lancement — Publication d&apos;annonces ouverte
+                  </span>
+                </div>
+                <p className="text-xs sm:text-sm text-slate-600 mt-1">
+                  Profitez du lancement IMOYA : publiez et gérez vos annonces immobilières gratuitement, sans restriction de quota.
+                </p>
+              </div>
+            </div>
+          </section>
+        )}
 
         {/* ========================================================= */}
         {/* 2. INDICATEURS CLÉS DE PERFORMANCE (KPI)                  */}
@@ -777,7 +799,7 @@ export default function Dashboard() {
               to="/myprops"
               icon={<Building className="h-5 w-5" />}
               title="Mes annonces"
-              description="Modifier, archiver ou booster"
+              description={monetizationEnabled ? 'Modifier, archiver ou booster' : 'Modifier, publier ou archiver'}
               variant="emerald"
             />
             <QuickAction
@@ -801,13 +823,15 @@ export default function Dashboard() {
               description="Mon profil vu par les clients"
               variant="gold"
             />
-            <QuickAction
-              to="/subscriptions"
-              icon={<Sparkles className="h-5 w-5" />}
-              title="Packs & Boosts"
-              description="Forfaits & mise à la Une"
-              variant="soft"
-            />
+            {monetizationEnabled && (
+              <QuickAction
+                to="/subscriptions"
+                icon={<Sparkles className="h-5 w-5" />}
+                title="Packs & Boosts"
+                description="Forfaits & mise à la Une"
+                variant="soft"
+              />
+            )}
           </div>
         </section>
 
@@ -1172,7 +1196,9 @@ export default function Dashboard() {
                 Dernières annonces publiées
               </h2>
               <p className="text-xs text-slate-500 mt-0.5">
-                Aperçu rapide de vos biens récents avec accès direct au Boost et à l'édition.
+                {monetizationEnabled
+                  ? "Aperçu rapide de vos biens récents avec accès direct au Boost et à l'édition."
+                  : "Aperçu rapide de vos biens récents avec accès direct à la gestion et à l'édition."}
               </p>
             </div>
             <Link
@@ -1185,7 +1211,7 @@ export default function Dashboard() {
           </div>
 
           {/* Alerte informative si des annonces sont mises en pause suite au retour au Plan Gratuit */}
-          {planInfo.pausedListings > 0 && (
+          {monetizationEnabled && planInfo.pausedListings > 0 && (
             <div className="mx-5 mt-4 p-4 rounded-2xl bg-amber-50 border border-amber-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div className="flex items-start gap-3">
                 <PauseCircle className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
@@ -1390,7 +1416,7 @@ export default function Dashboard() {
                           </button>
                         )}
 
-                        {!isPaused && (
+                        {monetizationEnabled && !isPaused && (
                           <button
                             type="button"
                             onClick={(e) => {

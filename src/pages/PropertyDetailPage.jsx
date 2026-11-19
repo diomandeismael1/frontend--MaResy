@@ -8,6 +8,7 @@ import ImageManagerModal from '../components/common/ImageManagerModal';
 import VisitRequestModal from '../components/rental_property/VisitRequestModal';
 import BoostModal from '../components/property/BoostModal';
 import BoostCountdown from '../components/properties/BoostCountdown';
+import { useFeatureFlags } from '../hooks/useFeatureFlags';
 import ReelCommentsDrawer from '../components/reels/ReelCommentsDrawer';
 import OwnerProfileSection from '../components/property/OwnerProfileSection';
 import { getHostPhone, buildWhatsAppUrl, buildPropertyWhatsAppMessage } from '../utils/whatsapp';
@@ -72,6 +73,7 @@ export default function PropertyDetailPage() {
   const location = useLocation();
   const [searchParams] = useSearchParams();
   const dispatch = useDispatch();
+  const { monetizationEnabled } = useFeatureFlags();
 
   const urlCommentId = searchParams.get('commentId') || searchParams.get('comment_id') || null;
   const [highlightCommentId, setHighlightCommentId] = useState(urlCommentId);
@@ -514,13 +516,15 @@ export default function PropertyDetailPage() {
         {isOwner && (
           <div className="mt-4 flex flex-wrap items-center gap-2 bg-white border border-slate-200 rounded-2xl px-4 py-3">
             <p className="text-sm font-bold text-slate-700 mr-auto">Vous gérez cette annonce</p>
-            <button
-              onClick={() => setIsBoostModalOpen(true)}
-              className="px-3 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 bg-gradient-to-r from-amber-500 to-orange-500 text-white hover:opacity-90 transition cursor-pointer"
-              title="Mettre en avant cette annonce avec Wave ou Mobile Money"
-            >
-              <Zap className="w-3.5 h-3.5 fill-current" /> {property.is_boosted ? 'Annonce sponsorisée' : 'Sponsoriser'}
-            </button>
+            {monetizationEnabled && (
+              <button
+                onClick={() => setIsBoostModalOpen(true)}
+                className="px-3 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 bg-gradient-to-r from-amber-500 to-orange-500 text-white hover:opacity-90 transition cursor-pointer"
+                title="Mettre en avant cette annonce avec Wave ou Mobile Money"
+              >
+                <Zap className="w-3.5 h-3.5 fill-current" /> {property.is_boosted ? 'Annonce sponsorisée' : 'Sponsoriser'}
+              </button>
+            )}
             <button onClick={() => setIsPhotosModalOpen(true)} className="px-3 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100 transition cursor-pointer">
               <Camera className="w-3.5 h-3.5" /> Photos
             </button>

@@ -5,12 +5,14 @@ import { logoutUser } from '../features/auth/authSlice';
 import { House, Building, CircleUser, ClipboardList, Plus, DoorOpen, CalendarCheck, Bookmark, Sparkles, ShieldCheck, Bell, Clapperboard, Menu, X } from 'lucide-react';
 import BrandLogo from './common/BrandLogo';
 import useNotificationBadge from '../hooks/useNotificationBadge';
+import useFeatureFlags from '../hooks/useFeatureFlags';
 
 export default function Navbar() {
   const navigate = useNavigate();
   const dispatch = useDispatch();
   const { isAuthenticated, user } = useSelector((state) => state.auth);
   const { unreadCount, formattedCount: formattedUnread } = useNotificationBadge();
+  const { monetizationEnabled } = useFeatureFlags();
   const role = user?.role;
 
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
@@ -76,7 +78,7 @@ export default function Navbar() {
               <span>Réels</span>
             </Link>
 
-            {(!isAuthenticated || role !== 'client') && (
+            {monetizationEnabled && (!isAuthenticated || role !== 'client') && (
               <Link to="/subscriptions" className="text-text-main hover:text-secondary font-medium transition-colors">
                 Tarifs
               </Link>
@@ -326,7 +328,7 @@ export default function Navbar() {
                     )}
                     
                     {/* Lien vers les forfaits et abonnements */}
-                    {isOwner && (
+                    {monetizationEnabled && isOwner && (
                       <Link
                         to="/subscriptions"
                         onClick={() => setIsDropdownOpen(false)}
@@ -376,7 +378,7 @@ export default function Navbar() {
             Accueil
           </Link>
 
-          {(!isAuthenticated || role !== 'client') && (
+          {monetizationEnabled && (!isAuthenticated || role !== 'client') && (
             <Link
               to="/subscriptions"
               onClick={() => setIsMobileMenuOpen(false)}
@@ -397,13 +399,15 @@ export default function Navbar() {
                   >
                     Tableau de bord
                   </Link>
-                  <Link
-                    to="/subscriptions"
-                    onClick={() => setIsMobileMenuOpen(false)}
-                    className="block px-3 py-2 rounded-xl text-base font-medium text-primary hover:bg-primary/10"
-                  >
-                    Mon Forfait & Quota
-                  </Link>
+                  {monetizationEnabled && (
+                    <Link
+                      to="/subscriptions"
+                      onClick={() => setIsMobileMenuOpen(false)}
+                      className="block px-3 py-2 rounded-xl text-base font-medium text-primary hover:bg-primary/10"
+                    >
+                      Mon Forfait & Quota
+                    </Link>
+                  )}
                 </>
               )}
 

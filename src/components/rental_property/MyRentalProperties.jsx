@@ -13,6 +13,7 @@ import ImageManagerModal from "../common/ImageManagerModal";
 import BoostModal from "../property/BoostModal";
 import UserBoostCreditsHeader from "../property/UserBoostCreditsHeader";
 import UpgradeModal from "../subscription/UpgradeModal";
+import { useFeatureFlags } from "../../hooks/useFeatureFlags";
 import api from "../../services/api";
 import {
   Key,
@@ -32,6 +33,7 @@ import {
 
 export default function MyRentalProperties() {
   const dispatch = useDispatch();
+  const { monetizationEnabled } = useFeatureFlags();
   const {
     rentalProperties: properties = [],
     loading,
@@ -189,13 +191,15 @@ export default function MyRentalProperties() {
           </div>
 
           <div className="flex items-center gap-3">
-            <Link
-              to="/subscriptions"
-              className="inline-flex items-center gap-1.5 bg-white hover:bg-slate-100 text-slate-700 font-bold px-4 py-2.5 rounded-2xl border border-slate-200 text-xs shadow-xs transition"
-            >
-              <Sparkles className="w-4 h-4 text-amber-500" />
-              <span>Gérer mon forfait</span>
-            </Link>
+            {monetizationEnabled && (
+              <Link
+                to="/subscriptions"
+                className="inline-flex items-center gap-1.5 bg-white hover:bg-slate-100 text-slate-700 font-bold px-4 py-2.5 rounded-2xl border border-slate-200 text-xs shadow-xs transition"
+              >
+                <Sparkles className="w-4 h-4 text-amber-500" />
+                <span>Gérer mon forfait</span>
+              </Link>
+            )}
 
             <Link
               to="/add-monthly-property"
@@ -208,50 +212,72 @@ export default function MyRentalProperties() {
         </div>
 
         {/* BANDEAU QUOTA */}
-        {quotaInfo && (
-          <div className="mb-6 p-4 sm:p-5 rounded-3xl bg-white border border-slate-200/80 shadow-xs flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-            <div className="flex items-center gap-3.5">
-              <div className="w-12 h-12 rounded-2xl bg-blue-50 border border-blue-100 flex items-center justify-center text-blue-600 shrink-0">
-                <Layers className="w-6 h-6" />
-              </div>
-              <div>
-                <div className="flex items-center gap-2">
-                  <span className="text-xs font-black uppercase tracking-wider text-blue-600 bg-blue-50 px-2.5 py-0.5 rounded-lg border border-blue-200/50">
-                    Plan {quotaInfo.plan_name || "Free"}
-                  </span>
-                  <span className="text-xs text-slate-400">•</span>
-                  <span className="text-xs font-bold text-slate-700">
-                    {quotaInfo.current_active_listings} / {quotaInfo.max_active_listings >= 9999 ? "Illimité" : quotaInfo.max_active_listings} annonce(s) en ligne
-                  </span>
+        {monetizationEnabled ? (
+          quotaInfo && (
+            <div className="mb-6 p-4 sm:p-5 rounded-3xl bg-white border border-slate-200/80 shadow-xs flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+              <div className="flex items-center gap-3.5">
+                <div className="w-12 h-12 rounded-2xl bg-blue-50 border border-blue-100 flex items-center justify-center text-blue-600 shrink-0">
+                  <Layers className="w-6 h-6" />
                 </div>
-                <p className="text-xs text-slate-500 mt-1 flex items-center gap-1.5">
-                  <Info className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                  <span>Les logements <span className="font-semibold text-blue-600">Loués</span> ou <span className="font-semibold text-slate-700">Archivés</span> ne consomment aucun quota actif.</span>
-                </p>
+                <div>
+                  <div className="flex items-center gap-2">
+                    <span className="text-xs font-black uppercase tracking-wider text-blue-600 bg-blue-50 px-2.5 py-0.5 rounded-lg border border-blue-200/50">
+                      Plan {quotaInfo.plan_name || "Free"}
+                    </span>
+                    <span className="text-xs text-slate-400">•</span>
+                    <span className="text-xs font-bold text-slate-700">
+                      {quotaInfo.current_active_listings} / {quotaInfo.max_active_listings >= 9999 ? "Illimité" : quotaInfo.max_active_listings} annonce(s) en ligne
+                    </span>
+                  </div>
+                  <p className="text-xs text-slate-500 mt-1 flex items-center gap-1.5">
+                    <Info className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                    <span>Les logements <span className="font-semibold text-blue-600">Loués</span> ou <span className="font-semibold text-slate-700">Archivés</span> ne consomment aucun quota actif.</span>
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-3 shrink-0">
+                {quotaInfo.max_active_listings < 9999 && (
+                  <button
+                    type="button"
+                    onClick={() => setIsUpgradeModalOpen(true)}
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-800 font-extrabold text-xs transition cursor-pointer"
+                  >
+                    <Sparkles className="w-3.5 h-3.5 text-amber-600" />
+                    <span>Augmenter mon quota</span>
+                  </button>
+                )}
               </div>
             </div>
-
-            <div className="flex items-center gap-3 shrink-0">
-              {quotaInfo.max_active_listings < 9999 && (
-                <button
-                  type="button"
-                  onClick={() => setIsUpgradeModalOpen(true)}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-800 font-extrabold text-xs transition cursor-pointer"
-                >
-                  <Sparkles className="w-3.5 h-3.5 text-amber-600" />
-                  <span>Augmenter mon quota</span>
-                </button>
-              )}
+          )
+        ) : (
+          <div className="mb-6 p-4 sm:p-5 rounded-3xl bg-white border border-[#E7E8E3] shadow-xs flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+            <div className="flex items-center gap-3.5">
+              <div className="w-11 h-11 rounded-2xl bg-[#123C32] text-[#E5C78B] flex items-center justify-center shrink-0">
+                <Sparkles className="w-5 h-5" />
+              </div>
+              <div>
+                <div className="flex items-center gap-2 flex-wrap">
+                  <span className="text-xs font-black uppercase tracking-wider text-[#E5C78B] bg-[#123C32] px-3 py-1 rounded-xl">
+                    Accès Lancement — Publication d&apos;annonces ouverte
+                  </span>
+                </div>
+                <p className="text-xs text-slate-600 mt-1">
+                  Publiez et gérez vos baux et logements en location gratuitement sans restriction de quota.
+                </p>
+              </div>
             </div>
           </div>
         )}
 
         {/* BANDEAU CRÉDITS DE BOOST DU PACK */}
-        <UserBoostCreditsHeader
-          credits={boostCredits}
-          onRefresh={fetchBoostCredits}
-          quotaInfo={quotaInfo}
-        />
+        {monetizationEnabled && (
+          <UserBoostCreditsHeader
+            credits={boostCredits}
+            onRefresh={fetchBoostCredits}
+            quotaInfo={quotaInfo}
+          />
+        )}
 
         {/* ONGLETS */}
         <div className="flex items-center gap-2 overflow-x-auto pb-2 scrollbar-none border-b border-slate-200 mb-6">
@@ -470,36 +496,40 @@ export default function MyRentalProperties() {
 
                   {/* Ligne 2 : Outils */}
                   <div className="flex items-center justify-between gap-1.5 flex-wrap pt-0.5">
-                    {property.is_boosted ? (
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          setBoostingProperty(property);
-                        }}
-                        className="text-[11px] font-black px-2.5 py-1.5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white shadow-xs transition flex items-center gap-1 cursor-pointer"
-                        title="Boost actif ! Cliquez pour voir ou prolonger"
-                      >
-                        <Zap className="w-3 h-3 fill-white" />
-                        <span>Boost Actif</span>
-                      </button>
+                    {monetizationEnabled ? (
+                      property.is_boosted ? (
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setBoostingProperty(property);
+                          }}
+                          className="text-[11px] font-black px-2.5 py-1.5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white shadow-xs transition flex items-center gap-1 cursor-pointer"
+                          title="Boost actif ! Cliquez pour voir ou prolonger"
+                        >
+                          <Zap className="w-3 h-3 fill-white" />
+                          <span>Boost Actif</span>
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setBoostingProperty(property);
+                          }}
+                          className={`text-[11px] font-bold px-2.5 py-1.5 rounded-xl transition flex items-center gap-1 cursor-pointer ${
+                            boostCredits > 0
+                              ? "bg-amber-500 hover:bg-amber-400 text-slate-950 font-black shadow-xs"
+                              : "bg-amber-50 hover:bg-amber-100 text-amber-700 border border-amber-200"
+                          }`}
+                          title={boostCredits > 0 ? "Booster ce logement avec 1 crédit inclus" : "Booster ce logement"}
+                        >
+                          <Zap className={`w-3 h-3 ${boostCredits > 0 ? "fill-slate-950" : ""}`} />
+                          <span>{boostCredits > 0 ? "Booster (1 crédit)" : "Boost"}</span>
+                        </button>
+                      )
                     ) : (
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          setBoostingProperty(property);
-                        }}
-                        className={`text-[11px] font-bold px-2.5 py-1.5 rounded-xl transition flex items-center gap-1 cursor-pointer ${
-                          boostCredits > 0
-                            ? "bg-amber-500 hover:bg-amber-400 text-slate-950 font-black shadow-xs"
-                            : "bg-amber-50 hover:bg-amber-100 text-amber-700 border border-amber-200"
-                        }`}
-                        title={boostCredits > 0 ? "Booster ce logement avec 1 crédit inclus" : "Booster ce logement"}
-                      >
-                        <Zap className={`w-3 h-3 ${boostCredits > 0 ? "fill-slate-950" : ""}`} />
-                        <span>{boostCredits > 0 ? "Booster (1 crédit)" : "Boost"}</span>
-                      </button>
+                      <div />
                     )}
 
                     <div className="flex items-center gap-1.5">

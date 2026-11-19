@@ -49,6 +49,7 @@ import NotFound from './pages/NotFound'
 import useAndroidBackHandler from './hooks/useAndroidBackHandler'
 import useSafeArea from './hooks/useSafeArea'
 import usePushNotifications from './hooks/usePushNotifications'
+import { FeatureFlagsProvider, useFeatureFlags } from './hooks/useFeatureFlags'
 import { ToastProvider } from './components/common/ToastProvider'
 import './App.css'
 
@@ -67,6 +68,7 @@ function PushNotificationsBootstrap() {
 function AppLayout() {
   const location = useLocation();
   const isReelsPage = location.pathname.startsWith('/reels');
+  const { monetizationEnabled } = useFeatureFlags();
 
   return (
     <PullToRefresh>
@@ -91,8 +93,22 @@ function AppLayout() {
         <Route path="/hosts/:id" element={<HostPublicProfilePage />} />
         <Route path="/terms" element={<TermsOfService />} />
         <Route path="/privacy" element={<PrivacyPolicy />} />
-        <Route path="/subscriptions" element={<SubscriptionsPage />} />
-        <Route path="/pricing" element={<SubscriptionsPage />} />
+        <Route
+          path="/subscriptions"
+          element={monetizationEnabled ? <SubscriptionsPage /> : <Navigate to="/dashboard" replace />}
+        />
+        <Route
+          path="/subscription"
+          element={monetizationEnabled ? <SubscriptionsPage /> : <Navigate to="/dashboard" replace />}
+        />
+        <Route
+          path="/pricing"
+          element={monetizationEnabled ? <SubscriptionsPage /> : <Navigate to="/dashboard" replace />}
+        />
+        <Route
+          path="/checkout"
+          element={monetizationEnabled ? <SubscriptionsPage /> : <Navigate to="/dashboard" replace />}
+        />
         <Route path="/a-propos" element={<AboutFounderPage />} />
         <Route path="/parcours-fondateur" element={<AboutFounderPage />} />
         <Route path="/about" element={<AboutFounderPage />} />
@@ -254,11 +270,13 @@ function App() {
 
   return (
     <BrowserRouter>
-      <ToastProvider>
-        <AndroidBackButtonListener />
-        <PushNotificationsBootstrap />
-        <AppLayout />
-      </ToastProvider>
+      <FeatureFlagsProvider>
+        <ToastProvider>
+          <AndroidBackButtonListener />
+          <PushNotificationsBootstrap />
+          <AppLayout />
+        </ToastProvider>
+      </FeatureFlagsProvider>
     </BrowserRouter>
   );
 }

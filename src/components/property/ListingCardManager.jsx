@@ -19,6 +19,7 @@ import {
 } from "lucide-react";
 import PropertyCard from "./PropertyCard";
 import { useCountdown } from "../../hooks/useCountdown";
+import { useFeatureFlags } from "../../hooks/useFeatureFlags";
 import api from "../../services/api";
 
 /**
@@ -47,6 +48,7 @@ export default function ListingCardManager({
   onStatusChange,
   isActionLoading = false,
 }) {
+  const { monetizationEnabled } = useFeatureFlags();
   const [localProperty, setLocalProperty] = useState(property);
   const [isBoosting, setIsBoosting] = useState(false);
   const [boostError, setBoostError] = useState(null);
@@ -219,8 +221,9 @@ export default function ListingCardManager({
         </div>
 
         {/* SECTION BOOST : DÉCOMPTE ACTIF OU BOUTON D'ACTIVATION */}
-        <div className="rounded-xl overflow-hidden">
-          {isBoostActive ? (
+        {monetizationEnabled && (
+          <div className="rounded-xl overflow-hidden">
+            {isBoostActive ? (
             /* 1. ÉTAT BOOST ACTIF AVEC DÉCOMPTE EN TEMPS RÉEL */
             <div className="bg-gradient-to-br from-amber-500/10 via-emerald-500/10 to-amber-500/15 border border-amber-300/80 rounded-xl p-3 shadow-xs space-y-2">
               <div className="flex items-center justify-between">
@@ -347,6 +350,7 @@ export default function ListingCardManager({
             </div>
           )}
         </div>
+        )}
 
         {/* Ligne 3 : Actions d'administration de l'annonce */}
         <div className="flex items-center justify-between gap-1.5 pt-1 border-t border-slate-100 flex-wrap">

@@ -11,6 +11,7 @@ import EditPropertyModal from "./EditPropertyModal";
 import ImageManagerModal from "../common/ImageManagerModal";
 import BoostModal from "./BoostModal";
 import UpgradeModal from "../subscription/UpgradeModal";
+import { useFeatureFlags } from "../../hooks/useFeatureFlags";
 import api from "../../services/api";
 import {
   Tag,
@@ -27,6 +28,7 @@ import {
 
 export default function MyProperties() {
   const dispatch = useDispatch();
+  const { monetizationEnabled } = useFeatureFlags();
   const { properties = [], loading, error } = useSelector((state) => state.myProperties);
 
   // Onglet actif : 'all', 'published', 'sold', 'archived'
@@ -239,13 +241,15 @@ export default function MyProperties() {
           </div>
 
           <div className="flex items-center gap-3">
-            <Link
-              to="/subscriptions"
-              className="inline-flex items-center gap-1.5 bg-white hover:bg-slate-100 text-slate-700 font-bold px-4 py-2.5 rounded-2xl border border-slate-200 text-xs shadow-xs transition"
-            >
-              <Sparkles className="w-4 h-4 text-amber-500" />
-              <span>Gérer mon forfait</span>
-            </Link>
+            {monetizationEnabled && (
+              <Link
+                to="/subscriptions"
+                className="inline-flex items-center gap-1.5 bg-white hover:bg-slate-100 text-slate-700 font-bold px-4 py-2.5 rounded-2xl border border-slate-200 text-xs shadow-xs transition"
+              >
+                <Sparkles className="w-4 h-4 text-amber-500" />
+                <span>Gérer mon forfait</span>
+              </Link>
+            )}
 
             <Link
               to="/addproperty"
@@ -258,47 +262,69 @@ export default function MyProperties() {
         </div>
 
         {/* BANNIÈRE BOOSTERS D'ANNONCES INCLUS DANS L'ABONNEMENT */}
-        <UserBoostCreditsHeader
-          credits={boostCredits}
-          onRefresh={fetchBoostCredits}
-          quotaInfo={quotaInfo}
-        />
+        {monetizationEnabled && (
+          <UserBoostCreditsHeader
+            credits={boostCredits}
+            onRefresh={fetchBoostCredits}
+            quotaInfo={quotaInfo}
+          />
+        )}
 
         {/* BANDEAU RECAPITULATIF QUOTA & ABONNEMENT */}
-        {quotaInfo && (
-          <div className="mb-6 p-4 sm:p-5 rounded-3xl bg-white border border-slate-200/80 shadow-xs flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-            <div className="flex items-center gap-3.5">
-              <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-rose-50 to-orange-50 border border-rose-100 flex items-center justify-center text-rose-600 shrink-0">
-                <Layers className="w-6 h-6" />
-              </div>
-              <div>
-                <div className="flex items-center gap-2">
-                  <span className="text-xs font-black uppercase tracking-wider text-rose-600 bg-rose-50 px-2.5 py-0.5 rounded-lg border border-rose-200/50">
-                    Plan {quotaInfo.plan_name || "Free"}
-                  </span>
-                  <span className="text-xs text-slate-400">•</span>
-                  <span className="text-xs font-bold text-slate-700">
-                    {quotaInfo.current_active_listings} / {quotaInfo.max_active_listings >= 9999 ? "Illimité" : quotaInfo.max_active_listings} annonce(s) en ligne
-                  </span>
+        {monetizationEnabled ? (
+          quotaInfo && (
+            <div className="mb-6 p-4 sm:p-5 rounded-3xl bg-white border border-slate-200/80 shadow-xs flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+              <div className="flex items-center gap-3.5">
+                <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-rose-50 to-orange-50 border border-rose-100 flex items-center justify-center text-rose-600 shrink-0">
+                  <Layers className="w-6 h-6" />
                 </div>
-                <p className="text-xs text-slate-500 mt-1 flex items-center gap-1.5">
-                  <Info className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                  <span>Les biens <span className="font-semibold text-rose-600">Vendus</span> ou <span className="font-semibold text-slate-700">Archivés</span> ne consomment aucun quota et libèrent vos créneaux.</span>
-                </p>
+                <div>
+                  <div className="flex items-center gap-2">
+                    <span className="text-xs font-black uppercase tracking-wider text-rose-600 bg-rose-50 px-2.5 py-0.5 rounded-lg border border-rose-200/50">
+                      Plan {quotaInfo.plan_name || "Free"}
+                    </span>
+                    <span className="text-xs text-slate-400">•</span>
+                    <span className="text-xs font-bold text-slate-700">
+                      {quotaInfo.current_active_listings} / {quotaInfo.max_active_listings >= 9999 ? "Illimité" : quotaInfo.max_active_listings} annonce(s) en ligne
+                    </span>
+                  </div>
+                  <p className="text-xs text-slate-500 mt-1 flex items-center gap-1.5">
+                    <Info className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                    <span>Les biens <span className="font-semibold text-rose-600">Vendus</span> ou <span className="font-semibold text-slate-700">Archivés</span> ne consomment aucun quota et libèrent vos créneaux.</span>
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-3 shrink-0">
+                {quotaInfo.max_active_listings < 9999 && (
+                  <button
+                    type="button"
+                    onClick={() => setIsUpgradeModalOpen(true)}
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-800 font-extrabold text-xs transition cursor-pointer"
+                  >
+                    <Sparkles className="w-3.5 h-3.5 text-amber-600" />
+                    <span>Augmenter mon quota</span>
+                  </button>
+                )}
               </div>
             </div>
-
-            <div className="flex items-center gap-3 shrink-0">
-              {quotaInfo.max_active_listings < 9999 && (
-                <button
-                  type="button"
-                  onClick={() => setIsUpgradeModalOpen(true)}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-800 font-extrabold text-xs transition cursor-pointer"
-                >
-                  <Sparkles className="w-3.5 h-3.5 text-amber-600" />
-                  <span>Augmenter mon quota</span>
-                </button>
-              )}
+          )
+        ) : (
+          <div className="mb-6 p-4 sm:p-5 rounded-3xl bg-white border border-[#E7E8E3] shadow-xs flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+            <div className="flex items-center gap-3.5">
+              <div className="w-11 h-11 rounded-2xl bg-[#123C32] text-[#E5C78B] flex items-center justify-center shrink-0">
+                <Sparkles className="w-5 h-5" />
+              </div>
+              <div>
+                <div className="flex items-center gap-2 flex-wrap">
+                  <span className="text-xs font-black uppercase tracking-wider text-[#E5C78B] bg-[#123C32] px-3 py-1 rounded-xl">
+                    Accès Lancement — Publication d&apos;annonces ouverte
+                  </span>
+                </div>
+                <p className="text-xs text-slate-600 mt-1">
+                  Publiez et gérez vos résidences, terrains et logements gratuitement sans limite de quota pendant la phase de lancement IMOYA.
+                </p>
+              </div>
             </div>
           </div>
         )}
