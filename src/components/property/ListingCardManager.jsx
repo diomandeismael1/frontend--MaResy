@@ -15,6 +15,8 @@ import {
   ExternalLink,
   HelpCircle,
   CheckCircle2,
+  PauseCircle,
+  PlayCircle,
 } from "lucide-react";
 import PropertyCard from "./PropertyCard";
 import { useCountdown } from "../../hooks/useCountdown";
@@ -63,7 +65,14 @@ export default function ListingCardManager({
 
   const isSold = currentProp.status === "sold";
   const isArchived = currentProp.status === "archived";
-  const isPublished = currentProp.status === "published" || (!currentProp.status && currentProp.is_available !== false);
+  const isPaused = currentProp.status === "paused";
+  const isPublished =
+    (currentProp.status === "published" ||
+      currentProp.status === "active" ||
+      (!currentProp.status && currentProp.is_available !== false)) &&
+    !isSold &&
+    !isArchived &&
+    !isPaused;
 
   /**
    * Activation du boost avec 1 crédit
@@ -131,6 +140,11 @@ export default function ListingCardManager({
                 <Tag className="w-3 h-3 text-rose-600" />
                 Vendu
               </span>
+            ) : isPaused ? (
+              <span className="inline-flex items-center gap-1 text-[11px] font-extrabold text-amber-900 bg-amber-100 px-2.5 py-0.5 rounded-lg border border-amber-300">
+                <PauseCircle className="w-3 h-3 text-amber-700" />
+                En pause (Limite du plan gratuit atteinte)
+              </span>
             ) : isArchived ? (
               <span className="inline-flex items-center gap-1 text-[11px] font-bold text-slate-700 bg-slate-100 px-2.5 py-0.5 rounded-lg">
                 <Archive className="w-3 h-3 text-slate-500" />
@@ -169,28 +183,40 @@ export default function ListingCardManager({
               )}
 
               {isPublished && (
-                <button
-                  type="button"
-                  disabled={isActionLoading}
-                  onClick={() => onStatusChange(currentProp, "archived")}
-                  className="text-[11px] font-bold px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 transition flex items-center gap-1 disabled:opacity-50"
-                  title="Archiver l'annonce"
-                >
-                  <Archive className="w-3 h-3" />
-                  <span className="hidden sm:inline">Archiver</span>
-                </button>
+                <>
+                  <button
+                    type="button"
+                    disabled={isActionLoading}
+                    onClick={() => onStatusChange(currentProp, "paused")}
+                    className="text-[11px] font-bold px-2 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 transition flex items-center gap-1 disabled:opacity-50"
+                    title="Mettre en pause cette annonce pour libérer 1 place de votre quota"
+                  >
+                    <PauseCircle className="w-3 h-3" />
+                    <span className="hidden sm:inline">Pause</span>
+                  </button>
+                  <button
+                    type="button"
+                    disabled={isActionLoading}
+                    onClick={() => onStatusChange(currentProp, "archived")}
+                    className="text-[11px] font-bold px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 transition flex items-center gap-1 disabled:opacity-50"
+                    title="Archiver l'annonce"
+                  >
+                    <Archive className="w-3 h-3" />
+                    <span className="hidden sm:inline">Archiver</span>
+                  </button>
+                </>
               )}
 
-              {(isSold || isArchived) && (
+              {(isSold || isArchived || isPaused) && (
                 <button
                   type="button"
                   disabled={isActionLoading}
                   onClick={() => onStatusChange(currentProp, "published")}
                   className="text-[11px] font-bold px-2 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 transition flex items-center gap-1 disabled:opacity-50"
-                  title="Remettre en ligne"
+                  title="Remettre en ligne (selon votre quota)"
                 >
-                  <RefreshCw className="w-3 h-3" />
-                  <span className="hidden sm:inline">Republier</span>
+                  <PlayCircle className="w-3 h-3" />
+                  <span className="hidden sm:inline">{isPaused ? "Activer" : "Republier"}</span>
                 </button>
               )}
             </div>

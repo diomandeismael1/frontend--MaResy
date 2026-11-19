@@ -23,6 +23,7 @@ import {
   Building,
   Layers,
   Info,
+  PauseCircle,
 } from "lucide-react";
 
 export default function MyProperties() {
@@ -95,20 +96,23 @@ export default function MyProperties() {
   const counts = useMemo(() => {
     const total = properties.length;
     let published = 0;
+    let paused = 0;
     let sold = 0;
     let archived = 0;
 
     properties.forEach((p) => {
       if (p.status === "sold") {
         sold += 1;
+      } else if (p.status === "paused") {
+        paused += 1;
       } else if (p.status === "archived") {
         archived += 1;
-      } else if (p.status === "published" || (!p.status && p.is_available !== false)) {
+      } else if (p.status === "published" || p.status === "active" || (!p.status && p.is_available !== false)) {
         published += 1;
       }
     });
 
-    return { total, published, sold, archived };
+    return { total, published, paused, sold, archived };
   }, [properties]);
 
   // Filtrage des propriétés selon l'onglet
@@ -116,9 +120,15 @@ export default function MyProperties() {
     return properties.filter((p) => {
       if (activeTab === "all") return true;
       if (activeTab === "sold") return p.status === "sold";
+      if (activeTab === "paused") return p.status === "paused";
       if (activeTab === "archived") return p.status === "archived";
       if (activeTab === "published") {
-        return p.status === "published" || (!p.status && p.is_available !== false);
+        return (
+          (p.status === "published" || p.status === "active" || (!p.status && p.is_available !== false)) &&
+          p.status !== "sold" &&
+          p.status !== "paused" &&
+          p.status !== "archived"
+        );
       }
       return true;
     });
@@ -142,6 +152,8 @@ export default function MyProperties() {
         title: "Archiver cette annonce ?",
         description: `L'annonce "${property.title}" ne sera plus visible du public. Vous pourrez la republier à tout moment. Cela libère 1 place de votre quota actif.`,
       });
+    } else if (targetStatus === "paused") {
+      executeStatusUpdate(property, "paused");
     } else if (targetStatus === "published") {
       // Remise en ligne directe avec gestion QuotaGuard
       executeStatusUpdate(property, "published");
@@ -163,6 +175,8 @@ export default function MyProperties() {
       if (targetStatus === "sold") {
         setActiveTab("sold");
         showToast("success", `"${property.title}" a été marqué comme VENDU. Il apparaît désormais dans votre onglet "Objets & Biens vendus" et votre quota actif est libéré !`);
+      } else if (targetStatus === "paused") {
+        showToast("info", `"${property.title}" a été mise en pause. 1 place a été libérée dans votre quota d'annonces actives.`);
       } else if (targetStatus === "archived") {
         showToast("info", `"${property.title}" a été archivée avec succès.`);
       } else if (targetStatus === "published") {
@@ -170,7 +184,7 @@ export default function MyProperties() {
       }
     } catch (err) {
       console.error("Erreur statut annonce:", err);
-      if (err?.code === "LIMIT_REACHED" || err?.error?.includes("Limite d'annonces")) {
+      if (err?.code === "LIMIT_REACHED" || err?.error?.includes("Limite d'annonces") || err?.message?.includes("offres simultanées")) {
         // Déclencher la modal d'abonnement / quota
         setIsUpgradeModalOpen(true);
       } else {
@@ -329,6 +343,26 @@ export default function MyProperties() {
               }`}
             >
               {counts.published}
+            </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setActiveTab("paused")}
+            className={`px-4 py-2.5 rounded-2xl text-xs font-bold transition flex items-center gap-2 shrink-0 ${
+              activeTab === "paused"
+                ? "bg-amber-500 text-slate-950 shadow-sm shadow-amber-200"
+                : "bg-white text-slate-600 hover:bg-amber-50 hover:text-amber-800 border border-slate-200"
+            }`}
+          >
+            <PauseCircle className="w-3.5 h-3.5" />
+            <span>En pause</span>
+            <span
+              className={`px-2 py-0.5 rounded-full text-[10px] font-black ${
+                activeTab === "paused" ? "bg-slate-950/15 text-slate-950" : "bg-amber-50 text-amber-800"
+              }`}
+            >
+              {counts.paused}
             </span>
           </button>
 

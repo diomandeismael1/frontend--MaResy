@@ -7,6 +7,7 @@ import BookingModal from '../components/bookings/BookingModal';
 import ImageManagerModal from '../components/common/ImageManagerModal';
 import VisitRequestModal from '../components/rental_property/VisitRequestModal';
 import BoostModal from '../components/property/BoostModal';
+import BoostCountdown from '../components/properties/BoostCountdown';
 import ReelCommentsDrawer from '../components/reels/ReelCommentsDrawer';
 import OwnerProfileSection from '../components/property/OwnerProfileSection';
 import { getHostPhone, buildWhatsAppUrl, buildPropertyWhatsAppMessage } from '../utils/whatsapp';
@@ -496,9 +497,14 @@ export default function PropertyDetailPage() {
               </div>
 
               {property.is_boosted && (
-                <span className="absolute top-3 right-3 px-2.5 py-1 rounded-full text-xs font-bold bg-amber-500 text-white shadow-sm flex items-center gap-1">
-                  <Zap className="w-3 h-3 fill-current" /> À la Une
-                </span>
+                <div className="absolute top-3 right-3 z-10">
+                  <BoostCountdown
+                    boostedUntil={property.boosted_until || property.boost_expires_at}
+                    variant="badge"
+                    onReboost={isOwner ? () => setIsBoostModalOpen(true) : undefined}
+                    showReboostButton={isOwner}
+                  />
+                </div>
               )}
             </>
           )}

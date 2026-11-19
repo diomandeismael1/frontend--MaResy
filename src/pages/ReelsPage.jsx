@@ -25,6 +25,7 @@ import {
   LogIn,
   UserPlus,
   Link2,
+  Zap,
 } from 'lucide-react';
 import {
   fetchReelsFeed,
@@ -675,9 +676,9 @@ function ReelItem({
             </span>
 
             {reel.is_boosted && (
-              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/90 text-white">
-                <Sparkles className="w-3 h-3" />
-                <span>Coup de cœur</span>
+              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-black bg-[#123C32] text-[#E5C78B] border border-[#E5C78B] shadow-sm">
+                <Zap className="w-3 h-3 fill-current text-[#E5C78B]" />
+                <span>En vedette • Prioritaire</span>
               </span>
             )}
           </div>

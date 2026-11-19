@@ -8,6 +8,7 @@ import EditRentalModal from '../components/rental_property/EditRentalModal';
 import VersionHistoryModal from '../components/common/VersionHistoryModal';
 import ImageManagerModal from '../components/common/ImageManagerModal';
 import BoostModal from '../components/property/BoostModal';
+import BoostCountdown from '../components/properties/BoostCountdown';
 import OwnerProfileSection from '../components/property/OwnerProfileSection';
 import {
   getHostPhone,
@@ -335,10 +336,18 @@ export default function RentalDetailPage() {
                   className="w-full h-full object-cover transition-all duration-300"
                 />
 
-                <div className="absolute top-4 left-4 flex items-center gap-2">
+                <div className="absolute top-4 left-4 flex flex-wrap items-center gap-2 z-10">
                   <span className="px-3 py-1.5 rounded-full text-xs font-extrabold bg-[#123C32]/90 text-[#E5C78B] backdrop-blur-md shadow-sm">
                     Location Mensuelle
                   </span>
+                  {rental.is_boosted && (
+                    <BoostCountdown
+                      boostedUntil={rental.boosted_until || rental.boost_expires_at}
+                      variant="badge"
+                      onReboost={isOwner ? () => setIsBoostModalOpen(true) : undefined}
+                      showReboostButton={isOwner}
+                    />
+                  )}
                 </div>
 
                 <div className="absolute top-4 right-4 px-3 py-1.5 rounded-full bg-black/65 text-white text-xs font-semibold backdrop-blur-md">

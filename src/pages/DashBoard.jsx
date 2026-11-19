@@ -29,6 +29,8 @@ import {
   Pencil,
   Phone,
   HelpCircle,
+  PauseCircle,
+  PlayCircle,
 } from 'lucide-react';
 
 import api from '../services/api';
@@ -43,6 +45,8 @@ import {
 } from '../utils/propertyHelpers';
 import { buildWhatsAppUrl } from '../utils/whatsapp';
 import BoostModal from '../components/property/BoostModal';
+import BoostCountdown from '../components/properties/BoostCountdown';
+import PlanCountdownBanner from '../components/subscription/PlanCountdownBanner';
 
 // ============================================================
 // HELPERS
@@ -231,9 +235,10 @@ export default function Dashboard() {
     setError(null);
 
     try {
-      const [visitsRes, quotaRes] = await Promise.all([
+      const [visitsRes, quotaRes, subStatusRes] = await Promise.all([
         api.get('/visit-requests/host'),
         api.get('/subscriptions/current').catch(() => null),
+        api.get('/user/subscription-status').catch(() => null),
       ]);
 
       const rawVisits = visitsRes.data;
@@ -245,8 +250,11 @@ export default function Dashboard() {
 
       setVisits(visitsList);
 
-      if (quotaRes?.data) {
-        setSubscriptionQuota(quotaRes.data);
+      if (quotaRes?.data || subStatusRes?.data) {
+        setSubscriptionQuota({
+          ...(quotaRes?.data || {}),
+          ...(subStatusRes?.data || {}),
+        });
       }
     } catch (err) {
       console.error('Erreur chargement dashboard :', err);
@@ -276,12 +284,14 @@ export default function Dashboard() {
   const stats = useMemo(() => {
     const totalProperties = allProperties.length;
     const soldProperties = allProperties.filter((p) => p.status === 'sold').length;
+    const pausedProperties = allProperties.filter((p) => p.status === 'paused').length;
     const boostedProperties = allProperties.filter((p) => Boolean(p.is_boosted)).length;
     const activeProperties = allProperties.filter(
       (p) =>
-        (p.status === 'published' || (!p.status && p.is_available !== false)) &&
+        (p.status === 'published' || p.status === 'active' || (!p.status && p.is_available !== false)) &&
         p.status !== 'sold' &&
-        p.status !== 'archived'
+        p.status !== 'archived' &&
+        p.status !== 'paused'
     ).length;
     const inactiveProperties = Math.max(0, totalProperties - activeProperties - soldProperties);
 
@@ -297,7 +307,7 @@ export default function Dashboard() {
     ).length;
 
     const estimatedRevenue = allProperties.reduce((total, property) => {
-      if (property.is_available === false || property.status === 'sold') return total;
+      if (property.is_available === false || property.status === 'sold' || property.status === 'paused') return total;
 
       const val =
         property.price ??
@@ -315,6 +325,7 @@ export default function Dashboard() {
       totalProperties,
       activeProperties,
       soldProperties,
+      pausedProperties,
       boostedProperties,
       inactiveProperties,
       totalVisits,
@@ -328,13 +339,40 @@ export default function Dashboard() {
 
   // ------------------ DONNÉES DU FORFAIT ET DES QUOTAS ------------------
   const planInfo = useMemo(() => {
-    const planName = subscriptionQuota?.plan?.name || user?.subscription?.plan?.name || 'Plan Gratuit';
-    const planCode = subscriptionQuota?.plan?.code || user?.subscription?.plan?.code || 'free';
-    const maxQuota = Number(subscriptionQuota?.max_active_listings || user?.max_simultaneous_listings || 5);
+    const planName =
+      subscriptionQuota?.plan_name ||
+      subscriptionQuota?.plan?.name ||
+      user?.subscription?.plan?.name ||
+      'Plan Gratuit';
+    const planCode =
+      subscriptionQuota?.plan_type ||
+      subscriptionQuota?.plan?.code ||
+      user?.plan_type ||
+      user?.subscription?.plan?.code ||
+      'free';
+    const planExpiresAt =
+      subscriptionQuota?.plan_expires_at ||
+      subscriptionQuota?.subscription?.expires_at ||
+      user?.plan_expires_at ||
+      user?.subscription?.expires_at ||
+      null;
+    const maxQuota = Number(
+      subscriptionQuota?.max_simultaneous_listings ||
+        subscriptionQuota?.max_active_listings ||
+        user?.max_simultaneous_listings ||
+        5
+    );
     const activeListings = Number(
-      subscriptionQuota?.current_active_listings !== undefined
+      subscriptionQuota?.active_listings_count !== undefined
+        ? subscriptionQuota.active_listings_count
+        : subscriptionQuota?.current_active_listings !== undefined
         ? subscriptionQuota.current_active_listings
         : stats.activeProperties
+    );
+    const pausedListings = Number(
+      subscriptionQuota?.paused_listings_count !== undefined
+        ? subscriptionQuota.paused_listings_count
+        : stats.pausedProperties
     );
     const quotaPct = Math.min(100, Math.round((activeListings / maxQuota) * 100));
     const availableBoosts = Number(
@@ -348,12 +386,14 @@ export default function Dashboard() {
     return {
       planName,
       planCode,
+      planExpiresAt,
       maxQuota,
       activeListings,
+      pausedListings,
       quotaPct,
       availableBoosts,
     };
-  }, [subscriptionQuota, user, stats.activeProperties]);
+  }, [subscriptionQuota, user, stats.activeProperties, stats.pausedProperties]);
 
   const filteredRecentVisits = useMemo(() => {
     const sorted = [...visits].sort(
@@ -373,8 +413,34 @@ export default function Dashboard() {
   const recentProperties = useMemo(() => {
     return [...allProperties]
       .sort((a, b) => new Date(b.created_at || 0) - new Date(a.created_at || 0))
-      .slice(0, 3);
+      .slice(0, 6);
   }, [allProperties]);
+
+  // ------------------ GESTION PAUSE / RÉACTIVATION D'ANNONCE ------------------
+  const handleTogglePropertyPause = async (prop, targetStatus) => {
+    if (!prop) return;
+    const targetId = prop.entity_id || prop.id;
+    try {
+      await api.patch(`/properties/${targetId}/status`, { status: targetStatus });
+      dispatch(fetchMyProperties());
+      const [updatedQuota, updatedStatus] = await Promise.all([
+        api.get('/subscriptions/current').catch(() => null),
+        api.get('/user/subscription-status').catch(() => null),
+      ]);
+      if (updatedQuota?.data || updatedStatus?.data) {
+        setSubscriptionQuota({
+          ...(updatedQuota?.data || {}),
+          ...(updatedStatus?.data || {}),
+        });
+      }
+    } catch (err) {
+      alert(
+        err.response?.data?.message ||
+          err.response?.data?.error ||
+          "Limite du plan atteinte. Mettez d'abord en pause une annonce active ou passez à un Plan Pro."
+      );
+    }
+  };
 
   // ------------------ ACTION BOOST 7 JOURS ------------------
   const handleExecuteBoost = async (prop) => {
@@ -599,85 +665,17 @@ export default function Dashboard() {
         )}
 
         {/* ========================================================= */}
-        {/* WIDGET : MON PLAN ACTUEL & GESTION DES QUOTAS / BOOSTS   */}
+        {/* WIDGET : MON PLAN ACTUEL, DÉCOMPTE & GESTION DES QUOTAS   */}
         {/* ========================================================= */}
-        <section className="bg-white rounded-3xl p-5 sm:p-6 border border-[#E7E8E3] shadow-xs">
-          <div className="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-6">
-            {/* Informations Plan & Jauge de Quota */}
-            <div className="flex-1 space-y-3">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex items-center gap-2">
-                  <span className="px-3 py-1 rounded-xl bg-[#123C32] text-[#E5C78B] text-xs font-black uppercase tracking-wider shadow-xs">
-                    {planInfo.planName}
-                  </span>
-                  <span className="text-xs font-bold text-slate-500">
-                    Abonnement actif
-                  </span>
-                </div>
-                <Link
-                  to="/subscriptions"
-                  className="inline-flex items-center gap-1.5 text-xs font-extrabold text-[#123C32] hover:text-[#28665A] hover:underline"
-                >
-                  <span>Changer de forfait</span>
-                  <ArrowRight className="w-3.5 h-3.5" />
-                </Link>
-              </div>
-
-              {/* Jauge de quota */}
-              <div className="space-y-1.5">
-                <div className="flex items-center justify-between text-xs">
-                  <span className="font-bold text-slate-700">
-                    Jauge de quota : <strong className="text-slate-900 font-black">{planInfo.activeListings} / {planInfo.maxQuota} annonces publiées</strong> ({planInfo.planName})
-                  </span>
-                  <span className={`font-extrabold ${planInfo.quotaPct >= 100 ? 'text-rose-600' : 'text-slate-500'}`}>
-                    {planInfo.quotaPct}% utilisé
-                  </span>
-                </div>
-                <div className="h-3 w-full bg-slate-100 rounded-full overflow-hidden p-0.5 border border-slate-200/60">
-                  <div
-                    className={`h-full rounded-full transition-all duration-500 ${
-                      planInfo.quotaPct >= 100
-                        ? 'bg-rose-500'
-                        : planInfo.quotaPct >= 80
-                        ? 'bg-amber-500'
-                        : 'bg-gradient-to-r from-[#123C32] to-[#28665A]'
-                    }`}
-                    style={{ width: `${planInfo.quotaPct}%` }}
-                  />
-                </div>
-              </div>
-            </div>
-
-            {/* Séparateur sur grand écran */}
-            <div className="hidden lg:block w-px h-16 bg-slate-200" />
-
-            {/* Solde des Boosts */}
-            <div className="lg:w-80 bg-[#F8F6F0] p-4 rounded-2xl border border-[#123C32]/10 flex items-center justify-between gap-4">
-              <div className="flex items-center gap-3">
-                <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-amber-400 to-orange-500 text-white flex items-center justify-center font-black shadow-md shadow-amber-500/20 shrink-0">
-                  <Zap className="w-5 h-5 fill-current" />
-                </div>
-                <div>
-                  <p className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">
-                    Solde de boosts
-                  </p>
-                  <p className="text-sm sm:text-base font-black text-slate-900">
-                    {planInfo.availableBoosts} Boost{planInfo.availableBoosts > 1 ? 's' : ''} disponible{planInfo.availableBoosts > 1 ? 's' : ''}
-                  </p>
-                  <p className="text-[11px] font-medium text-slate-500">
-                    7 jours/boost de mise en avant
-                  </p>
-                </div>
-              </div>
-              <Link
-                to="/subscriptions"
-                className="px-3 py-2 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-[#123C32] text-xs font-black shadow-2xs transition shrink-0"
-              >
-                Recharger
-              </Link>
-            </div>
-          </div>
-        </section>
+        <PlanCountdownBanner
+          planType={planInfo.planCode}
+          planName={planInfo.planName}
+          planExpiresAt={planInfo.planExpiresAt}
+          maxListings={planInfo.maxQuota}
+          activeListings={planInfo.activeListings}
+          pausedListings={planInfo.pausedListings}
+          availableBoosts={planInfo.availableBoosts}
+        />
 
         {/* ========================================================= */}
         {/* 2. INDICATEURS CLÉS DE PERFORMANCE (KPI)                  */}
@@ -1186,6 +1184,30 @@ export default function Dashboard() {
             </Link>
           </div>
 
+          {/* Alerte informative si des annonces sont mises en pause suite au retour au Plan Gratuit */}
+          {planInfo.pausedListings > 0 && (
+            <div className="mx-5 mt-4 p-4 rounded-2xl bg-amber-50 border border-amber-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="flex items-start gap-3">
+                <PauseCircle className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
+                <div>
+                  <p className="text-xs sm:text-sm font-extrabold text-amber-900">
+                    {planInfo.pausedListings} annonce{planInfo.pausedListings > 1 ? 's' : ''} en pause (Limite du plan gratuit atteinte)
+                  </p>
+                  <p className="text-xs text-amber-800 mt-0.5">
+                    Choisissez librement quelles {planInfo.maxQuota} annonces garder actives en mettant en pause une annonce en ligne avant d&apos;en réactiver une autre, ou renouvelez votre abonnement Pro.
+                  </p>
+                </div>
+              </div>
+              <Link
+                to="/subscriptions"
+                className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#123C32] hover:bg-[#28665A] text-[#E5C78B] text-xs font-black transition shrink-0"
+              >
+                <Sparkles className="w-3.5 h-3.5" />
+                <span>Renouveler mon plan</span>
+              </Link>
+            </div>
+          )}
+
           {recentProperties.length === 0 ? (
             <div className="py-14 px-4 text-center">
               <div className="mb-3 flex justify-center">
@@ -1213,6 +1235,14 @@ export default function Dashboard() {
                 const imageUrl = getPropertyCoverImage(property);
                 const priceInfo = formatPropertyPrice(property);
                 const badge = getListingBadge(property);
+                const isPaused = property.status === 'paused';
+                const isActive =
+                  (property.status === 'published' ||
+                    property.status === 'active' ||
+                    (!property.status && property.is_available !== false)) &&
+                  property.status !== 'sold' &&
+                  property.status !== 'archived' &&
+                  !isPaused;
                 const detailRoute = property.is_dedicated_rental
                   ? `/rentals/${property.id}`
                   : `/properties/${property.id}`;
@@ -1221,14 +1251,18 @@ export default function Dashboard() {
                   <div
                     key={property.id}
                     onClick={() => navigate(detailRoute)}
-                    className="group p-5 transition hover:bg-[#F8F6F0]/60 flex flex-col justify-between cursor-pointer"
+                    className={`group p-5 transition hover:bg-[#F8F6F0]/60 flex flex-col justify-between cursor-pointer ${
+                      isPaused ? 'bg-amber-50/30' : ''
+                    }`}
                   >
                     <div>
                       <div className="relative h-48 overflow-hidden rounded-2xl bg-slate-100">
                         <img
                           src={imageUrl}
                           alt={property.title || 'Logement'}
-                          className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
+                          className={`h-full w-full object-cover transition duration-500 group-hover:scale-105 ${
+                            isPaused ? 'grayscale-[35%] opacity-85' : ''
+                          }`}
                           loading="lazy"
                         />
 
@@ -1243,6 +1277,8 @@ export default function Dashboard() {
                             className={`rounded-full px-2.5 py-1 text-[10px] font-extrabold backdrop-blur-xs ${
                               property.status === 'sold'
                                 ? 'bg-rose-600 text-white'
+                                : isPaused
+                                ? 'bg-amber-500 text-slate-950'
                                 : property.status === 'archived'
                                 ? 'bg-slate-700 text-white'
                                 : property.is_available !== false
@@ -1252,6 +1288,8 @@ export default function Dashboard() {
                           >
                             {property.status === 'sold'
                               ? 'Vendu'
+                              : isPaused
+                              ? 'En pause'
                               : property.status === 'archived'
                               ? 'Archivé'
                               : property.is_available !== false
@@ -1261,10 +1299,14 @@ export default function Dashboard() {
                         </div>
 
                         {property.is_boosted && (
-                          <span className="absolute right-3 top-3 rounded-full px-2.5 py-1 text-[10px] font-extrabold bg-[#E5C78B] text-[#123C32] shadow-sm flex items-center gap-1 z-10">
-                            <Zap className="w-3 h-3 fill-current" />
-                            <span>À la Une</span>
-                          </span>
+                          <div className="absolute right-3 top-3 z-10">
+                            <BoostCountdown
+                              boostedUntil={property.boosted_until || property.boost_expires_at}
+                              variant="compact"
+                              onReboost={() => setBoostConfirmProperty(property)}
+                              showReboostButton={false}
+                            />
+                          </div>
                         )}
                       </div>
 
@@ -1280,6 +1322,28 @@ export default function Dashboard() {
                               .join(', ') || 'Abidjan'}
                           </span>
                         </p>
+
+                        {/* Badge explicite si l'annonce a été mise en pause suite à la limite du plan gratuit */}
+                        {isPaused && (
+                          <div className="mt-2.5 p-2.5 rounded-xl bg-amber-100/80 border border-amber-300 text-amber-900 text-[11px] font-extrabold flex items-center justify-between gap-2">
+                            <div className="flex items-center gap-1.5">
+                              <PauseCircle className="w-3.5 h-3.5 text-amber-700 shrink-0" />
+                              <span>En pause (Limite du plan gratuit atteinte)</span>
+                            </div>
+                          </div>
+                        )}
+
+                        {/* Décompte du boost en temps réel */}
+                        {property.is_boosted && (
+                          <div className="mt-2.5">
+                            <BoostCountdown
+                              boostedUntil={property.boosted_until || property.boost_expires_at}
+                              variant="card"
+                              onReboost={() => setBoostConfirmProperty(property)}
+                              showReboostButton={false}
+                            />
+                          </div>
+                        )}
                       </div>
                     </div>
 
@@ -1294,23 +1358,61 @@ export default function Dashboard() {
                       </div>
 
                       <div className="flex items-center gap-1.5 shrink-0">
-                        <button
-                          type="button"
-                          onClick={(e) => {
-                            e.preventDefault();
-                            e.stopPropagation();
-                            setBoostConfirmProperty(property);
-                          }}
-                          className={`px-3 py-1.5 rounded-xl text-xs font-extrabold transition flex items-center gap-1 cursor-pointer ${
-                            property.is_boosted
-                              ? 'bg-[#E5C78B] text-[#123C32] shadow-2xs'
-                              : 'bg-[#123C32] hover:bg-[#28665A] text-[#E5C78B]'
-                          }`}
-                          title="Consommer 1 boost pour mettre en avant ce bien pendant 7 jours"
-                        >
-                          <Zap className="w-3 h-3 fill-current" />
-                          <span>{property.is_boosted ? 'Prolonger (7j)' : 'Booster (7j)'}</span>
-                        </button>
+                        {!property.is_dedicated_rental && isPaused && (
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.preventDefault();
+                              e.stopPropagation();
+                              handleTogglePropertyPause(property, 'published');
+                            }}
+                            className="px-2.5 py-1.5 rounded-xl text-xs font-extrabold bg-emerald-600 hover:bg-emerald-700 text-white transition flex items-center gap-1 cursor-pointer shadow-2xs"
+                            title="Réactiver cette annonce (si votre quota de 5 annonces le permet)"
+                          >
+                            <PlayCircle className="w-3.5 h-3.5" />
+                            <span>Activer</span>
+                          </button>
+                        )}
+
+                        {!property.is_dedicated_rental && isActive && planInfo.pausedListings > 0 && (
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.preventDefault();
+                              e.stopPropagation();
+                              handleTogglePropertyPause(property, 'paused');
+                            }}
+                            className="px-2.5 py-1.5 rounded-xl text-xs font-bold bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300 transition flex items-center gap-1 cursor-pointer"
+                            title="Mettre en pause cette annonce pour libérer 1 place dans votre quota"
+                          >
+                            <PauseCircle className="w-3.5 h-3.5" />
+                            <span>Pause</span>
+                          </button>
+                        )}
+
+                        {!isPaused && (
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.preventDefault();
+                              e.stopPropagation();
+                              setBoostConfirmProperty(property);
+                            }}
+                            className={`px-3 py-1.5 rounded-xl text-xs font-extrabold transition flex items-center gap-1 cursor-pointer ${
+                              property.is_boosted
+                                ? 'bg-[#E5C78B] hover:brightness-105 text-[#123C32] shadow-2xs font-black'
+                                : 'bg-[#123C32] hover:bg-[#28665A] text-[#E5C78B]'
+                            }`}
+                            title={
+                              property.is_boosted
+                                ? 'Prolonger la visibilité de cette annonce de 7 jours'
+                                : 'Consommer 1 boost pour mettre en avant ce bien pendant 7 jours'
+                            }
+                          >
+                            <Zap className="w-3 h-3 fill-current" />
+                            <span>{property.is_boosted ? 'Prolonger le boost' : 'Booster (7j)'}</span>
+                          </button>
+                        )}
 
                         {!property.is_dedicated_rental && (
                           <button
