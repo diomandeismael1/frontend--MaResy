@@ -152,7 +152,7 @@ export default function PropertyCard({
       `}
     >
       {/* 1. IMAGE DE COUVERTURE AVEC MINI-CARROUSEL & BADGES HARMONISÉS */}
-      <div className={`relative ${compact ? 'h-28 sm:h-44' : 'h-28 sm:h-56'} w-full overflow-hidden bg-slate-200`}>
+      <div className={`relative ${compact ? 'h-32 sm:h-44' : 'h-36 sm:h-56'} w-full overflow-hidden bg-slate-200`}>
         {activeImageUrl ? (
           <img
             src={activeImageUrl}
@@ -166,25 +166,25 @@ export default function PropertyCard({
           />
         ) : (
           <div className="w-full h-full flex flex-col items-center justify-center bg-gradient-to-br from-[#F8F6F0] to-[#E7E8E3] text-slate-400">
-            <ImageOff className="w-6 h-6 sm:w-10 sm:h-10 mb-1 sm:mb-2 stroke-[1.5]" />
-            <span className="text-[9px] sm:text-[11px] font-medium text-slate-400">Photo indisponible</span>
+            <ImageOff className="w-7 h-7 sm:w-10 sm:h-10 mb-1 sm:mb-2 stroke-[1.5]" />
+            <span className="text-[10px] sm:text-[11px] font-medium text-slate-400">Photo indisponible</span>
           </div>
         )}
 
         {/* Dégradé subtil en bas de l'image pour la lisibilité des badges */}
-        <div className="absolute inset-x-0 bottom-0 h-10 sm:h-16 bg-gradient-to-t from-black/50 via-black/15 to-transparent pointer-events-none" />
+        <div className="absolute inset-x-0 bottom-0 h-12 sm:h-16 bg-gradient-to-t from-black/55 via-black/15 to-transparent pointer-events-none" />
 
         {/* BADGES SUPÉRIEURS GAUCHE (Catégorie + À la Une) */}
-        <div className="absolute top-1.5 sm:top-3 left-1.5 sm:left-3 flex flex-wrap items-center gap-1 sm:gap-1.5 z-10 pr-8 sm:pr-12">
+        <div className="absolute top-2 sm:top-3 left-2 sm:left-3 flex flex-wrap items-center gap-1 sm:gap-1.5 z-10 pr-9 sm:pr-12">
           <span
-            className={`px-1.5 py-0.5 sm:px-3 sm:py-1 rounded-full text-[9px] sm:text-[11px] font-extrabold text-white shadow-xs backdrop-blur-xs select-none truncate max-w-[75px] sm:max-w-none ${badgeConfig.bgClass}`}
+            className={`px-2 py-0.5 sm:px-3 sm:py-1 rounded-full text-[10px] sm:text-[11px] font-extrabold text-white shadow-xs backdrop-blur-xs select-none truncate max-w-[110px] sm:max-w-none ${badgeConfig.bgClass}`}
           >
             <span className="sm:hidden">{badgeConfig.shortLabel || badgeConfig.label}</span>
             <span className="hidden sm:inline">{compact ? badgeConfig.shortLabel : badgeConfig.label}</span>
           </span>
 
           {property?.is_boosted && (
-            <span className="p-1 sm:px-2.5 sm:py-1 rounded-full text-[9px] sm:text-[10px] font-extrabold bg-amber-500 text-white flex items-center gap-0.5 sm:gap-1 shadow-xs select-none">
+            <span className="px-1.5 py-0.5 sm:px-2.5 sm:py-1 rounded-full text-[9px] sm:text-[10px] font-extrabold bg-amber-500 text-white flex items-center gap-0.5 sm:gap-1 shadow-xs select-none">
               <Zap className="w-2.5 h-2.5 sm:w-3 sm:h-3 fill-current" />
               <span className="hidden sm:inline">À la Une</span>
             </span>
@@ -193,7 +193,7 @@ export default function PropertyCard({
 
         {/* PASTILLE DE RÉDUCTION TARIFAIRE */}
         {(property?.discount_percentage || property?.discount_rate || property?.reduction_percentage) && (
-          <span className="absolute top-1.5 right-8 sm:top-3 sm:right-14 text-[8px] sm:text-[11px] font-extrabold px-1 sm:px-2.5 py-0.5 sm:py-1 rounded-full shadow-xs bg-[#E5C78B] text-[#123C32] select-none z-10 border border-[#C9A867]/50">
+          <span className="absolute top-2 right-10 sm:top-3 sm:right-14 text-[9px] sm:text-[11px] font-extrabold px-1.5 sm:px-2.5 py-0.5 sm:py-1 rounded-full shadow-xs bg-[#E5C78B] text-[#123C32] select-none z-10 border border-[#C9A867]/50">
             -{property.discount_percentage || property.discount_rate || property.reduction_percentage}%
           </span>
         )}
@@ -204,18 +204,18 @@ export default function PropertyCard({
           aria-label={isFavorite ? 'Retirer des favoris' : 'Ajouter aux favoris'}
           onClick={handleToggleFavorite}
           className={`
-            absolute top-1.5 right-1.5 sm:top-3 sm:right-3 w-6 h-6 sm:w-9 sm:h-9 rounded-full
+            absolute top-2 right-2 sm:top-3 sm:right-3 w-7 h-7 sm:w-9 sm:h-9 rounded-full
             backdrop-blur-md flex items-center justify-center
             shadow-xs transition-all duration-200 active:scale-90 z-10 cursor-pointer
             ${
               isFavorite
                 ? 'bg-rose-50/95 border border-rose-200 text-rose-500 shadow-rose-500/10'
-                : 'bg-white/85 hover:bg-white text-slate-700 hover:text-rose-500'
+                : 'bg-white/90 hover:bg-white text-slate-700 hover:text-rose-500'
             }
           `}
         >
           <Heart
-            className={`w-3 h-3 sm:w-4 sm:h-4 transition-transform duration-200 ${
+            className={`w-3.5 h-3.5 sm:w-4 sm:h-4 transition-transform duration-200 ${
               isFavorite ? 'fill-rose-500 text-rose-500 scale-110' : 'hover:scale-110'
             }`}
           />
@@ -299,12 +299,12 @@ export default function PropertyCard({
       </div>
 
       {/* 2. CORPS DE LA CARTE (HARMONISÉ AVEC LE PROFIL PROPRIÉTAIRE) */}
-      <div className="p-2 sm:p-5 flex-1 flex flex-col justify-between space-y-2 sm:space-y-4">
+      <div className="p-3 sm:p-5 flex-1 flex flex-col justify-between space-y-2.5 sm:space-y-4">
         <div className="space-y-1 sm:space-y-1.5">
           {/* Localisation émeraude + Accès rapide vitrine propriétaire */}
           <div className="flex items-center justify-between gap-1 sm:gap-2">
-            <div className="flex items-center gap-1 text-[10px] sm:text-xs font-bold text-emerald-700 min-w-0">
-              <MapPin className="w-2.5 h-2.5 sm:w-3.5 sm:h-3.5 shrink-0 text-emerald-600" />
+            <div className="flex items-center gap-1 text-[11px] sm:text-xs font-bold text-emerald-700 min-w-0">
+              <MapPin className="w-3 h-3 sm:w-3.5 sm:h-3.5 shrink-0 text-emerald-600" />
               <span className="truncate" title={locationLine}>
                 {locationLine}
               </span>
@@ -326,7 +326,7 @@ export default function PropertyCard({
             )}
           </div>
 
-          <h3 className="font-bold sm:font-extrabold text-slate-900 text-xs sm:text-base line-clamp-1 group-hover:text-[#123C32] transition-colors leading-tight">
+          <h3 className="font-extrabold text-slate-900 text-[13px] sm:text-base line-clamp-2 sm:line-clamp-1 group-hover:text-[#123C32] transition-colors leading-snug">
             {property?.title || 'Logement sans titre'}
           </h3>
 
@@ -382,34 +382,34 @@ export default function PropertyCard({
         </div>
 
         {/* 3. PIED DE CARTE : PRIX, CARACTÉRISTIQUES & BOUTONS D'ACTION HARMONISÉS */}
-        <div className="space-y-1.5 sm:space-y-3 pt-1.5 sm:pt-3 border-t border-slate-100">
+        <div className="space-y-2 sm:space-y-3 pt-2 sm:pt-3 border-t border-slate-100">
           {/* Ligne Prix & Caractéristiques */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 sm:gap-2">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 sm:gap-2">
             <div className="min-w-0">
-              <span className="text-xs sm:text-lg font-black text-[#123C32] truncate block leading-tight">
+              <span className="text-sm sm:text-lg font-black text-[#123C32] truncate block leading-tight">
                 {priceData.formattedAmount}
               </span>
-              <span className="text-[9px] sm:text-xs font-bold text-slate-500 block leading-tight truncate">
+              <span className="text-[10px] sm:text-xs font-bold text-slate-500 block leading-tight truncate">
                 {priceData.label}
               </span>
             </div>
 
-            <div className="flex items-center gap-1.5 sm:gap-2.5 text-[9px] sm:text-xs text-slate-600 font-medium sm:font-semibold shrink-0">
+            <div className="flex items-center gap-2 sm:gap-2.5 text-[11px] sm:text-xs text-slate-600 font-semibold shrink-0">
               {specs.rooms && (
                 <span className="inline-flex items-center gap-0.5" title={`${specs.rooms} pièce(s)`}>
-                  <BedDouble className="w-2.5 h-2.5 sm:w-3.5 sm:h-3.5 text-slate-400" />
+                  <BedDouble className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-slate-400" />
                   <span>{specs.rooms}p</span>
                 </span>
               )}
               {specs.bathrooms && (
                 <span className="inline-flex items-center gap-0.5" title={`${specs.bathrooms} salle(s) de bain`}>
-                  <ShowerHead className="w-2.5 h-2.5 sm:w-3.5 sm:h-3.5 text-slate-400" />
+                  <ShowerHead className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-slate-400" />
                   <span>{specs.bathrooms}</span>
                 </span>
               )}
               {specs.surface && (
                 <span className="inline-flex items-center gap-0.5" title={`Superficie : ${specs.surface} m²`}>
-                  <Maximize2 className="w-2.5 h-2.5 sm:w-3.5 sm:h-3.5 text-slate-400" />
+                  <Maximize2 className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-slate-400" />
                   <span>{specs.surface.toLocaleString('fr-FR')}m²</span>
                 </span>
               )}
@@ -417,7 +417,7 @@ export default function PropertyCard({
           </div>
 
           {/* Barre d'actions : Bouton Principal IMOYA + Bouton WhatsApp direct */}
-          <div className="flex items-center gap-1 sm:gap-2">
+          <div className="flex items-center gap-1.5 sm:gap-2">
             <button
               type="button"
               disabled={isUnavailable}
@@ -431,7 +431,7 @@ export default function PropertyCard({
                 }
               }}
               className={`
-                flex-1 py-1.5 sm:py-2.5 px-1 sm:px-3 rounded-lg sm:rounded-xl text-[10px] sm:text-xs font-extrabold transition cursor-pointer truncate text-center
+                flex-1 py-2 sm:py-2.5 px-2.5 sm:px-3 rounded-xl text-[11px] sm:text-xs font-extrabold transition cursor-pointer truncate text-center
                 ${
                   property?.status === 'sold'
                     ? 'bg-slate-300 text-slate-600 cursor-not-allowed'
@@ -449,7 +449,7 @@ export default function PropertyCard({
                 ? badgeConfig.btnText
                 : (
                   <>
-                    <span className="sm:hidden">Détails</span>
+                    <span className="sm:hidden">Voir</span>
                     <span className="hidden sm:inline">Voir les détails</span>
                   </>
                 )}
@@ -462,9 +462,9 @@ export default function PropertyCard({
                 rel="noopener noreferrer"
                 onClick={(e) => e.stopPropagation()}
                 title="Contacter sur WhatsApp pour cette offre"
-                className="inline-flex items-center justify-center gap-1 py-1.5 sm:py-2.5 px-2 sm:px-3.5 rounded-lg sm:rounded-xl bg-[#25D366] hover:bg-[#1ebe5d] text-white text-[10px] sm:text-xs font-extrabold transition shadow-xs active:scale-95 shrink-0"
+                className="inline-flex items-center justify-center gap-1 py-2 sm:py-2.5 px-2.5 sm:px-3.5 rounded-xl bg-[#25D366] hover:bg-[#1ebe5d] text-white text-[11px] sm:text-xs font-extrabold transition shadow-xs active:scale-95 shrink-0"
               >
-                <MessageCircle className="w-3.5 h-3.5 sm:w-4 sm:h-4 fill-current shrink-0" />
+                <MessageCircle className="w-4 h-4 fill-current shrink-0" />
                 <span className="hidden md:inline">WhatsApp</span>
               </a>
             )}

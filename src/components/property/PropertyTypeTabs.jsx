@@ -45,7 +45,7 @@ export default function PropertyTypeTabs({ activeType, onChange }) {
   ];
 
   return (
-    <div className="bg-slate-100 p-1.5 rounded-2xl flex md:grid md:grid-cols-4 gap-1.5 max-w-4xl mx-auto mb-8 shadow-inner items-center">
+    <div className="bg-slate-100 p-1.5 rounded-2xl flex md:grid md:grid-cols-4 gap-1.5 max-w-4xl mx-auto shadow-inner items-center">
       {options.map((option) => {
         const isActive = activeType === option.id;
 

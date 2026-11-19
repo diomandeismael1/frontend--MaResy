@@ -230,19 +230,29 @@ export default function Home() {
     setPropertyType(type);
     setFilters(INITIAL_FILTERS);
     setCurrentPage(1);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const handlePageChange = (page) => {
     setCurrentPage(page);
-    window.scrollTo({ top: 280, behavior: 'smooth' });
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const headerInfo = HEADER_CONFIG[propertyType] || HEADER_CONFIG.rentals;
 
   return (
-    <div className="max-w-7xl mx-auto px-2 sm:px-6 lg:px-8 py-4 sm:py-8">
-      {/* ── SÉLECTEUR D'ONGLETS DE CATÉGORIES ── */}
-      <PropertyTypeTabs activeType={propertyType} onChange={handleTypeChange} />
+    <>
+      {/* ── SÉLECTEUR D'ONGLETS DE CATÉGORIES (TOUJOURS VISIBLE EN HAUT) ── */}
+      <div
+        className="sticky z-40 bg-surface/95 backdrop-blur-md border-b border-border-soft/80 shadow-xs"
+        style={{ top: 'calc(5rem + env(safe-area-inset-top, 0px))' }}
+      >
+        <div className="max-w-7xl mx-auto px-2 sm:px-6 lg:px-8 py-2.5 sm:py-3">
+          <PropertyTypeTabs activeType={propertyType} onChange={handleTypeChange} />
+        </div>
+      </div>
+
+      <div className="max-w-7xl mx-auto px-2 sm:px-6 lg:px-8 py-4 sm:py-6">
 
       {/* ── EN-TÊTE & COMMUTATEUR LISTE / CARTE ── */}
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-6">
@@ -346,7 +356,9 @@ export default function Home() {
       {!loading && !error && (
         <>
           {view === 'map' ? (
-            <UnifiedPropertyMap properties={filteredProperties} height="650px" />
+            <div className="relative z-0">
+              <UnifiedPropertyMap properties={filteredProperties} height="650px" />
+            </div>
           ) : filteredProperties.length === 0 ? (
             <div className="text-center py-20 px-4 bg-slate-50/70 border border-dashed border-slate-200 rounded-3xl">
               <div className="w-16 h-16 mx-auto mb-4 bg-white rounded-2xl shadow-sm flex items-center justify-center text-slate-400">
@@ -391,7 +403,7 @@ export default function Home() {
                     </span>
                   </div>
 
-                  <div className="grid grid-cols-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-2 sm:gap-6">
+                  <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-6">
                     {filteredProperties
                       .filter((p) => p.is_boosted)
                       .map((p) => (
@@ -408,7 +420,7 @@ export default function Home() {
                     ? "Toutes les annonces"
                     : "Annonces disponibles"}
                 </h2>
-                <div className="grid grid-cols-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-2 sm:gap-6">
+                <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-6">
                   {paginatedProperties.map((p) => (
                     <PropertyCard key={p.id} property={p} />
                   ))}
@@ -473,6 +485,7 @@ export default function Home() {
           )}
         </>
       )}
-    </div>
+      </div>
+    </>
   );
 }
