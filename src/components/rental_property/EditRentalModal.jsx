@@ -1,8 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useDispatch } from 'react-redux';
-import { Home, X, RefreshCw, AlertTriangle, CheckCircle2, Camera, Image as ImageIcon, History } from 'lucide-react';
+import { Home, X, AlertTriangle, CheckCircle2, Camera, Image as ImageIcon } from 'lucide-react';
 import { updateRentalProperty } from '../../features/properties/myRentalPropertiesSlice';
-import VersionHistoryModal from '../common/VersionHistoryModal';
 import ImageManagerModal from '../common/ImageManagerModal';
 
 export default function EditRentalModal({ isOpen, onClose, property, onUpdated }) {
@@ -28,7 +27,6 @@ export default function EditRentalModal({ isOpen, onClose, property, onUpdated }
   const [loading, setLoading] = useState(false);
   const [localError, setLocalError] = useState('');
   const [successMsg, setSuccessMsg] = useState('');
-  const [showHistory, setShowHistory] = useState(false);
   const [showPhotosManager, setShowPhotosManager] = useState(false);
   const [currentImages, setCurrentImages] = useState([]);
 
@@ -106,7 +104,7 @@ export default function EditRentalModal({ isOpen, onClose, property, onUpdated }
       const resultAction = await dispatch(updateRentalProperty({ id: property.id, data: payload }));
       
       if (updateRentalProperty.fulfilled.match(resultAction)) {
-        setSuccessMsg('Logement mensuel mis à jour (nouvelle version active) !');
+        setSuccessMsg('Logement mensuel mis à jour avec succès !');
         if (onUpdated) onUpdated(resultAction.payload);
         setTimeout(() => {
           setSuccessMsg('');
@@ -132,14 +130,6 @@ export default function EditRentalModal({ isOpen, onClose, property, onUpdated }
               <Home className="w-6 h-6 text-white" />
               <div>
                 <h2 className="text-xl font-bold">Modifier la location mensuelle</h2>
-                <div className="flex items-center gap-2 mt-0.5">
-                  <span className="text-xs bg-white/20 px-2 py-0.5 rounded-md font-semibold">
-                    Version active : v{property.version || 1}
-                  </span>
-                  <span className="text-xs text-blue-100">
-                    ID: {property.entity_id || property.id}
-                  </span>
-                </div>
               </div>
             </div>
             <button
@@ -148,21 +138,6 @@ export default function EditRentalModal({ isOpen, onClose, property, onUpdated }
               className="w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white transition"
             >
               <X className="w-5 h-5" />
-            </button>
-          </div>
-
-          {/* BANNER VERSIONING */}
-          <div className="bg-blue-50 border-b border-blue-100 px-6 py-2.5 flex items-center justify-between text-xs text-blue-800">
-            <div className="flex items-center gap-2">
-              <RefreshCw className="w-3.5 h-3.5 text-blue-600" />
-              <span>Versionnage : Conservation des 2 dernières versions consécutives en BDD.</span>
-            </div>
-            <button
-              type="button"
-              onClick={() => setShowHistory(true)}
-              className="ml-2 whitespace-nowrap font-bold text-blue-900 underline hover:text-blue-700"
-            >
-              Voir versions
             </button>
           </div>
 
@@ -362,14 +337,7 @@ export default function EditRentalModal({ isOpen, onClose, property, onUpdated }
           </form>
 
           {/* FOOTER */}
-          <div className="px-6 py-4 bg-slate-50 border-t border-slate-100 flex items-center justify-between">
-            <button
-              type="button"
-              onClick={() => setShowHistory(true)}
-              className="text-xs font-semibold text-slate-500 hover:text-slate-800 flex items-center gap-1.5"
-            >
-              <History className="w-4 h-4" /> Historique des versions
-            </button>
+          <div className="px-6 py-4 bg-slate-50 border-t border-slate-100 flex items-center justify-end">
             <div className="flex items-center gap-3">
               <button
                 type="button"
@@ -384,19 +352,12 @@ export default function EditRentalModal({ isOpen, onClose, property, onUpdated }
                 disabled={loading}
                 className="px-6 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold text-sm shadow-md shadow-blue-200 transition disabled:opacity-50"
               >
-                {loading ? 'Enregistrement...' : `Enregistrer (V${(property.version || 1) + 1})`}
+                {loading ? 'Enregistrement...' : 'Enregistrer'}
               </button>
             </div>
           </div>
         </div>
       </div>
-
-      <VersionHistoryModal
-        isOpen={showHistory}
-        onClose={() => setShowHistory(false)}
-        title={`Historique de : ${property.title}`}
-        historyEndpoint={`/rentals/${property.entity_id || property.id}/history`}
-      />
 
       <ImageManagerModal
         isOpen={showPhotosManager}

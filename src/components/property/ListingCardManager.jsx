@@ -11,7 +11,6 @@ import {
   RefreshCw,
   Edit,
   Camera,
-  History,
   ExternalLink,
   HelpCircle,
   CheckCircle2,
@@ -160,10 +159,6 @@ export default function ListingCardManager({
                 {currentProp.status}
               </span>
             )}
-
-            <span className="text-[10px] font-bold px-2 py-0.5 rounded-lg bg-slate-900 text-white">
-              v{currentProp.version || 1}
-            </span>
           </div>
 
           {/* Boutons de changement de statut */}
@@ -365,18 +360,6 @@ export default function ListingCardManager({
               >
                 <Camera className="w-3 h-3 text-pink-600" />
                 <span>Photos {currentProp.images?.length > 0 && `(${currentProp.images.length})`}</span>
-              </button>
-            )}
-
-            {onViewHistory && (
-              <button
-                type="button"
-                onClick={() => onViewHistory(currentProp)}
-                className="text-[11px] font-semibold px-2 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 transition flex items-center gap-1"
-                title="Consulter l'historique des modifications"
-              >
-                <History className="w-3 h-3 text-slate-500" />
-                <span>Versions</span>
               </button>
             )}
           </div>

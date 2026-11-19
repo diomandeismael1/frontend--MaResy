@@ -5,7 +5,6 @@ import api, { BACKEND_URL } from '../services/api';
 import { toggleFavorite } from '../features/favorites/favoriteSlice';
 import VisitRequestModal from '../components/rental_property/VisitRequestModal';
 import EditRentalModal from '../components/rental_property/EditRentalModal';
-import VersionHistoryModal from '../components/common/VersionHistoryModal';
 import ImageManagerModal from '../components/common/ImageManagerModal';
 import BoostModal from '../components/property/BoostModal';
 import BoostCountdown from '../components/properties/BoostCountdown';
@@ -81,7 +80,6 @@ export default function RentalDetailPage() {
   // État d'ouverture des modals
   const [isVisitModalOpen, setIsVisitModalOpen] = useState(false);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
-  const [isHistoryModalOpen, setIsHistoryModalOpen] = useState(false);
   const [isPhotosModalOpen, setIsPhotosModalOpen] = useState(false);
   const [isBoostModalOpen, setIsBoostModalOpen] = useState(false);
 
@@ -165,11 +163,11 @@ export default function RentalDetailPage() {
   const images =
     rental.images && rental.images.length > 0
       ? rental.images.map((img) => {
-          const url = typeof img === 'string' ? img : img.url || img.image_url;
-          return url?.startsWith('http')
-            ? url
-            : `${BACKEND_URL}${url?.startsWith('/') ? '' : '/'}${url}`;
-        })
+        const url = typeof img === 'string' ? img : img.url || img.image_url;
+        return url?.startsWith('http')
+          ? url
+          : `${BACKEND_URL}${url?.startsWith('/') ? '' : '/'}${url}`;
+      })
       : ['https://images.unsplash.com/photo-1560448204-e02f11c3d0e2?auto=format&fit=crop&w=1200&q=80'];
 
   // Normalisation des Amenities
@@ -240,11 +238,10 @@ export default function RentalDetailPage() {
               <button
                 type="button"
                 onClick={() => setIsBoostModalOpen(true)}
-                className={`px-3 py-2 rounded-xl text-xs font-bold transition flex items-center gap-1.5 shadow-sm cursor-pointer ${
-                  rental.is_boosted
+                className={`px-3 py-2 rounded-xl text-xs font-bold transition flex items-center gap-1.5 shadow-sm cursor-pointer ${rental.is_boosted
                     ? 'bg-amber-500 hover:bg-amber-600 text-white'
                     : 'bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white'
-                }`}
+                  }`}
               >
                 <Zap className="w-3.5 h-3.5 fill-current" />
                 <span className="hidden xl:inline">
@@ -272,11 +269,10 @@ export default function RentalDetailPage() {
             type="button"
             onClick={handleToggleFavorite}
             aria-label={isFavorite ? 'Retirer des favoris' : 'Ajouter aux favoris'}
-            className={`w-9 h-9 rounded-xl flex items-center justify-center transition active:scale-95 shadow-xs cursor-pointer ${
-              isFavorite
+            className={`w-9 h-9 rounded-xl flex items-center justify-center transition active:scale-95 shadow-xs cursor-pointer ${isFavorite
                 ? 'bg-rose-50 text-rose-500 border border-rose-200 hover:bg-rose-100'
                 : 'bg-slate-100 hover:bg-rose-50 text-slate-600 hover:text-rose-500'
-            }`}
+              }`}
           >
             <Heart className={`w-4 h-4 transition-transform duration-200 ${isFavorite ? 'fill-rose-500 text-rose-500 scale-110' : 'hover:scale-110'}`} />
           </button>
@@ -292,11 +288,10 @@ export default function RentalDetailPage() {
               <button
                 type="button"
                 onClick={() => setMediaMode('photos')}
-                className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-2 transition cursor-pointer shadow-xs ${
-                  mediaMode === 'photos'
+                className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-2 transition cursor-pointer shadow-xs ${mediaMode === 'photos'
                     ? 'bg-[#123C32] text-white shadow-sm'
                     : 'bg-white text-slate-700 hover:bg-slate-100 border border-slate-200'
-                }`}
+                  }`}
               >
                 <Camera className="w-4 h-4 text-[#E5C78B]" />
                 <span>Photos ({images.length})</span>
@@ -305,11 +300,10 @@ export default function RentalDetailPage() {
               <button
                 type="button"
                 onClick={() => setMediaMode('video')}
-                className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-2 transition cursor-pointer shadow-xs ${
-                  mediaMode === 'video'
+                className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-2 transition cursor-pointer shadow-xs ${mediaMode === 'video'
                     ? 'bg-[#123C32] text-[#E5C78B] shadow-sm ring-2 ring-[#E5C78B]'
                     : 'bg-white text-slate-700 hover:bg-slate-100 border border-slate-200'
-                }`}
+                  }`}
               >
                 <Clapperboard className="w-4 h-4 text-[#E5C78B]" />
                 <span>Vidéo</span>
@@ -397,11 +391,10 @@ export default function RentalDetailPage() {
                 <button
                   type="button"
                   onClick={() => setMediaMode('video')}
-                  className={`relative w-20 h-16 sm:w-24 sm:h-18 rounded-2xl overflow-hidden flex-shrink-0 border-2 transition bg-slate-900 group cursor-pointer ${
-                    mediaMode === 'video'
+                  className={`relative w-20 h-16 sm:w-24 sm:h-18 rounded-2xl overflow-hidden flex-shrink-0 border-2 transition bg-slate-900 group cursor-pointer ${mediaMode === 'video'
                       ? 'border-[#E5C78B] ring-2 ring-[#E5C78B]/50 scale-105'
                       : 'border-transparent opacity-80 hover:opacity-100'
-                  }`}
+                    }`}
                 >
                   {rental.video_thumbnail || images[0] ? (
                     <img
@@ -426,11 +419,10 @@ export default function RentalDetailPage() {
                     setMediaMode('photos');
                     setActiveImageIndex(idx);
                   }}
-                  className={`relative w-20 h-16 sm:w-24 sm:h-18 rounded-2xl overflow-hidden flex-shrink-0 border-2 transition cursor-pointer ${
-                    mediaMode === 'photos' && activeImageIndex === idx
+                  className={`relative w-20 h-16 sm:w-24 sm:h-18 rounded-2xl overflow-hidden flex-shrink-0 border-2 transition cursor-pointer ${mediaMode === 'photos' && activeImageIndex === idx
                       ? 'border-emerald-600 scale-105 shadow-xs'
                       : 'border-transparent opacity-70 hover:opacity-100'
-                  }`}
+                    }`}
                 >
                   <img src={imgUrl} alt="" className="w-full h-full object-cover" />
                 </button>
@@ -704,13 +696,6 @@ export default function RentalDetailPage() {
         onClose={() => setIsEditModalOpen(false)}
         property={rental}
         onUpdated={(updatedRental) => setRental(updatedRental)}
-      />
-
-      <VersionHistoryModal
-        isOpen={isHistoryModalOpen}
-        onClose={() => setIsHistoryModalOpen(false)}
-        title={`Historique de : ${rental.title}`}
-        historyEndpoint={`/rentals/${rental.entity_id || rental.id}/history`}
       />
 
       <ImageManagerModal

@@ -9,7 +9,6 @@ import {
 import RentalPropertyCard from "./RentalPropertyCard";
 import { Link } from "react-router-dom";
 import EditRentalModal from "./EditRentalModal";
-import VersionHistoryModal from "../common/VersionHistoryModal";
 import ImageManagerModal from "../common/ImageManagerModal";
 import BoostModal from "../property/BoostModal";
 import UserBoostCreditsHeader from "../property/UserBoostCreditsHeader";
@@ -28,7 +27,6 @@ import {
   Layers,
   Info,
   Camera,
-  History,
   Pencil,
 } from "lucide-react";
 
@@ -44,7 +42,6 @@ export default function MyRentalProperties() {
   const [activeTab, setActiveTab] = useState("all");
 
   const [editingProperty, setEditingProperty] = useState(null);
-  const [historyProperty, setHistoryProperty] = useState(null);
   const [managingPhotosProperty, setManagingPhotosProperty] = useState(null);
   const [boostingProperty, setBoostingProperty] = useState(null);
   const [boostCredits, setBoostCredits] = useState(0);
@@ -427,10 +424,6 @@ export default function MyRentalProperties() {
                           {property.status}
                         </span>
                       )}
-
-                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-lg bg-slate-900 text-white">
-                        v{property.version || 1}
-                      </span>
                     </div>
 
                     <div className="flex items-center gap-1.5">
@@ -526,18 +519,6 @@ export default function MyRentalProperties() {
                         type="button"
                         onClick={(e) => {
                           e.stopPropagation();
-                          setHistoryProperty(property);
-                        }}
-                        className="text-[11px] font-semibold px-2 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 transition flex items-center gap-1"
-                      >
-                        <History className="w-3.5 h-3.5" />
-                        <span>Versions</span>
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
                           setEditingProperty(property);
                         }}
                         className="text-[11px] font-bold px-2.5 py-1.5 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-600 border border-blue-200 transition flex items-center gap-1"
@@ -571,15 +552,6 @@ export default function MyRentalProperties() {
           onClose={() => setEditingProperty(null)}
           property={editingProperty}
           onUpdated={() => dispatch(fetchMyRentalProperties())}
-        />
-      )}
-
-      {historyProperty && (
-        <VersionHistoryModal
-          isOpen={Boolean(historyProperty)}
-          onClose={() => setHistoryProperty(null)}
-          title={`Historique de : ${historyProperty.title}`}
-          historyEndpoint={`/properties/${historyProperty.entity_id || historyProperty.id}/history`}
         />
       )}
 

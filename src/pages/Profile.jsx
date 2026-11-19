@@ -7,7 +7,6 @@ import {
   LogOut,
   Calendar,
   Clock,
-  History,
   Heart,
   Home,
   Building2,
@@ -42,7 +41,6 @@ import { fetchMyProperties } from '../features/properties/myPropertiesSlice';
 import { fetchMyRentalProperties } from '../features/properties/myRentalPropertiesSlice';
 import PropertyCard from '../components/property/PropertyCard';
 import EditProfileModal from '../components/profile/EditProfileModal';
-import VersionHistoryModal from '../components/common/VersionHistoryModal';
 import BoostModal from '../components/property/BoostModal';
 import api from '../services/api';
 
@@ -151,7 +149,6 @@ export default function Profile() {
 
   // Modales
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
-  const [isHistoryModalOpen, setIsHistoryModalOpen] = useState(false);
   const [selectedPropertyToBoost, setSelectedPropertyToBoost] = useState(null);
   const [isBoostModalOpen, setIsBoostModalOpen] = useState(false);
   const [isPropertyPickerOpen, setIsPropertyPickerOpen] = useState(false);
@@ -448,15 +445,6 @@ export default function Profile() {
                     <span>Mon Forfait & Quota</span>
                   </Link>
                 )}
-
-                <button
-                  type="button"
-                  onClick={() => setIsHistoryModalOpen(true)}
-                  className="bg-white hover:bg-slate-50 text-slate-700 border border-[#E7E8E3] px-3.5 py-2.5 rounded-2xl font-bold text-xs sm:text-sm transition flex items-center gap-1.5 cursor-pointer"
-                >
-                  <History className="w-4 h-4 text-slate-500" />
-                  <span>Historique</span>
-                </button>
 
                 <button
                   type="button"
@@ -1388,18 +1376,11 @@ export default function Profile() {
       </div>
 
       {/* ========================================================= */}
-      {/* 6. MODALES D'ÉDITION & D'HISTORIQUE DE VERSION            */}
+      {/* 6. MODALE D'ÉDITION                                       */}
       {/* ========================================================= */}
       <EditProfileModal
         isOpen={isEditModalOpen}
         onClose={() => setIsEditModalOpen(false)}
-      />
-
-      <VersionHistoryModal
-        isOpen={isHistoryModalOpen}
-        onClose={() => setIsHistoryModalOpen(false)}
-        title="Historique des versions de mon profil"
-        historyEndpoint="/auth/me/history"
       />
 
       {/* Modale de sélection d'une propriété à booster */}

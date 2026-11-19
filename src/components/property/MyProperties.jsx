@@ -8,7 +8,6 @@ import ListingCardManager from "./ListingCardManager";
 import UserBoostCreditsHeader from "./UserBoostCreditsHeader";
 import { Link } from "react-router-dom";
 import EditPropertyModal from "./EditPropertyModal";
-import VersionHistoryModal from "../common/VersionHistoryModal";
 import ImageManagerModal from "../common/ImageManagerModal";
 import BoostModal from "./BoostModal";
 import UpgradeModal from "../subscription/UpgradeModal";
@@ -35,7 +34,6 @@ export default function MyProperties() {
 
   // Modales existantes
   const [editingProperty, setEditingProperty] = useState(null);
-  const [historyProperty, setHistoryProperty] = useState(null);
   const [managingPhotosProperty, setManagingPhotosProperty] = useState(null);
   const [boostingProperty, setBoostingProperty] = useState(null);
 
@@ -499,7 +497,6 @@ export default function MyProperties() {
               onStatusChange={promptStatusChange}
               onEdit={(p) => setEditingProperty(p)}
               onManagePhotos={(p) => setManagingPhotosProperty(p)}
-              onViewHistory={(p) => setHistoryProperty(p)}
             />
           ))}
         </div>
@@ -586,16 +583,6 @@ export default function MyProperties() {
           onClose={() => setEditingProperty(null)}
           property={editingProperty}
           onUpdated={() => dispatch(fetchMyProperties())}
-        />
-      )}
-
-      {/* MODALE HISTORIQUE DES VERSIONS */}
-      {historyProperty && (
-        <VersionHistoryModal
-          isOpen={Boolean(historyProperty)}
-          onClose={() => setHistoryProperty(null)}
-          title={`Historique de : ${historyProperty.title}`}
-          historyEndpoint={`/properties/${historyProperty.entity_id || historyProperty.id}/history`}
         />
       )}
 

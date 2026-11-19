@@ -8,7 +8,6 @@ import {
   MapPin,
   Coins,
   Camera,
-  History,
   CheckCircle2,
   AlertCircle,
   Save,
@@ -25,7 +24,6 @@ import {
 } from 'lucide-react';
 
 import { updateProperty } from '../../features/properties/myPropertiesSlice';
-import VersionHistoryModal from '../common/VersionHistoryModal';
 import ImageManagerModal from '../common/ImageManagerModal';
 import LocationPicker from './LocationPicker';
 import {
@@ -65,7 +63,6 @@ export default function EditPropertyModal({ isOpen, onClose, property, onUpdated
   const [loading, setLoading] = useState(false);
   const [localError, setLocalError] = useState('');
   const [successMsg, setSuccessMsg] = useState('');
-  const [showHistory, setShowHistory] = useState(false);
   const [showPhotosManager, setShowPhotosManager] = useState(false);
 
   const [formData, setFormData] = useState({
@@ -327,9 +324,6 @@ export default function EditPropertyModal({ isOpen, onClose, property, onUpdated
               <div className="min-w-0">
                 <div className="flex items-center gap-2">
                   <h2 className="text-lg font-bold truncate">Modifier l'annonce</h2>
-                  <span className="text-[11px] bg-white/20 px-2 py-0.5 rounded-md font-semibold shrink-0">
-                    v{property.version || 1}
-                  </span>
                 </div>
                 <p className="text-xs text-rose-100 truncate">
                   {property.title} • {badge.label}
@@ -896,14 +890,7 @@ export default function EditPropertyModal({ isOpen, onClose, property, onUpdated
           </form>
 
           {/* FOOTER */}
-          <div className="px-6 py-4 bg-slate-50 border-t border-slate-100 flex items-center justify-between">
-            <button
-              type="button"
-              onClick={() => setShowHistory(true)}
-              className="text-xs font-bold text-slate-500 hover:text-slate-800 underline transition"
-            >
-              Historique des versions
-            </button>
+          <div className="px-6 py-4 bg-slate-50 border-t border-slate-100 flex items-center justify-end">
             <div className="flex items-center gap-2.5">
               <button
                 type="button"
@@ -944,13 +931,6 @@ export default function EditPropertyModal({ isOpen, onClose, property, onUpdated
           setCurrentImages(newImages);
           if (onUpdated) onUpdated({ ...property, images: newImages });
         }}
-      />
-
-      <VersionHistoryModal
-        isOpen={showHistory}
-        onClose={() => setShowHistory(false)}
-        title={`Historique de : ${property.title}`}
-        historyEndpoint={`/properties/${property.entity_id || property.id}/history`}
       />
     </>
   );

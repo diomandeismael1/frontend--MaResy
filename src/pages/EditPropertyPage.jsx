@@ -13,7 +13,6 @@ import {
   AlertCircle,
   Sparkles,
   Eye,
-  History,
   ShieldCheck,
   Home,
   FileText,
@@ -44,7 +43,6 @@ import api from '../services/api';
 import { updateProperty } from '../features/properties/myPropertiesSlice';
 import LocationPicker from '../components/property/LocationPicker';
 import ImageManagerModal from '../components/common/ImageManagerModal';
-import VersionHistoryModal from '../components/common/VersionHistoryModal';
 import {
   normalizeListingType,
   getListingBadge,
@@ -95,7 +93,6 @@ export default function EditPropertyPage() {
   const [activeTab, setActiveTab] = useState('general');
 
   // Modales
-  const [showHistory, setShowHistory] = useState(false);
   const [showPhotosManager, setShowPhotosManager] = useState(false);
 
   // Suivi des modifications
@@ -431,7 +428,7 @@ export default function EditPropertyPage() {
       const resultAction = await dispatch(updateProperty({ id: property.id, data: payload }));
 
       if (updateProperty.fulfilled.match(resultAction)) {
-        setSaveSuccess('Annonce mise à jour avec succès ! Une nouvelle version est active.');
+        setSaveSuccess('Annonce mise à jour avec succès !');
         setProperty(resultAction.payload);
         setHasUnsavedChanges(false);
 
@@ -518,9 +515,6 @@ export default function EditPropertyPage() {
                 <span className={`text-[11px] font-black uppercase px-2.5 py-0.5 rounded-md ${badge.badgeClass}`}>
                   {badge.label}
                 </span>
-                <span className="text-xs bg-slate-100 text-slate-600 px-2 py-0.5 rounded-md font-semibold">
-                  Version v{property.version || 1}
-                </span>
                 {hasUnsavedChanges && (
                   <span className="hidden sm:inline-flex items-center gap-1 text-[11px] text-amber-600 font-bold bg-amber-50 px-2 py-0.5 rounded-md border border-amber-200 animate-pulse">
                     ● Non enregistré
@@ -534,16 +528,6 @@ export default function EditPropertyPage() {
           </div>
 
           <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => setShowHistory(true)}
-              className="hidden md:flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition"
-              title="Voir l'historique des versions"
-            >
-              <History className="w-4 h-4" />
-              <span>Historique</span>
-            </button>
-
             <Link
               to={`/properties/${property.entity_id || property.id}`}
               target="_blank"
@@ -804,16 +788,6 @@ export default function EditPropertyPage() {
                     <Camera className="w-3.5 h-3.5" />
                     <span>Gérer les photos ({currentImages.length})</span>
                   </button>
-                </div>
-
-                <div className="bg-rose-50 p-5 rounded-3xl border border-rose-100 text-rose-900 text-xs space-y-2">
-                  <div className="font-bold flex items-center gap-1.5 text-rose-700">
-                    <ShieldCheck className="w-4 h-4" />
-                    <span>Système de Versionnage Actif</span>
-                  </div>
-                  <p className="leading-relaxed text-rose-800">
-                    Chaque mise à jour crée une nouvelle version sécurisée de l'annonce. Les 2 dernières versions sont conservées pour restauration ou audit.
-                  </p>
                 </div>
               </div>
             </div>
@@ -1659,14 +1633,6 @@ export default function EditPropertyPage() {
           </div>
         </form>
       </main>
-
-      {/* MODALE HISTORIQUE DES VERSIONS */}
-      <VersionHistoryModal
-        isOpen={showHistory}
-        onClose={() => setShowHistory(false)}
-        title={`Historique : ${property.title}`}
-        historyEndpoint={`/properties/${property.entity_id || property.id}/history`}
-      />
 
       {/* MODALE GESTIONNAIRE DE PHOTOS */}
       <ImageManagerModal

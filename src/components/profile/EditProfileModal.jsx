@@ -6,14 +6,12 @@ import {
   Building2,
   Phone,
   MapPin,
-  History,
   CheckCircle2,
   AlertCircle,
   Loader2,
   Pencil,
 } from 'lucide-react';
 import { updateUserProfile } from '../../features/auth/authSlice';
-import VersionHistoryModal from '../common/VersionHistoryModal';
 
 export default function EditProfileModal({ isOpen, onClose }) {
   const dispatch = useDispatch();
@@ -30,7 +28,6 @@ export default function EditProfileModal({ isOpen, onClose }) {
 
   const [localError, setLocalError] = useState('');
   const [successMsg, setSuccessMsg] = useState('');
-  const [showHistory, setShowHistory] = useState(false);
 
   useEffect(() => {
     if (user && isOpen) {
@@ -98,11 +95,6 @@ export default function EditProfileModal({ isOpen, onClose }) {
                 <h2 className="text-lg sm:text-xl font-extrabold text-white">
                   Modifier mon profil
                 </h2>
-                <div className="flex items-center gap-2 mt-0.5">
-                  <span className="text-[11px] bg-[#E5C78B]/20 text-[#E5C78B] border border-[#E5C78B]/30 px-2 py-0.5 rounded-full font-bold">
-                    Version actuelle : v{user.version || 1}
-                  </span>
-                </div>
               </div>
             </div>
 
@@ -112,21 +104,6 @@ export default function EditProfileModal({ isOpen, onClose }) {
               className="w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white transition cursor-pointer"
             >
               <X className="w-4 h-4" />
-            </button>
-          </div>
-
-          {/* BANNIÈRE DE VERSIONNAGE */}
-          <div className="bg-[#F8F6F0] border-b border-[#E7E8E3] px-6 py-3 flex items-center justify-between gap-3 text-xs text-slate-600 shrink-0">
-            <span className="leading-snug">
-              Chaque mise à jour conserve l'historique sécurisé de votre profil (v{(user.version || 1) + 1}).
-            </span>
-            <button
-              type="button"
-              onClick={() => setShowHistory(true)}
-              className="inline-flex items-center gap-1 whitespace-nowrap font-extrabold text-[#123C32] hover:text-[#28665A] underline cursor-pointer"
-            >
-              <History className="w-3.5 h-3.5" />
-              <span>Historique</span>
             </button>
           </div>
 
@@ -278,13 +255,6 @@ export default function EditProfileModal({ isOpen, onClose }) {
           </form>
         </div>
       </div>
-
-      <VersionHistoryModal
-        isOpen={showHistory}
-        onClose={() => setShowHistory(false)}
-        title="Historique de mon profil"
-        historyEndpoint="/auth/me/history"
-      />
     </>
   );
 }
