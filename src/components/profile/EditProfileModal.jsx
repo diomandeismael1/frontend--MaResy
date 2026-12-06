@@ -55,8 +55,8 @@ export default function EditProfileModal({ isOpen, onClose }) {
     setLocalError('');
     setSuccessMsg('');
 
-    if (!formData.first_name.trim() || !formData.last_name.trim()) {
-      setLocalError('Le prénom et le nom sont requis.');
+    if (!formData.last_name.trim() || !formData.first_name.trim()) {
+      setLocalError('Le nom et le prénom sont requis.');
       return;
     }
 
@@ -125,12 +125,12 @@ export default function EditProfileModal({ isOpen, onClose }) {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
                 <label className="block text-xs font-extrabold text-slate-700 uppercase tracking-wider mb-1.5">
-                  Prénom *
+                  Nom *
                 </label>
                 <input
                   type="text"
-                  name="first_name"
-                  value={formData.first_name}
+                  name="last_name"
+                  value={formData.last_name}
                   onChange={handleChange}
                   required
                   className="w-full px-4 py-3 rounded-2xl border border-slate-200 focus:border-[#123C32] focus:ring-2 focus:ring-[#123C32]/15 outline-none text-sm font-medium text-slate-800 transition"
@@ -139,12 +139,12 @@ export default function EditProfileModal({ isOpen, onClose }) {
 
               <div>
                 <label className="block text-xs font-extrabold text-slate-700 uppercase tracking-wider mb-1.5">
-                  Nom *
+                  Prénom *
                 </label>
                 <input
                   type="text"
-                  name="last_name"
-                  value={formData.last_name}
+                  name="first_name"
+                  value={formData.first_name}
                   onChange={handleChange}
                   required
                   className="w-full px-4 py-3 rounded-2xl border border-slate-200 focus:border-[#123C32] focus:ring-2 focus:ring-[#123C32]/15 outline-none text-sm font-medium text-slate-800 transition"

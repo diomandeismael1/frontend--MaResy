@@ -2,9 +2,15 @@
 import axios from 'axios';
 import storageService from './storageService';
 
+const isLocalDevHost =
+  typeof window !== 'undefined' &&
+  (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1');
+
 export const API_BASE_URL =
   import.meta.env.VITE_API_URL ||
-  'https://backend-preprod-ylth.onrender.com/api';
+  (isLocalDevHost
+    ? 'http://localhost:5000/api'
+    : 'https://backend-preprod-ylth.onrender.com/api');
 
 // Base backend URL without trailing /api for static assets / uploads
 export const BACKEND_URL = API_BASE_URL.replace(/\/api\/?$/, '');

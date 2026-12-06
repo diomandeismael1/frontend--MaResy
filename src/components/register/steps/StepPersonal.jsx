@@ -59,8 +59,8 @@ export default function StepPersonal() {
   function validate() {
     const e = {};
 
-    if (!local.first_name.trim()) e.first_name = 'Prénom requis';
     if (!local.last_name.trim()) e.last_name = 'Nom requis';
+    if (!local.first_name.trim()) e.first_name = 'Prénom requis';
     if (!local.email.includes('@')) e.email = 'Email invalide';
     if (local.password.length < 8) {
       e.password = 'Minimum 8 caractères requis';
@@ -159,11 +159,10 @@ export default function StepPersonal() {
           <button
             type="button"
             onClick={() => setLocal({ ...local, account_type: 'individual' })}
-            className={`p-3.5 rounded-2xl border text-left flex items-center gap-3 transition-all ${
-              local.account_type === 'individual'
+            className={`p-3.5 rounded-2xl border text-left flex items-center gap-3 transition-all ${local.account_type === 'individual'
                 ? 'border-rose-500 ring-2 ring-rose-500/20 bg-rose-50/40 font-bold text-rose-700'
                 : 'border-slate-200 hover:border-slate-300 text-slate-600'
-            }`}
+              }`}
           >
             <UserCheck className="w-5 h-5 shrink-0" />
             <div>
@@ -175,11 +174,10 @@ export default function StepPersonal() {
           <button
             type="button"
             onClick={() => setLocal({ ...local, account_type: 'company' })}
-            className={`p-3.5 rounded-2xl border text-left flex items-center gap-3 transition-all ${
-              local.account_type === 'company'
+            className={`p-3.5 rounded-2xl border text-left flex items-center gap-3 transition-all ${local.account_type === 'company'
                 ? 'border-indigo-500 ring-2 ring-indigo-500/20 bg-indigo-50/40 font-bold text-indigo-700'
                 : 'border-slate-200 hover:border-slate-300 text-slate-600'
-            }`}
+              }`}
           >
             <Building2 className="w-5 h-5 shrink-0" />
             <div>
@@ -199,8 +197,8 @@ export default function StepPersonal() {
         {/* FORM FIELDS */}
         <div className="space-y-4">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <Field label="Prénom" field="first_name" placeholder="Alice" />
             <Field label="Nom" field="last_name" placeholder="Martin" />
+            <Field label="Prénom" field="first_name" placeholder="Alice" />
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -311,4 +309,4 @@ export default function StepPersonal() {
       </div>
     </div>
   );
-}
+}

@@ -181,10 +181,10 @@ export default function RegisterClient() {
                 focus:ring-2
                 focus:ring-blue-500
               "
-              placeholder="Prénom"
+              placeholder="Nom"
               required
-              value={form.first_name}
-              onChange={set('first_name')}
+              value={form.last_name}
+              onChange={set('last_name')}
             />
 
 
@@ -200,10 +200,10 @@ export default function RegisterClient() {
                 focus:ring-2
                 focus:ring-blue-500
               "
-              placeholder="Nom"
+              placeholder="Prénom"
               required
-              value={form.last_name}
-              onChange={set('last_name')}
+              value={form.first_name}
+              onChange={set('first_name')}
             />
 
           </div>

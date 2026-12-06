@@ -125,21 +125,6 @@ export default function RegisterClient() {
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1" htmlFor="first_name">
-                  Prénom <span className="text-emerald-600">*</span>
-                </label>
-                <input
-                  id="first_name"
-                  type="text"
-                  required
-                  placeholder="Jean"
-                  value={form.first_name}
-                  onChange={handleChange('first_name')}
-                  className="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500"
-                />
-              </div>
-
-              <div>
                 <label className="block text-xs font-semibold text-slate-700 mb-1" htmlFor="last_name">
                   Nom <span className="text-emerald-600">*</span>
                 </label>
@@ -150,6 +135,21 @@ export default function RegisterClient() {
                   placeholder="Dupont"
                   value={form.last_name}
                   onChange={handleChange('last_name')}
+                  className="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1" htmlFor="first_name">
+                  Prénom <span className="text-emerald-600">*</span>
+                </label>
+                <input
+                  id="first_name"
+                  type="text"
+                  required
+                  placeholder="Jean"
+                  value={form.first_name}
+                  onChange={handleChange('first_name')}
                   className="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500"
                 />
               </div>
