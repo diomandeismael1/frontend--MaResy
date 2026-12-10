@@ -36,85 +36,6 @@ import { FetchFavorites } from '../features/favorites/favoriteSlice';
 import ReelCommentsDrawer from '../components/reels/ReelCommentsDrawer';
 import useSeo from '../hooks/useSeo';
 
-// Données de démonstration si aucune vidéo n'est encore enregistrée en base
-const DEMO_REELS = [
-  {
-    id: 'demo-residence-1',
-    title: "Villa Perle d'Ivoire avec Piscine Privée",
-    description:
-      'Somptueuse résidence meublée 4 pièces tout confort à Cocody Angré 8ème Tranche. Décoration raffinée, climatisation complète, groupe électrogène automatique, fibre optique haut débit et sécurité H24 avec parking privé.',
-    price: 65000,
-    price_per_night: 65000,
-    price_frequency: 'night',
-    city: 'Abidjan',
-    commune: 'Cocody Angré',
-    quarter: '8ème Tranche',
-    video_url:
-      'https://assets.mixkit.co/videos/preview/mixkit-modern-apartment-living-room-42844-large.mp4',
-    cover_image:
-      'https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?auto=format&fit=crop&w=1080&q=80',
-    host_id: 'demo-host-1',
-    host_name: 'Kouassi Kouamé',
-    listing_type: 'residence',
-    type_residence: 'residence',
-    is_boosted: true,
-    like_count: 28,
-    comment_count: 2,
-    is_liked_by_me: false,
-    is_favorited_by_me: false,
-  },
-  {
-    id: 'demo-residence-2',
-    title: 'Appartement Haut Standing Vue Lagune',
-    description:
-      'Superbe 3 pièces entièrement meublé et équipé au Plateau. Balcon panoramique sur la lagune Ébrié, fibre optique haut débit, salle de sport et conciergerie privée disponible 7j/7.',
-    price: 85000,
-    price_per_night: 85000,
-    price_frequency: 'night',
-    city: 'Abidjan',
-    commune: 'Plateau',
-    quarter: 'Centre des Affaires',
-    video_url:
-      'https://assets.mixkit.co/videos/preview/mixkit-interior-of-a-luxurious-modern-house-41525-large.mp4',
-    cover_image:
-      'https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=1080&q=80',
-    host_id: 'demo-host-2',
-    host_name: 'Agence Ivoire Prestige',
-    listing_type: 'residence',
-    type_residence: 'residence',
-    is_boosted: true,
-    like_count: 42,
-    comment_count: 0,
-    is_liked_by_me: false,
-    is_favorited_by_me: false,
-  },
-  {
-    id: 'demo-residence-3',
-    title: 'Villa Duplex Jardin & Piscine - Zone 4',
-    description:
-      "Havre de paix au cœur de Marcory Zone 4. Idéal pour séjours d'affaires ou vacances en famille. Proche des meilleurs restaurants, centres commerciaux et accès rapide à l'aéroport.",
-    price: 110000,
-    price_per_night: 110000,
-    price_frequency: 'night',
-    city: 'Abidjan',
-    commune: 'Marcory Zone 4',
-    quarter: 'Zone 4C',
-    video_url:
-      'https://assets.mixkit.co/videos/preview/mixkit-set-of-plate-napkin-and-fork-served-on-dining-table-41527-large.mp4',
-    cover_image:
-      'https://images.unsplash.com/photo-1512917774080-9991f1c4c750?auto=format&fit=crop&w=1080&q=80',
-    host_id: 'demo-host-3',
-    host_name: 'Mme Bamba Fatou',
-    listing_type: 'residence',
-    type_residence: 'residence',
-    is_boosted: false,
-    like_count: 19,
-    comment_count: 0,
-    is_liked_by_me: false,
-    is_favorited_by_me: false,
-  },
-];
-
 // Formatage du prix en Francs CFA
 function formatPrice(amount, frequency = 'night') {
   if (!amount) return 'Prix sur demande';
@@ -224,7 +145,6 @@ function ReelItem({
   const [showShareMenu, setShowShareMenu] = useState(false);
 
   const lastTapRef = useRef(0);
-  const isDemo = String(reel.id || '').startsWith('demo-');
 
   useEffect(() => {
     setIsLiked(Boolean(reel.is_liked_by_me));
@@ -297,8 +217,6 @@ function ReelItem({
     setLikePulse(true);
     setTimeout(() => setLikePulse(false), 350);
 
-    if (isDemo) return;
-
     try {
       const data = await togglePropertyLike(reel.id);
       if (typeof data?.liked === 'boolean') setIsLiked(data.liked);
@@ -368,8 +286,6 @@ function ReelItem({
 
     const prevFav = isFavorited;
     setIsFavorited(!prevFav);
-
-    if (isDemo) return;
 
     try {
       const data = await togglePropertyFavorite(reel.id);
@@ -497,16 +413,14 @@ function ReelItem({
         <div
           onClick={(e) => {
             e.stopPropagation();
-            if (!isDemo) {
-              const targetHostId =
-                reel.host?.entity_id || reel.host?.id || reel.host_id;
-              if (targetHostId) {
-                navigate(
-                  `/hosts/${targetHostId}?fromProperty=${encodeURIComponent(reel.id)}`
-                );
-              } else {
-                navigate(`/properties/${reel.id}`);
-              }
+            const targetHostId =
+              reel.host?.entity_id || reel.host?.id || reel.host_id;
+            if (targetHostId) {
+              navigate(
+                `/hosts/${targetHostId}?fromProperty=${encodeURIComponent(reel.id)}`
+              );
+            } else {
+              navigate(`/properties/${reel.id}`);
             }
           }}
           className="relative group cursor-pointer"
@@ -803,17 +717,10 @@ export default function ReelsPage() {
       const params = propIdParam ? { property_id: propIdParam } : {};
       const data = await fetchReelsFeed(params);
       const loaded = data?.reels || [];
-      if (loaded.length > 0) {
-        setReels(loaded);
-      } else {
-        setReels(DEMO_REELS);
-      }
+      setReels(loaded);
     } catch (err) {
-      console.warn(
-        '[ReelsPage] API indisponible ou vide, utilisation du feed démo:',
-        err
-      );
-      setReels(DEMO_REELS);
+      console.warn('[ReelsPage] Erreur chargement des réels:', err);
+      setReels([]);
     } finally {
       setLoading(false);
     }
@@ -1018,17 +925,28 @@ export default function ReelsPage() {
             <Clapperboard className="w-8 h-8" />
           </div>
           <h3 className="text-lg font-bold text-white">
-            Aucune vidéo dans cette catégorie
+            {reels.length === 0
+              ? 'Aucune visite vidéo disponible pour le moment'
+              : 'Aucune vidéo dans cette catégorie'}
           </h3>
           <p className="text-xs text-slate-400 max-w-xs">
             Soyez le premier propriétaire à ajouter une visite vidéo pour propulser votre bien !
           </p>
-          <button
-            onClick={() => setSelectedFilter('all')}
-            className="px-4 py-2 rounded-xl bg-[#E5C78B] text-[#123C32] font-bold text-xs cursor-pointer"
-          >
-            Voir tous les réels
-          </button>
+          {selectedFilter !== 'all' ? (
+            <button
+              onClick={() => setSelectedFilter('all')}
+              className="px-4 py-2 rounded-xl bg-[#E5C78B] text-[#123C32] font-bold text-xs cursor-pointer"
+            >
+              Voir tous les réels
+            </button>
+          ) : (
+            <Link
+              to="/"
+              className="px-4 py-2 rounded-xl bg-[#E5C78B] text-[#123C32] font-bold text-xs"
+            >
+              Explorer les annonces
+            </Link>
+          )}
         </div>
       ) : (
         <div
