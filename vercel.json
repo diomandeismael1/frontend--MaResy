@@ -1,6 +1,10 @@
 {
   "rewrites": [
     {
+      "source": "/sitemap-listings.xml",
+      "destination": "https://backend-preprod-ylth.onrender.com/api/sitemap.xml"
+    },
+    {
       "source": "/(.*)",
       "destination": "/index.html"
     }

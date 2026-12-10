@@ -27,9 +27,16 @@ import {
   AlertTriangle
 } from 'lucide-react';
 import BrandLogo from '../components/common/BrandLogo';
+import useSeo from '../hooks/useSeo';
 
 export default function AboutFounderPage() {
   const currentYear = new Date().getFullYear();
+  useSeo({
+    title: 'À propos & Fondateur',
+    description:
+      "Découvrez la vision d'IMOYA et son fondateur : digitaliser et sécuriser le marché immobilier en Côte d'Ivoire.",
+    canonicalPath: '/a-propos',
+  });
 
   const EXPERTISE_PILLARS = [
     {

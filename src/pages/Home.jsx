@@ -15,6 +15,7 @@ import {
   getPropertySpecs,
   normalizeListingType,
 } from '../utils/propertyHelpers';
+import useSeo from '../hooks/useSeo';
 
 const ITEMS_PER_PAGE = 8;
 
@@ -86,6 +87,13 @@ export default function Home() {
   const [view, setView] = useState('list');
   const [currentPage, setCurrentPage] = useState(1);
   const [filters, setFilters] = useState(INITIAL_FILTERS);
+
+  useSeo({
+    title: null,
+    description:
+      "IMOYA — Première plateforme immobilière en Côte d'Ivoire. Résidences meublées, locations d'appartements et villas, achat et vente de terrains sécurisés avec ACD à Abidjan et partout en CI.",
+    canonicalPath: '/',
+  });
 
   // État Redux unifié
   const { items = [], loading, error } = useSelector((state) => state.properties);

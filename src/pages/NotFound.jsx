@@ -16,6 +16,7 @@ import {
   PartyPopper,
   Ghost
 } from 'lucide-react';
+import useSeo from '../hooks/useSeo';
 
 
 export default function NotFound() {
@@ -25,8 +26,13 @@ export default function NotFound() {
   // Scroll to top on load
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
-    document.title = "404 - Logement Introuvable";
   }, []);
+
+  useSeo({
+    title: 'Page introuvable (404)',
+    description: "Cette page n'existe pas ou l'annonce n'est plus disponible sur IMOYA.",
+    noIndex: true,
+  });
 
   // Excuse generator state
 

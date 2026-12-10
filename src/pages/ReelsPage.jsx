@@ -34,6 +34,7 @@ import {
 } from '../services/reelService';
 import { FetchFavorites } from '../features/favorites/favoriteSlice';
 import ReelCommentsDrawer from '../components/reels/ReelCommentsDrawer';
+import useSeo from '../hooks/useSeo';
 
 // Données de démonstration si aucune vidéo n'est encore enregistrée en base
 const DEMO_REELS = [
@@ -765,6 +766,12 @@ function ReelItem({
  * Page principale du flux vidéo plein écran vertical ("Reels / Shorts IMOYA")
  */
 export default function ReelsPage() {
+  useSeo({
+    title: 'Visites Vidéo & Reels Immobiliers',
+    description:
+      "Explorez nos visites vidéo immersives de résidences meublées, appartements, villas et terrains en Côte d'Ivoire sur IMOYA.",
+    canonicalPath: '/reels',
+  });
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const containerRef = useRef(null);

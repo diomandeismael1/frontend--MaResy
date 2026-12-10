@@ -3,5 +3,17 @@ Allow: /
 Disallow: /dashboard
 Disallow: /admin
 Disallow: /profile
+Disallow: /login
+Disallow: /register
+Disallow: /forgot-password
+Disallow: /reset-password
+Disallow: /verify-otp
+Disallow: /verify-email
+Disallow: /my-bookings
+Disallow: /my-visits
+Disallow: /favorites
+Disallow: /host-bookings
+Disallow: /add-property
 
-Sitemap: https://imoya.ci/sitemap.xml
+Sitemap: https://www.imoya.ci/sitemap.xml
+Sitemap: https://www.imoya.ci/sitemap-listings.xml

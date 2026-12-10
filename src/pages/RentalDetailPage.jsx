@@ -9,6 +9,7 @@ import ImageManagerModal from '../components/common/ImageManagerModal';
 import BoostModal from '../components/property/BoostModal';
 import BoostCountdown from '../components/properties/BoostCountdown';
 import { useFeatureFlags } from '../hooks/useFeatureFlags';
+import useSeo from '../hooks/useSeo';
 import OwnerProfileSection from '../components/property/OwnerProfileSection';
 import {
   getHostPhone,
@@ -137,6 +138,53 @@ export default function RentalDetailPage() {
     window.addEventListener('app:refresh', fetchRental);
     return () => window.removeEventListener('app:refresh', fetchRental);
   }, [id]);
+
+  // SEO dynamique + Schema.org pour Google Search Console
+  const firstRentalImg = (() => {
+    const raw = rental?.images?.[0];
+    const url = typeof raw === 'string' ? raw : raw?.url || raw?.image_url;
+    if (!url) return undefined;
+    return url.startsWith('http') ? url : `${BACKEND_URL}/${url.replace(/^\/+/, '')}`;
+  })();
+
+  useSeo({
+    title: rental
+      ? `${rental.title} — Location à ${rental.locality || rental.city || "Abidjan"}`
+      : 'Annonce de location',
+    description: rental?.description || undefined,
+    canonicalPath: `/rentals/${id}`,
+    image: firstRentalImg,
+    type: 'article',
+    noIndex: !loading && !rental,
+    jsonLd: rental
+      ? {
+          '@context': 'https://schema.org',
+          '@type': 'RealEstateListing',
+          name: rental.title,
+          description: rental.description || '',
+          url: `https://www.imoya.ci/rentals/${id}`,
+          ...(firstRentalImg ? { image: [firstRentalImg] } : {}),
+          ...(rental.monthly_rent
+            ? {
+                offers: {
+                  '@type': 'Offer',
+                  price: Number(rental.monthly_rent),
+                  priceCurrency: 'XOF',
+                  availability: rental.is_available === false
+                    ? 'https://schema.org/OutOfStock'
+                    : 'https://schema.org/InStock',
+                },
+              }
+            : {}),
+          address: {
+            '@type': 'PostalAddress',
+            addressLocality: rental.locality || rental.city || 'Abidjan',
+            addressRegion: rental.city || 'Abidjan',
+            addressCountry: 'CI',
+          },
+        }
+      : null,
+  });
 
   if (loading) {
     return (

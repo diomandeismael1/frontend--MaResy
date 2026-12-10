@@ -17,6 +17,7 @@ import {
   ArrowLeft,
 } from 'lucide-react';
 import HowItWorks from '../components/common/HowItWorks';
+import useSeo from '../hooks/useSeo';
 
 const STATS = [
   { value: '10 000+', label: 'Logements disponibles', icon: Home },
@@ -58,6 +59,12 @@ const GUARANTEES = [
 
 export default function HowItWorksPage() {
   useEffect(() => { window.scrollTo(0, 0); }, []);
+  useSeo({
+    title: 'Comment fonctionne IMOYA',
+    description:
+      "Découvrez comment louer, réserver une résidence meublée ou acheter un terrain sécurisé avec ACD sur IMOYA en Côte d'Ivoire.",
+    canonicalPath: '/comment-fonctionne',
+  });
 
   return (
     <div className="min-h-screen bg-slate-50">

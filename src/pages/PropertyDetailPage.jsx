@@ -9,6 +9,7 @@ import VisitRequestModal from '../components/rental_property/VisitRequestModal';
 import BoostModal from '../components/property/BoostModal';
 import BoostCountdown from '../components/properties/BoostCountdown';
 import { useFeatureFlags } from '../hooks/useFeatureFlags';
+import useSeo from '../hooks/useSeo';
 import ReelCommentsDrawer from '../components/reels/ReelCommentsDrawer';
 import OwnerProfileSection from '../components/property/OwnerProfileSection';
 import { getHostPhone, buildWhatsAppUrl, buildPropertyWhatsAppMessage } from '../utils/whatsapp';
@@ -98,6 +99,56 @@ export default function PropertyDetailPage() {
 
   const { user, isAuthenticated } = useSelector((state) => state.auth);
   const favorites = useSelector((state) => state.favorites?.favorites || []);
+
+  // SEO dynamique + données structurées Schema.org pour Google Search Console
+  const seoImage = useMemo(() => {
+    const imgs = property ? getPropertyImages(property) : [];
+    const first = imgs[0];
+    return first && typeof first === 'string' && first.startsWith('http') ? first : undefined;
+  }, [property]);
+
+  const seoJsonLd = useMemo(() => {
+    if (!property) return null;
+    const effectivePrice = Number(property.price || property.price_per_night || property.monthly_rent || 0);
+    return {
+      '@context': 'https://schema.org',
+      '@type': 'RealEstateListing',
+      name: property.title,
+      description: property.description || '',
+      url: `https://www.imoya.ci/properties/${id}`,
+      ...(seoImage ? { image: [seoImage] } : {}),
+      ...(effectivePrice > 0
+        ? {
+            offers: {
+              '@type': 'Offer',
+              price: effectivePrice,
+              priceCurrency: 'XOF',
+              availability: property.is_available === false
+                ? 'https://schema.org/OutOfStock'
+                : 'https://schema.org/InStock',
+            },
+          }
+        : {}),
+      address: {
+        '@type': 'PostalAddress',
+        addressLocality: property.locality || property.city || 'Abidjan',
+        addressRegion: property.city || 'Abidjan',
+        addressCountry: 'CI',
+      },
+    };
+  }, [property, id, seoImage]);
+
+  useSeo({
+    title: property
+      ? `${property.title} — ${property.locality || property.city || "Côte d'Ivoire"}`
+      : 'Détail du bien immobilier',
+    description: property?.description || undefined,
+    canonicalPath: `/properties/${id}`,
+    image: seoImage,
+    type: 'article',
+    noIndex: notFound,
+    jsonLd: seoJsonLd,
+  });
 
   /* ----------------------------- Chargement ----------------------------- */
 

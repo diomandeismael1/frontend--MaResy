@@ -1,32 +1,32 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
-    <loc>https://imoya.ci/</loc>
+    <loc>https://www.imoya.ci/</loc>
     <changefreq>daily</changefreq>
     <priority>1.0</priority>
   </url>
   <url>
-    <loc>https://imoya.ci/reels</loc>
+    <loc>https://www.imoya.ci/reels</loc>
     <changefreq>daily</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
-    <loc>https://imoya.ci/comment-fonctionne</loc>
+    <loc>https://www.imoya.ci/comment-fonctionne</loc>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://imoya.ci/a-propos</loc>
+    <loc>https://www.imoya.ci/a-propos</loc>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://imoya.ci/terms</loc>
+    <loc>https://www.imoya.ci/terms</loc>
     <changefreq>yearly</changefreq>
     <priority>0.4</priority>
   </url>
   <url>
-    <loc>https://imoya.ci/privacy</loc>
+    <loc>https://www.imoya.ci/privacy</loc>
     <changefreq>yearly</changefreq>
     <priority>0.4</priority>
   </url>
