@@ -1,5 +1,5 @@
-import React from 'react';
-import { Link } from 'react-router-dom';
+import React, { useEffect } from 'react';
+import { Link, useLocation } from 'react-router-dom';
 import {
   Code2,
   Workflow,
@@ -31,6 +31,18 @@ import useSeo from '../hooks/useSeo';
 
 export default function AboutFounderPage() {
   const currentYear = new Date().getFullYear();
+  const { hash } = useLocation();
+
+  useEffect(() => {
+    if (hash) {
+      const target = document.getElementById(hash.replace('#', ''));
+      if (target) {
+        setTimeout(() => target.scrollIntoView({ behavior: 'smooth', block: 'start' }), 80);
+        return;
+      }
+    }
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, [hash]);
   useSeo({
     title: 'À propos & Fondateur',
     description:
@@ -470,7 +482,7 @@ export default function AboutFounderPage() {
       {/* ─────────────────────────────────────────────────────────────
           4. SECTION TIMELINE : VISION & PARCOURS
           ───────────────────────────────────────────────────────────── */}
-      <section className="py-20 lg:py-28 bg-white relative">
+      <section id="vision" className="scroll-mt-20 py-20 lg:py-28 bg-white relative">
         <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
           
           <div className="text-center max-w-2xl mx-auto mb-16 space-y-3">

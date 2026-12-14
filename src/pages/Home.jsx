@@ -1,5 +1,6 @@
 import { useState, useEffect, useMemo } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
+import { useSearchParams } from 'react-router-dom';
 import { Map, Building, RotateCcw, ChevronLeft, ChevronRight, LayoutGrid, Zap } from 'lucide-react';
 
 // Composants unifiés
@@ -58,12 +59,12 @@ const HEADER_CONFIG = {
     plural: 'résidences',
   },
   sale_house: {
-    title: 'Maisons & Villas à Vendre',
+    title: 'Maisons & Villas en Vente',
     singular: 'maison à vendre',
     plural: 'maisons à vendre',
   },
   lands: {
-    title: 'Terrains à Vendre & en Location',
+    title: 'Vente et location de terrains',
     singular: 'terrain',
     plural: 'terrains',
   },
@@ -73,7 +74,7 @@ const HEADER_CONFIG = {
     plural: 'terrains à vendre',
   },
   rent_land: {
-    title: 'Terrains en Location',
+    title: 'Location de Terrains',
     singular: 'terrain en location',
     plural: 'terrains en location',
   },
@@ -81,12 +82,39 @@ const HEADER_CONFIG = {
 
 export default function Home() {
   const dispatch = useDispatch();
+  const [searchParams] = useSearchParams();
+
+  // Résolution du paramètre ?type= (utilisé par les liens du Footer)
+  const resolveTabFromParam = (rawType) => {
+    const t = String(rawType || '').toLowerCase();
+    if (t === 'residence' || t === 'residences') return 'residences';
+    if (t === 'rental' || t === 'rentals') return 'rentals';
+    if (t === 'sale_house') return 'sale_house';
+    if (t === 'sale_land' || t === 'rent_land' || t === 'lands') return 'lands';
+    return null;
+  };
 
   // Navigation par catégorie & mode de vue
-  const [propertyType, setPropertyType] = useState('rentals');
+  const [propertyType, setPropertyType] = useState(
+    () => resolveTabFromParam(searchParams.get('type')) || 'rentals'
+  );
   const [view, setView] = useState('list');
   const [currentPage, setCurrentPage] = useState(1);
   const [filters, setFilters] = useState(INITIAL_FILTERS);
+
+  useEffect(() => {
+    const rawType = searchParams.get('type');
+    const resolved = resolveTabFromParam(rawType);
+    if (resolved) {
+      setPropertyType(resolved);
+      if (rawType === 'sale_land' || rawType === 'rent_land') {
+        setFilters((prev) => ({ ...prev, landMode: rawType }));
+      } else if (resolved === 'lands') {
+        setFilters((prev) => ({ ...prev, landMode: 'all' }));
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  }, [searchParams]);
 
   useSeo({
     title: null,
@@ -151,7 +179,7 @@ export default function Home() {
 
         // 2. Filtre localité
         if (filters.locality && filters.locality !== 'all') {
-          const loc = filters.locality.toLowerCase().trim();
+          const loc = filtreters.locality.toLowerCase().trim();
           const matchesLoc =
             p.locality?.toLowerCase().includes(loc) ||
             p.quarter?.toLowerCase().includes(loc) ||

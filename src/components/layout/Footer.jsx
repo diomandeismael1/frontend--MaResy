@@ -1,9 +1,11 @@
 import { Link } from 'react-router-dom';
 import BrandLogo from '../common/BrandLogo';
-import { LockKeyhole, Cookie, BookText, UserCheck, ShieldCheck } from "lucide-react";
+import { LockKeyhole, BookText, UserCheck, ShieldCheck } from 'lucide-react';
+import { useFeatureFlags } from '../../hooks/useFeatureFlags';
 
 export default function Footer() {
   const year = new Date().getFullYear();
+  const { monetizationEnabled } = useFeatureFlags();
 
   return (
     <footer className="hidden md:block bg-[#0E2E26] text-slate-300 mt-auto border-t border-[#1C4D41] pb-safe">
@@ -45,7 +47,7 @@ export default function Footer() {
                 </Link>
               </li>
               <li>
-                <Link to="/terms" className="hover:text-[#E5C78B] transition-colors">
+                <Link to="/terms#payments" className="hover:text-[#E5C78B] transition-colors">
                   Garanties & Annulations
                 </Link>
               </li>
@@ -79,6 +81,11 @@ export default function Footer() {
                 </Link>
               </li>
               <li>
+                <Link to="/reels" className="hover:text-[#E5C78B] transition-colors">
+                  Visites Vidéo (Réels)
+                </Link>
+              </li>
+              <li>
                 <Link to="/register/owner" className="hover:text-[#E5C78B] transition-colors font-medium text-emerald-300">
                   Devenir hôte / Partenaire
                 </Link>
@@ -98,11 +105,13 @@ export default function Footer() {
                   <span>Parcours du Fondateur</span>
                 </Link>
               </li>
-              <li>
-                <Link to="/subscriptions" className="hover:text-[#E5C78B] transition-colors">
-                  Grille des Tarifs & Forfaits
-                </Link>
-              </li>
+              {monetizationEnabled && (
+                <li>
+                  <Link to="/subscriptions" className="hover:text-[#E5C78B] transition-colors">
+                    Grille des Tarifs & Forfaits
+                  </Link>
+                </li>
+              )}
               <li>
                 <Link to="/a-propos#vision" className="hover:text-[#E5C78B] transition-colors">
                   Notre Vision Ouest-Africaine

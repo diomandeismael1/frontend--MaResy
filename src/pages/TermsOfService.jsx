@@ -1,296 +1,185 @@
 import { useState, useEffect } from 'react';
-import { Link } from 'react-router-dom';
-import { FileText, Calendar, Scale, ShieldAlert, AlertTriangle, Check, CheckCircle2, Lock, ArrowRight } from 'lucide-react';
+import { Link, useLocation } from 'react-router-dom';
+import {
+  FileText,
+  Calendar,
+  Scale,
+  ShieldAlert,
+  AlertTriangle,
+  Check,
+  CheckCircle2,
+  Lock,
+  ArrowRight,
+  ArrowLeft,
+} from 'lucide-react';
+import useSeo from '../hooks/useSeo';
 
-const LAST_UPDATED  = '1er janvier 2025';
-const COMPANY       = 'StayNow SAS';
-const EMAIL_SUPPORT = 'support@staynow.com';
-const EMAIL_LEGAL   = 'legal@staynow.com';
-const ADDRESS       = 'Abidjan, Côte d\'Ivoire';
-const PLATFORM_FEE  = '10%';
-const HOST_FEE      = '3%';
-const MIN_AGE       = '18';
+const LAST_UPDATED = '14 décembre 2026';
+const COMPANY = 'IMOYA';
+const EMAIL_SUPPORT = 'support@imoya.ci';
+const EMAIL_LEGAL = 'contact@imoya.ci';
+const ADDRESS = "Abidjan, Côte d'Ivoire";
+const MIN_AGE = '18';
 
 const SECTIONS = [
   {
     id: 'intro',
     title: '1. Introduction et acceptation',
-    content: `Bienvenue sur StayNow, la plateforme de mise en relation entre voyageurs 
-    et hôtes proposant des logements à la location de courte durée.
+    content: `Bienvenue sur ${COMPANY} (https://www.imoya.ci), la plateforme immobilière digitale dédiée au marché ivoirien et ouest-africain. ${COMPANY} met en relation des particuliers, bailleurs, propriétaires, agences et sociétés immobilières avec des clients recherchant :
+• des résidences meublées (location courte durée) ;
+• des appartements, maisons et villas en location longue durée ;
+• des maisons, villas et immeubles à la vente ;
+• des terrains à vendre ou à louer (avec mention claire des titres fonciers : ACD, Titre Foncier, CMPF, etc.).
 
-    Les présentes Conditions Générales d'Utilisation ("CGU") constituent un accord juridiquement 
-    contraignant entre vous et ${COMPANY} ("StayNow", "nous"). En créant un compte ou en 
-    utilisant notre Service, vous déclarez avoir lu, compris et accepté ces CGU dans leur intégralité.
-
-    Si vous n'acceptez pas ces conditions, vous ne devez pas utiliser notre Service. 
-    L'utilisation continue de StayNow après toute modification des CGU vaut acceptation de 
-    ces modifications.`,
+Les présentes Conditions Générales d'Utilisation (« CGU ») constituent un accord juridiquement contraignant entre vous et ${COMPANY}. En créant un compte ou en utilisant notre site web ou notre application mobile, vous déclarez avoir lu, compris et accepté ces CGU dans leur intégralité.`,
   },
   {
     id: 'definitions',
     title: '2. Définitions',
     items: [
-      '"Service" : la plateforme StayNow accessible via notre site web et nos applications mobiles',
-      '"Utilisateur" : toute personne ayant créé un compte sur StayNow',
-      '"Hôte" (ou "residence_owner") : utilisateur qui publie un ou plusieurs logements à la location',
-      '"Voyageur" (ou "client") : utilisateur qui effectue une réservation de logement',
-      '"Logement" : bien immobilier proposé à la location par un hôte via le Service',
-      '"Réservation" : accord conclu entre un voyageur et un hôte via notre plateforme',
-      '"Contenu" : tout texte, photo, vidéo, avis ou autre élément publié sur le Service',
-      '"Frais de service" : commission prélevée par StayNow sur chaque transaction',
+      '"Service" ou "Plateforme" : le site web www.imoya.ci et l’application mobile IMOYA.',
+      '"Utilisateur" : toute personne physique ou morale disposant d’un compte sur IMOYA.',
+      '"Client / Locataire / Acquéreur" : utilisateur qui recherche un bien, demande une visite ou réserve une résidence meublée.',
+      '"Hôte / Bailleur Particulier" : utilisateur particulier publiant des résidences meublées ou des logements en location longue durée.',
+      '"Agence / Société Immobilière" : professionnel enregistré (avec RCCM et identifiant fiscal) habilité à publier des ventes de maisons, ventes de terrains et baux fonciers en plus des locations.',
+      '"Annonce" : fiche descriptive d’un bien immobilier (photos, visite vidéo/Réel, localisation, tarif, caractéristiques et titre foncier le cas échéant).',
     ],
   },
   {
     id: 'eligibility',
-    title: '3. Éligibilité et création de compte',
+    title: '3. Éligibilité, comptes et vérification',
     subsections: [
       {
-        title: '3.1 Conditions d\'éligibilité',
+        title: "3.1 Conditions d'inscription",
         items: [
-          `Vous devez avoir au moins ${MIN_AGE} ans pour utiliser StayNow`,
-          'Vous devez avoir la capacité légale de conclure des contrats contraignants',
-          'Vous devez fournir des informations exactes, complètes et à jour lors de l\'inscription',
-          'Un seul compte personnel est autorisé par personne',
-          'Les comptes créés pour le compte d\'une entité juridique doivent être dûment autorisés',
+          `Vous devez être âgé d'au moins ${MIN_AGE} ans et disposer de la pleine capacité juridique.`,
+          'Les informations renseignées lors de l’inscription (identité, e-mail, numéro WhatsApp, informations légales de société) doivent être exactes et à jour.',
+          'La création d’un compte est validée par un code OTP à 6 chiffres envoyé sur votre numéro WhatsApp actif.',
         ],
       },
       {
-        title: '3.2 Sécurité du compte',
+        title: '3.2 Rôles et autorisations',
         items: [
-          'Vous êtes responsable de la confidentialité de votre mot de passe',
-          'Vous devez nous notifier immédiatement de toute utilisation non autorisée de votre compte',
-          'StayNow ne saurait être tenu responsable des pertes résultant d\'un accès non autorisé',
-          'Nous nous réservons le droit de suspendre ou supprimer tout compte suspecté d\'être compromis',
+          'Les hôtes particuliers peuvent publier des résidences meublées et des locations longue durée.',
+          'La publication de biens en vente (maisons, villas, terrains) et de terrains en location est strictement réservée aux comptes professionnels (Agence Immobilière ou Société Immobilière).',
+          'IMOYA se réserve le droit de demander des justificatifs complémentaires (pièce d’identité, RCCM, mandat de gestion, copie d’ACD ou Titre Foncier) et de suspendre tout compte frauduleux.',
         ],
       },
       {
-        title: '3.3 Vérification d\'identité',
+        title: '3.3 Sécurité du compte',
         items: [
-          'StayNow peut exiger une vérification d\'identité à tout moment',
-          'Les hôtes doivent obligatoirement vérifier leur identité avant de publier un logement',
-          'Le refus de vérification peut entraîner la suspension ou suppression du compte',
+          'Vous êtes responsable de la confidentialité de vos identifiants de connexion.',
+          `En cas d'accès non autorisé suspecté, prévenez immédiatement notre équipe à ${EMAIL_SUPPORT}.`,
         ],
       },
     ],
   },
   {
     id: 'hosts',
-    title: '4. Règles pour les hôtes',
+    title: '4. Engagements des propriétaires, bailleurs et agences',
     subsections: [
       {
-        title: '4.1 Publication d\'un logement',
+        title: '4.1 Exactitude des annonces',
         items: [
-          'Les informations publiées doivent être exactes, complètes et à jour en permanence',
-          'Les photos doivent représenter fidèlement l\'état réel du logement',
-          'Le prix affiché doit inclure tous les frais obligatoires (hors frais de service StayNow)',
-          'Vous devez décrire honnêtement toutes les caractéristiques pertinentes (équipements, règles, restrictions)',
-          'Vous devez indiquer la capacité maximale d\'accueil réelle et légale du logement',
+          'Les photos, vidéos (Réels), superficies, loyers, prix de vente et équipements doivent refléter fidèlement la réalité du bien.',
+          'Pour les locations longue durée, les conditions d’entrée (caution, avance, frais d’agence) doivent être clairement affichées et conformes à la réglementation en vigueur en Côte d’Ivoire.',
+          'Pour les biens en vente, la nature exacte du document foncier (ACD, Titre Foncier, Extrait Topographique, Attestation Villageoise, CMPF) doit être renseignée de bonne foi.',
+          'Les annonces vendues, louées ou indisponibles doivent être mises en pause ou archivées sans délai.',
         ],
       },
       {
-        title: '4.2 Obligations légales',
+        title: '4.2 Conformité légale et notariale',
         items: [
-          'Vous êtes seul responsable du respect des lois locales applicables à la location courte durée',
-          'Obtenir toutes les autorisations, licences et permis requis par la réglementation locale',
-          'Déclarer vos revenus locatifs aux autorités fiscales compétentes',
-          'Respecter les règlements de copropriété et les contrats de bail le cas échéant',
-          'Souscrire une assurance responsabilité civile adaptée à l\'activité de location',
-        ],
-      },
-      {
-        title: '4.3 Accueil des voyageurs',
-        items: [
-          'Garantir que le logement est propre et conforme à la description lors de l\'arrivée',
-          'Respecter les dates et horaires de check-in/check-out convenus',
-          'Fournir toutes les informations nécessaires à l\'accès au logement',
-          'Être disponible ou désigner un représentant pour répondre aux urgences',
-          'Interdiction absolue de discrimination basée sur la race, religion, origine, genre, handicap ou orientation sexuelle',
-        ],
-      },
-      {
-        title: '4.4 Politique d\'annulation',
-        items: [
-          'Flexible : remboursement intégral jusqu\'à 24h avant l\'arrivée',
-          'Modérée : remboursement intégral jusqu\'à 5 jours avant l\'arrivée',
-          'Stricte : remboursement de 50% jusqu\'à 7 jours avant l\'arrivée, aucun remboursement ensuite',
-          'Les annulations répétées de la part des hôtes peuvent entraîner des pénalités et la suspension du compte',
+          'Les annonceurs garantissent détenir les droits légitimes ou un mandat écrit pour louer ou vendre chaque bien publié.',
+          'Toute transaction définitive de vente immobilière ou foncière en Côte d’Ivoire doit impérativement être conclue devant un notaire agréé avec vérification préalable au livre foncier.',
+          'Toute discrimination fondée sur l’origine, la religion, le genre, le handicap ou la nationalité est strictement interdite.',
         ],
       },
     ],
   },
   {
-    id: 'travelers',
-    title: '5. Règles pour les voyageurs',
+    id: 'clients',
+    title: '5. Engagements des clients, voyageurs et acquéreurs',
     subsections: [
       {
-        title: '5.1 Réservation',
+        title: '5.1 Visites immobilières',
         items: [
-          'Toute réservation constitue un accord contraignant avec l\'hôte',
-          'Vous devez respecter le nombre maximum d\'occupants indiqué dans l\'annonce',
-          'Vous devez informer l\'hôte de tout besoin spécial ou restriction avant de réserver',
-          'Les réservations doivent correspondre à votre usage personnel (pas de sous-location)',
+          'Les demandes de visite engagées sur IMOYA doivent être honorées aux dates et horaires convenus avec le propriétaire ou l’agence.',
+          'En cas d’empêchement, l’utilisateur s’engage à annuler sa demande depuis son espace personnel en précisant le motif.',
         ],
       },
       {
-        title: '5.2 Séjour',
+        title: '5.2 Séjours en résidence meublée',
         items: [
-          'Respecter le logement et le traiter avec le même soin que votre propre domicile',
-          'Respecter le règlement intérieur de l\'hôte (animaux, fumée, nuisances sonores, etc.)',
-          'Respecter les horaires d\'arrivée et de départ convenus',
-          'Signaler immédiatement à l\'hôte tout dommage ou problème constaté',
-          'Rendre le logement dans l\'état dans lequel vous l\'avez trouvé',
-        ],
-      },
-      {
-        title: '5.3 Responsabilité',
-        items: [
-          'Vous êtes responsable de tous les dommages causés au logement pendant votre séjour',
-          'Le coût des dommages peut être réclamé via notre processus de résolution des litiges',
-          'StayNow peut débiter votre moyen de paiement enregistré pour couvrir les dommages prouvés',
+          'Respecter le règlement intérieur, le voisinage, la capacité d’accueil maximale et l’état des lieux du logement.',
+          'Ne pas sous-louer le bien ni y organiser d’événements non autorisés.',
         ],
       },
     ],
   },
   {
     id: 'payments',
-    title: '6. Paiements et frais',
+    title: '6. Tarifs, paiements, réservations et annulations',
     subsections: [
       {
-        title: '6.1 Structure des frais',
+        title: '6.1 Devises et moyens de paiement',
         items: [
-          `Frais de service voyageur : ${PLATFORM_FEE} du montant de la réservation (affiché avant confirmation)`,
-          `Frais de service hôte : ${HOST_FEE} du montant reversé à l\'hôte`,
-          'Ces frais couvrent le service de mise en relation, le support client et la protection des paiements',
-          'Les frais de service ne sont pas remboursables sauf annulation dans les 48h suivant la réservation',
+          'Tous les prix et loyers sont exprimés en Francs CFA (XOF).',
+          'Les paiements pris en charge incluent les solutions locales (Wave, Orange Money, MTN MoMo) et cartes bancaires selon disponibilité.',
+          'Pendant la phase de lancement, la publication d’annonces peut bénéficier d’un accès gratuit ; lorsque la monétisation (forfaits et boosts de visibilité) est active, les tarifs applicables sont affichés en toute transparence avant validation.',
         ],
       },
       {
-        title: '6.2 Traitement des paiements',
+        title: "6.2 Check-in et droit d'annulation (Résidences meublées)",
         items: [
-          'Le paiement est débité au moment de la confirmation de la réservation',
-          'Les fonds sont versés à l\'hôte 24 heures après l\'arrivée du voyageur',
-          'Tous les paiements sont traités de manière sécurisée par nos partenaires de paiement certifiés',
-          'StayNow ne stocke pas vos données bancaires complètes',
-        ],
-      },
-      {
-        title: '6.3 Remboursements et litiges',
-        items: [
-          'Les remboursements sont traités selon la politique d\'annulation applicable',
-          'En cas de litige, StayNow peut intervenir comme médiateur',
-          'La décision de StayNow en matière de remboursement est définitive sauf recours judiciaire',
-          'Les remboursements sont effectués via le moyen de paiement original dans un délai de 5 à 10 jours ouvrés',
-        ],
-      },
-    ],
-  },
-  {
-    id: 'content',
-    title: '7. Contenu et propriété intellectuelle',
-    subsections: [
-      {
-        title: '7.1 Votre contenu',
-        items: [
-          'Vous conservez la propriété de tout contenu que vous publiez sur StayNow',
-          'En publiant du contenu, vous accordez à StayNow une licence mondiale, non exclusive, gratuite pour l\'utiliser',
-          'Cette licence nous permet d\'afficher, distribuer et promouvoir votre contenu dans le cadre du Service',
-          'Vous garantissez que votre contenu ne viole aucun droit de tiers',
-        ],
-      },
-      {
-        title: '7.2 Contenu interdit',
-        items: [
-          'Contenu faux, trompeur ou frauduleux',
-          'Contenu offensant, haineux, discriminatoire ou pornographique',
-          'Contenu violant les droits d\'auteur, marques ou autres droits de propriété intellectuelle',
-          'Informations personnelles de tiers sans leur consentement',
-          'Code malveillant, spam ou tentatives de phishing',
-        ],
-      },
-      {
-        title: '7.3 Propriété de StayNow',
-        items: [
-          'La marque StayNow, le logo et le design de la plateforme sont la propriété exclusive de StayNow',
-          'Le code source, les algorithmes et les bases de données sont protégés par le droit d\'auteur',
-          'Toute reproduction non autorisée est strictement interdite',
+          "Avant la date d'arrivée prévue, une réservation confirmée peut être annulée depuis le tableau de bord en précisant le motif.",
+          "À l'arrivée dans la résidence, le voyageur valide son entrée (« Check-in ») dans l'application. Il dispose alors d'un délai de 3 heures pour signaler toute non-conformité majeure et annuler si le logement ne correspond pas à l'annonce.",
+          "Passé ce délai de 3 heures ou à l'issue du séjour, les fonds en séquestre sont libérés au profit de l'hôte.",
         ],
       },
     ],
   },
   {
     id: 'prohibited',
-    title: '8. Comportements interdits',
-    content: 'Les comportements suivants sont strictement interdits sur StayNow et peuvent entraîner la suspension immédiate du compte :',
+    title: '7. Comportements et contenus interdits',
     items: [
-      'Contourner le système de paiement de StayNow pour effectuer des transactions hors plateforme',
-      'Créer de faux profils, avis ou évaluations',
-      'Harceler, menacer ou intimider d\'autres utilisateurs',
-      'Utiliser le Service à des fins illégales ou contraires à l\'ordre public',
-      'Collecter des données d\'utilisateurs sans leur consentement',
-      'Interférer avec le bon fonctionnement technique de la plateforme',
-      'Publier de fausses annonces ou des logements inexistants',
-      'Discriminer des utilisateurs sur la base de caractéristiques protégées par la loi',
-      'Utiliser le Service pour promouvoir d\'autres plateformes concurrentes',
+      'Publier de fausses annonces, des photos volées ou des informations foncières mensongères (faux ACD ou faux Titre Foncier).',
+      'Usurper l’identité d’un propriétaire, d’une agence immobilière ou d’un notaire.',
+      'Solliciter des paiements frauduleux hors cadre sécurisé avant visite pour une location longue durée ou un achat foncier.',
+      'Utiliser des robots, scripts de scraping ou tenter de contourner les mécanismes de sécurité de la plateforme.',
+      'Publier des commentaires injurieux, diffamatoires, à caractère spam ou portant atteinte à la vie privée d’autrui.',
     ],
+  },
+  {
+    id: 'ip',
+    title: '8. Propriété intellectuelle',
+    content: `La marque IMOYA, le logo, la charte graphique, le code source et les interfaces de la plateforme sont la propriété exclusive de ${COMPANY}. Toute reproduction non autorisée est interdite.
+
+En publiant des photos, descriptions ou visites vidéo (Réels) sur IMOYA, vous conservez la propriété de vos contenus et accordez à ${COMPANY} une licence non exclusive et gratuite pour les diffuser, optimiser et promouvoir sur la plateforme et nos canaux officiels.`,
   },
   {
     id: 'liability',
-    title: '9. Limitation de responsabilité',
-    subsections: [
-      {
-        title: '9.1 Rôle de StayNow',
-        items: [
-          'StayNow est une plateforme de mise en relation et n\'est pas partie au contrat entre hôtes et voyageurs',
-          'Nous ne contrôlons pas les logements publiés et ne garantissons pas leur conformité aux descriptions',
-          'Nous ne sommes pas responsables des actes ou omissions des utilisateurs',
-        ],
-      },
-      {
-        title: '9.2 Limitation de responsabilité',
-        items: [
-          'Notre responsabilité est limitée au montant des frais de service perçus pour la transaction concernée',
-          'Nous ne sommes pas responsables des dommages indirects, consécutifs ou punitifs',
-          'Nous ne garantissons pas la disponibilité ininterrompue du Service',
-          'Certaines juridictions ne permettent pas ces limitations — elles s\'appliquent dans la mesure permise par la loi',
-        ],
-      },
-      {
-        title: '9.3 Indemnisation',
-        items: [
-          'Vous acceptez d\'indemniser StayNow contre tout claim résultant de votre utilisation du Service',
-          'Cette indemnisation couvre les frais d\'avocat et de justice raisonnables',
-          'Elle s\'applique en cas de violation de ces CGU ou de droits de tiers',
-        ],
-      },
-    ],
+    title: '9. Rôle d’intermédiaire et limitation de responsabilité',
+    content: `${COMPANY} agit en qualité de plateforme technologique de mise en relation et de vitrine immobilière. ${COMPANY} n'est ni propriétaire des biens publiés, ni agence immobilière partie aux baux ou actes de vente, ni office notarial.
+
+Bien que nous mettions en œuvre des contrôles (vérification OTP WhatsApp, validation des comptes sociétés, modération), chaque utilisateur reste responsable de ses vérifications préalables avant tout engagement financier, notamment la vérification notariale des titres fonciers lors d'un achat.`,
   },
   {
     id: 'disputes',
-    title: '10. Résolution des litiges',
+    title: '10. Droit applicable et résolution des litiges',
     subsections: [
       {
-        title: '10.1 Résolution amiable',
+        title: '10.1 Médiation amiable',
         items: [
-          'En cas de litige entre utilisateurs, nous encourageons d\'abord la résolution directe',
-          'StayNow propose un service de médiation gratuit pour aider à résoudre les conflits',
-          'Contactez notre support à ${EMAIL_SUPPORT} pour initier le processus',
+          'En cas de différend lié à une annonce, une visite ou une réservation, nous encourageons d’abord un règlement amiable.',
+          `Notre équipe support peut être saisie à l'adresse ${EMAIL_SUPPORT} pour faciliter la médiation.`,
         ],
       },
       {
-        title: '10.2 Arbitrage',
+        title: '10.2 Juridiction compétente',
         items: [
-          'Tout litige non résolu à l\'amiable sera soumis à un arbitrage contraignant',
-          'L\'arbitrage se déroulera conformément aux règles du Centre d\'Arbitrage de Côte d\'Ivoire',
-          'La langue de la procédure sera le français',
-          'La décision arbitrale sera définitive et exécutoire',
-        ],
-      },
-      {
-        title: '10.3 Droit applicable',
-        items: [
-          'Ces CGU sont régies par le droit ivoirien',
-          'Pour les utilisateurs résidant dans l\'UE, les dispositions protectrices du droit européen s\'appliquent également',
-          'Les tribunaux compétents sont ceux d\'Abidjan, sauf disposition légale contraire',
+          'Les présentes CGU sont régies par le droit ivoirien et les Actes Uniformes OHADA applicables.',
+          "À défaut d'accord amiable, tout litige relève de la compétence exclusive des juridictions d'Abidjan (Côte d'Ivoire).",
         ],
       },
     ],
@@ -298,62 +187,46 @@ const SECTIONS = [
   {
     id: 'suspension',
     title: '11. Suspension et résiliation',
-    subsections: [
-      {
-        title: '11.1 Par StayNow',
-        items: [
-          'Nous pouvons suspendre ou supprimer votre compte en cas de violation de ces CGU',
-          'En cas de violation grave, la suppression peut être immédiate et sans préavis',
-          'Nous pouvons résilier le Service à tout moment avec un préavis de 30 jours',
-        ],
-      },
-      {
-        title: '11.2 Par l\'utilisateur',
-        items: [
-          'Vous pouvez supprimer votre compte à tout moment depuis les paramètres',
-          'La suppression prend effet immédiatement mais les réservations en cours doivent être honorées',
-          'Vos données seront conservées selon notre Politique de Confidentialité',
-        ],
-      },
-      {
-        title: '11.3 Effets de la résiliation',
-        items: [
-          'L\'accès au Service cesse immédiatement',
-          'Les obligations nées avant la résiliation restent applicables',
-          'Les avis et évaluations publiés peuvent rester visibles sous forme anonymisée',
-        ],
-      },
+    items: [
+      'IMOYA peut suspendre ou résilier sans préavis tout compte violant gravement les présentes CGU (fraude, fausse annonce, usurpation, tentative d’intrusion).',
+      'Vous pouvez demander la fermeture de votre compte à tout moment via notre support ; les engagements et réservations en cours restent toutefois applicables.',
     ],
   },
   {
-    id: 'modifications',
-    title: '12. Modifications des CGU',
-    content: `Nous nous réservons le droit de modifier ces CGU à tout moment. En cas de 
-    modifications substantielles, nous vous informerons par e-mail ou notification dans 
-    l'application avec un préavis minimum de 30 jours.
-
-    Si vous continuez à utiliser StayNow après l'entrée en vigueur des nouvelles CGU, 
-    vous acceptez les modifications. Si vous n'acceptez pas les nouvelles conditions, 
-    vous devez cesser d'utiliser le Service et supprimer votre compte.`,
-  },
-  {
     id: 'contact',
-    title: '13. Contact',
-    content: `Pour toute question relative à ces CGU, contactez notre équipe juridique :`,
+    title: '12. Contact',
+    content: 'Pour toute question relative aux présentes Conditions Générales d’Utilisation :',
     items: [
-      `Support général : ${EMAIL_SUPPORT}`,
-      `Questions légales : ${EMAIL_LEGAL}`,
-      `Adresse : ${COMPANY}, ${ADDRESS}`,
-      'Délai de réponse : 5 jours ouvrés',
+      `Support utilisateurs : ${EMAIL_SUPPORT}`,
+      `Contact légal & partenariats : ${EMAIL_LEGAL}`,
+      `Siège : ${COMPANY}, ${ADDRESS}`,
+      'Site officiel : https://www.imoya.ci',
     ],
   },
 ];
 
 export default function TermsOfService() {
   const [activeSection, setActiveSection] = useState('intro');
-  const [accepted, setAccepted]           = useState(false);
+  const [accepted, setAccepted] = useState(false);
+  const { hash } = useLocation();
 
-  useEffect(() => { window.scrollTo(0, 0); }, []);
+  useSeo({
+    title: "Conditions Générales d'Utilisation (CGU)",
+    description:
+      "Consultez les Conditions Générales d'Utilisation d'IMOYA : règles pour résidences meublées, locations longue durée, ventes immobilières et terrains ACD en Côte d'Ivoire.",
+    canonicalPath: '/terms',
+  });
+
+  useEffect(() => {
+    if (hash) {
+      const target = document.getElementById(hash.replace('#', ''));
+      if (target) {
+        setTimeout(() => target.scrollIntoView({ behavior: 'smooth', block: 'start' }), 80);
+        return;
+      }
+    }
+    window.scrollTo(0, 0);
+  }, [hash]);
 
   useEffect(() => {
     const observer = new IntersectionObserver(
@@ -372,59 +245,74 @@ export default function TermsOfService() {
   }, []);
 
   return (
-    <div className="min-h-screen bg-gray-50">
-
-      {/* ── Hero ── */}
-      <div className="bg-gradient-to-br from-slate-800 to-slate-900 text-white">
-        <div className="max-w-5xl mx-auto px-4 py-16">
-          <Link to="/" className="inline-flex items-center gap-2 text-slate-400 hover:text-white text-sm mb-6 transition-colors">
-            ← Retour à l'accueil
+    <div className="min-h-screen bg-[#F8F6F0]">
+      {/* ── Hero IMOYA ── */}
+      <div className="bg-gradient-to-br from-[#0E2E26] via-[#123C32] to-[#1A5244] text-white">
+        <div className="max-w-5xl mx-auto px-4 py-14 sm:py-16">
+          <Link
+            to="/"
+            className="inline-flex items-center gap-2 text-[#E5C78B]/90 hover:text-white text-sm mb-6 transition-colors"
+          >
+            <ArrowLeft className="w-4 h-4" />
+            <span>Retour à l'accueil</span>
           </Link>
           <div className="flex items-center gap-3 mb-4">
-            <FileText className="w-9 h-9 text-slate-300 shrink-0" />
-            <h1 className="text-3xl md:text-4xl font-bold">Conditions Générales d'Utilisation</h1>
+            <div className="w-11 h-11 rounded-2xl bg-[#E5C78B]/15 border border-[#E5C78B]/40 flex items-center justify-center shrink-0">
+              <FileText className="w-6 h-6 text-[#E5C78B]" />
+            </div>
+            <h1 className="text-3xl md:text-4xl font-extrabold tracking-tight">
+              Conditions Générales d'Utilisation
+            </h1>
           </div>
-          <p className="text-slate-300 text-lg max-w-2xl">
-            Ces conditions régissent votre utilisation de StayNow. Veuillez les lire 
-            attentivement avant d'utiliser notre Service.
+          <p className="text-emerald-100/90 text-base sm:text-lg max-w-2xl leading-relaxed">
+            Veuillez lire attentivement ces conditions avant d'utiliser IMOYA. Elles encadrent
+            l'utilisation de la plateforme pour les résidences meublées, locations, achats de biens
+            et terrains sécurisés en Côte d'Ivoire.
           </p>
           <div className="mt-6 flex flex-wrap gap-3">
-            <div className="inline-flex items-center gap-2 bg-white/10 backdrop-blur-sm 
-              rounded-full px-4 py-2 text-sm">
-              <Calendar className="w-4 h-4 shrink-0" />
+            <span className="inline-flex items-center gap-2 bg-white/10 border border-white/15 rounded-full px-4 py-2 text-xs sm:text-sm">
+              <Calendar className="w-4 h-4 text-[#E5C78B] shrink-0" />
               <span>Dernière mise à jour : {LAST_UPDATED}</span>
-            </div>
-            <div className="inline-flex items-center gap-2 bg-white/10 backdrop-blur-sm 
-              rounded-full px-4 py-2 text-sm">
-              <Scale className="w-4 h-4 shrink-0" />
-              <span>Droit ivoirien applicable</span>
-            </div>
-            <div className="inline-flex items-center gap-2 bg-white/10 backdrop-blur-sm 
-              rounded-full px-4 py-2 text-sm">
-              <ShieldAlert className="w-4 h-4 shrink-0" />
-              <span>Réservé aux +{MIN_AGE} ans</span>
-            </div>
+            </span>
+            <span className="inline-flex items-center gap-2 bg-white/10 border border-white/15 rounded-full px-4 py-2 text-xs sm:text-sm">
+              <Scale className="w-4 h-4 text-[#E5C78B] shrink-0" />
+              <span>Droit ivoirien & OHADA · Abidjan</span>
+            </span>
           </div>
         </div>
       </div>
 
-      <div className="max-w-5xl mx-auto px-4 py-10 flex gap-8">
+      {/* ── Bandeau résumé clé ── */}
+      <div className="bg-amber-50 border-b border-amber-200/80">
+        <div className="max-w-5xl mx-auto px-4 py-4">
+          <div className="flex items-start gap-3 text-sm text-amber-950">
+            <ShieldAlert className="w-5 h-5 text-amber-700 shrink-0 mt-0.5" />
+            <p className="leading-relaxed">
+              <strong className="font-semibold">En résumé :</strong> IMOYA vérifie les comptes par
+              OTP WhatsApp et réserve la publication des ventes (maisons/terrains) aux agences et
+              sociétés immobilières. Toute acquisition foncière doit impérativement être finalisée
+              devant notaire.
+            </p>
+          </div>
+        </div>
+      </div>
 
-        {/* ── Table des matières ── */}
-        <aside className="hidden lg:block w-56 flex-shrink-0">
-          <div className="sticky top-6">
-            <p className="text-xs font-bold text-gray-400 uppercase tracking-widest mb-3">
-              Sommaire
+      {/* ── Contenu principal + Table des matières ── */}
+      <div className="max-w-5xl mx-auto px-4 py-10 flex gap-8">
+        <aside className="hidden lg:block w-60 flex-shrink-0">
+          <div className="sticky top-24 bg-white rounded-2xl border border-slate-200/80 p-4 shadow-sm">
+            <p className="text-[11px] font-bold text-slate-400 uppercase tracking-widest mb-3 px-2">
+              Table des matières
             </p>
             <nav className="space-y-0.5">
               {SECTIONS.map((s) => (
                 <a
                   key={s.id}
                   href={`#${s.id}`}
-                  className={`block px-3 py-1.5 rounded-lg text-xs transition-all ${
+                  className={`block px-3 py-2 rounded-xl text-xs transition-all ${
                     activeSection === s.id
-                      ? 'bg-slate-100 text-slate-800 font-semibold border-l-2 border-slate-700'
-                      : 'text-gray-500 hover:text-gray-800 hover:bg-gray-100'
+                      ? 'bg-[#123C32]/10 text-[#123C32] font-bold border-l-2 border-[#123C32]'
+                      : 'text-slate-600 hover:text-[#123C32] hover:bg-slate-50'
                   }`}
                 >
                   {s.title}
@@ -434,75 +322,47 @@ export default function TermsOfService() {
           </div>
         </aside>
 
-        {/* ── Contenu ── */}
-        <main className="flex-1 min-w-0 space-y-10">
-
-          {/* Alerte importante */}
-          <div className="bg-amber-50 border border-amber-200 rounded-2xl p-5 flex gap-3">
-            <AlertTriangle className="w-6 h-6 text-amber-600 flex-shrink-0 mt-0.5" />
-            <div>
-              <p className="font-semibold text-amber-800 mb-1">À lire attentivement</p>
-              <p className="text-amber-700 text-sm">
-                Ces CGU contiennent des clauses importantes concernant vos droits et obligations, 
-                notamment les sections sur les <strong>paiements</strong>, la <strong>limitation 
-                de responsabilité</strong> et la <strong>résolution des litiges</strong>. 
-                En utilisant StayNow, vous acceptez d'être lié par ces conditions.
-              </p>
-            </div>
-          </div>
-
+        <main className="flex-1 min-w-0 space-y-6">
           {SECTIONS.map((section) => (
             <Section key={section.id} section={section} />
           ))}
 
-          {/* Case à cocher d'acceptation */}
-          <div className="bg-slate-800 rounded-2xl p-6 text-white">
-            <p className="font-semibold mb-3 text-lg">Acceptation des conditions</p>
-            <p className="text-slate-300 text-sm mb-5">
-              En cochant cette case, vous confirmez avoir lu et compris l'intégralité 
-              des Conditions Générales d'Utilisation de StayNow et vous engagez à les respecter.
+          {/* Encadré de prise de connaissance */}
+          <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm">
+            <p className="font-bold text-slate-900 mb-3 flex items-center gap-2 text-sm">
+              <CheckCircle2 className="w-4 h-4 text-[#123C32]" />
+              <span>Prise de connaissance des CGU</span>
             </p>
-            <label className="flex items-start gap-3 cursor-pointer group">
-              <div className={`w-5 h-5 rounded flex-shrink-0 mt-0.5 border-2 flex items-center 
-                justify-center transition-all ${
-                accepted
-                  ? 'bg-rose-500 border-rose-500'
-                  : 'border-slate-500 group-hover:border-rose-400'
-              }`}
-                onClick={() => setAccepted(!accepted)}
-              >
-                {accepted && <Check className="w-3.5 h-3.5 text-white" />}
-              </div>
-              <span className="text-slate-300 text-sm leading-relaxed">
-                J'ai lu et j'accepte les Conditions Générales d'Utilisation de StayNow, 
-                y compris la{' '}
-                <Link to="/privacy" className="text-rose-400 hover:underline">
-                  Politique de Confidentialité
-                </Link>
-                .
+            <label className="flex items-start gap-3 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={accepted}
+                onChange={(e) => setAccepted(e.target.checked)}
+                className="mt-1 accent-[#123C32] w-4 h-4 rounded"
+              />
+              <span className="text-sm text-slate-600 leading-relaxed">
+                J'ai lu et compris l'intégralité des Conditions Générales d'Utilisation d'{COMPANY}.
               </span>
             </label>
             {accepted && (
-              <div className="mt-4 flex items-center gap-2 text-green-400 text-sm">
-                <CheckCircle2 className="w-4 h-4 shrink-0" />
-                <span>Conditions acceptées — merci !</span>
+              <div className="mt-4 flex items-center gap-2 text-emerald-700 text-xs bg-emerald-50 border border-emerald-200 rounded-xl px-4 py-2.5 font-medium">
+                <Check className="w-4 h-4 shrink-0" />
+                <span>Merci. Vous pouvez poursuivre votre navigation en toute sérénité sur IMOYA.</span>
               </div>
             )}
           </div>
 
-          {/* Lien vers Politique de confidentialité */}
-          <div className="text-center pb-8">
-            <p className="text-gray-500 text-sm mb-3">
-              Vous souhaitez consulter notre Politique de Confidentialité ?
+          {/* Lien vers Politique de Confidentialité */}
+          <div className="text-center py-6">
+            <p className="text-slate-500 text-sm mb-3">
+              Consultez également la manière dont nous protégeons vos données personnelles :
             </p>
             <Link
               to="/privacy"
-              className="inline-flex items-center gap-2 bg-white border border-gray-200 
-                hover:border-rose-300 hover:bg-rose-50 text-gray-700 hover:text-rose-600
-                px-5 py-2.5 rounded-xl text-sm font-medium transition-all shadow-sm"
+              className="inline-flex items-center gap-2 bg-[#123C32] hover:bg-[#0E2E26] text-white px-5 py-2.5 rounded-xl text-sm font-semibold transition-all shadow-sm"
             >
-              <Lock className="w-4 h-4" />
-              <span>Lire la Politique de Confidentialité</span>
+              <Lock className="w-4 h-4 text-[#E5C78B]" />
+              <span>Politique de Confidentialité</span>
               <ArrowRight className="w-4 h-4" />
             </Link>
           </div>
@@ -512,25 +372,27 @@ export default function TermsOfService() {
   );
 }
 
-// ── Composant de section réutilisable ──────────────────────────
 function Section({ section }) {
   return (
-    <section id={section.id} className="scroll-mt-6">
-      <h2 className="text-xl font-bold text-gray-900 mb-4 pb-2 border-b-2 border-gray-100">
+    <section
+      id={section.id}
+      className="scroll-mt-24 bg-white rounded-2xl border border-slate-200/80 p-6 sm:p-7 shadow-xs"
+    >
+      <h2 className="text-lg sm:text-xl font-bold text-[#123C32] mb-4 pb-2.5 border-b border-slate-100">
         {section.title}
       </h2>
 
       {section.content && (
-        <p className="text-gray-600 text-sm leading-relaxed mb-4 whitespace-pre-line">
+        <p className="text-slate-600 text-sm leading-relaxed mb-4 whitespace-pre-line">
           {section.content.trim()}
         </p>
       )}
 
       {section.items && (
-        <ul className="space-y-2.5 mb-4">
+        <ul className="space-y-2.5 mb-2">
           {section.items.map((item, i) => (
-            <li key={i} className="flex items-start gap-2.5 text-sm text-gray-600">
-              <span className="text-slate-400 mt-0.5 flex-shrink-0">•</span>
+            <li key={i} className="flex items-start gap-2.5 text-sm text-slate-600 leading-relaxed">
+              <span className="w-1.5 h-1.5 bg-[#E5C78B] rounded-full mt-2 shrink-0" />
               <span>{item}</span>
             </li>
           ))}
@@ -538,14 +400,15 @@ function Section({ section }) {
       )}
 
       {section.subsections?.map((sub, i) => (
-        <div key={i} className="mb-5 pl-4 border-l-2 border-slate-200">
-          <h3 className="text-sm font-semibold text-gray-800 mb-2.5">
+        <div key={i} className="mb-5 last:mb-0">
+          <h3 className="text-sm font-bold text-slate-800 mb-2.5 flex items-center gap-2">
+            <span className="w-1.5 h-1.5 bg-[#123C32] rounded-full shrink-0" />
             {sub.title}
           </h3>
-          <ul className="space-y-2">
+          <ul className="space-y-2 pl-4">
             {sub.items.map((item, j) => (
-              <li key={j} className="flex items-start gap-2.5 text-sm text-gray-600">
-                <span className="text-slate-300 mt-0.5 flex-shrink-0">–</span>
+              <li key={j} className="flex items-start gap-2.5 text-sm text-slate-600 leading-relaxed">
+                <span className="text-[#123C32]/60 mt-0.5 shrink-0">–</span>
                 <span>{item}</span>
               </li>
             ))}
@@ -553,9 +416,10 @@ function Section({ section }) {
         </div>
       ))}
 
-      {section.footer && (
-        <div className="mt-3 bg-slate-50 border border-slate-200 rounded-xl p-4 text-xs text-slate-500 leading-relaxed">
-          ℹ️ {section.footer}
+      {section.warning && (
+        <div className="mt-4 bg-amber-50 border border-amber-200 rounded-xl p-4 text-xs text-amber-900 leading-relaxed flex items-start gap-2">
+          <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+          <span>{section.warning}</span>
         </div>
       )}
     </section>

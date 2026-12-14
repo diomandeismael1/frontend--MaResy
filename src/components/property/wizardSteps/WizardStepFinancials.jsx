@@ -223,7 +223,7 @@ export default function WizardStepFinancials() {
                   className="w-full px-4 py-3.5 rounded-2xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-100 focus:border-indigo-500 bg-white"
                 >
                   <option value={1}>1 mois de caution</option>
-                  <option value={2}>2 mois de caution (standard)</option>
+                  <option value={2}>2 mois de caution (conforme à la loi)</option>
                   <option value={3}>3 mois de caution</option>
                   <option value={4}>4 mois de caution</option>
                 </select>
@@ -240,7 +240,7 @@ export default function WizardStepFinancials() {
                   className="w-full px-4 py-3.5 rounded-2xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-100 focus:border-indigo-500 bg-white"
                 >
                   <option value={1}>1 mois d'avance</option>
-                  <option value={2}>2 mois d'avance (standard)</option>
+                  <option value={2}>2 mois d'avance (conforme à la loi)</option>
                   <option value={3}>3 mois d'avance</option>
                   <option value={6}>6 mois d'avance</option>
                 </select>
