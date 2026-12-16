@@ -474,7 +474,7 @@ export default function PropertyDetailPage() {
       </header>
 
       {shareCopied && (
-        <div role="status" className="fixed top-16 right-4 z-50 bg-slate-900 text-white text-xs font-bold px-4 py-2.5 rounded-xl shadow-lg flex items-center gap-2">
+        <div role="status" className="fixed bottom-6 right-4 sm:right-6 z-[1100] bg-slate-900 text-white text-xs font-bold px-4 py-2.5 rounded-xl shadow-lg flex items-center gap-2 animate-in fade-in slide-in-from-bottom-3 duration-200">
           <Check className="w-4 h-4 text-emerald-400" /> Lien copié
         </div>
       )}

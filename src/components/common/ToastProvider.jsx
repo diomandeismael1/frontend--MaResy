@@ -62,18 +62,18 @@ export function ToastProvider({ children }) {
     <ToastContext.Provider value={{ showToast, dismissToast }}>
       {children}
 
-      {/* Conteneur flottant en haut de l'écran (respectant la Safe Area Android) */}
+      {/* Conteneur flottant en bas à droite de l'écran (respectant la Safe Area) */}
       {toasts.length > 0 && (
         <div
-          className="fixed top-3 left-1/2 -translate-x-1/2 z-[100] w-full max-w-md px-3 space-y-2 pointer-events-none"
-          style={{ paddingTop: 'env(safe-area-inset-top, 0px)' }}
+          className="fixed bottom-5 right-4 sm:bottom-6 sm:right-6 z-[1100] w-[calc(100%-2rem)] max-w-sm space-y-2.5 pointer-events-none"
+          style={{ paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}
         >
           {toasts.map((toast) => (
             <div
               key={toast.id}
               role="status"
               onClick={() => handleToastClick(toast)}
-              className={`pointer-events-auto w-full rounded-2xl bg-[#123C32] text-[#F8F6F0] border-2 border-[#E5C78B] shadow-2xl p-3.5 flex items-start gap-3 transition transform animate-in fade-in slide-in-from-top-3 duration-200 ${
+              className={`pointer-events-auto w-full rounded-2xl bg-[#123C32] text-[#F8F6F0] border-2 border-[#E5C78B] shadow-2xl p-3.5 flex items-start gap-3 transition transform animate-in fade-in slide-in-from-bottom-3 duration-200 ${
                 toast.targetUrl ? 'cursor-pointer hover:brightness-110 active:scale-[0.99]' : ''
               }`}
             >
