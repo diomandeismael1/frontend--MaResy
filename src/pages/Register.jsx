@@ -16,6 +16,7 @@ export default function RegisterClient() {
     phone: '',
     password: '',
     confirm_password: '',
+    website: '', // Champ honeypot anti-spam (doit rester vide)
   });
 
   const [showPassword, setShowPassword] = useState(false);
@@ -83,6 +84,7 @@ export default function RegisterClient() {
       password: form.password,
       role: 'client',
       terms_accepted: true,
+      website: form.website,
     };
 
     const res = await dispatch(registerUser(payload));
@@ -267,6 +269,20 @@ export default function RegisterClient() {
                   . <span className="text-emerald-600">*</span>
                 </span>
               </label>
+            </div>
+
+            {/* Champ honeypot invisible anti-spam */}
+            <div className="sr-only" aria-hidden="true">
+              <label htmlFor="register_website">Ne pas remplir ce champ</label>
+              <input
+                id="register_website"
+                name="website"
+                type="text"
+                tabIndex={-1}
+                autoComplete="off"
+                value={form.website}
+                onChange={handleChange('website')}
+              />
             </div>
 
             <div className="pt-2">

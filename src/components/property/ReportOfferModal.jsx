@@ -35,6 +35,7 @@ export default function ReportOfferModal({ isOpen, onClose, offerId, offerTitle 
   const { showToast } = useToast();
   const [reason, setReason] = useState('scam_fraud');
   const [details, setDetails] = useState('');
+  const [honeypot, setHoneypot] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
   const [alreadyReported, setAlreadyReported] = useState(false);
@@ -71,6 +72,7 @@ export default function ReportOfferModal({ isOpen, onClose, offerId, offerTitle 
       await api.post(`/offers/${offerId}/report`, {
         reason,
         details: trimmedDetails || undefined,
+        website: honeypot,
       });
 
       showToast({
@@ -131,6 +133,19 @@ export default function ReportOfferModal({ isOpen, onClose, offerId, offerTitle 
 
         {/* Formulaire */}
         <form onSubmit={handleSubmit} className="p-6 space-y-5 max-h-[80vh] overflow-y-auto">
+          {/* Champ honeypot anti-spam invisible */}
+          <div className="sr-only" aria-hidden="true">
+            <label htmlFor="report-website">Ne pas remplir</label>
+            <input
+              id="report-website"
+              type="text"
+              name="website"
+              tabIndex={-1}
+              autoComplete="off"
+              value={honeypot}
+              onChange={(e) => setHoneypot(e.target.value)}
+            />
+          </div>
           {error && (
             <div
               className={`rounded-2xl p-3.5 text-xs sm:text-sm flex items-start gap-2.5 border ${

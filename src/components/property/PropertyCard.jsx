@@ -157,6 +157,8 @@ export default function PropertyCard({
           <img
             src={activeImageUrl}
             alt={property?.title || 'Annonce immobilière IMOYA'}
+            width={400}
+            height={224}
             onError={() => {
               if (!imageError) setImageError(true);
             }}
@@ -165,9 +167,9 @@ export default function PropertyCard({
             decoding="async"
           />
         ) : (
-          <div className="w-full h-full flex flex-col items-center justify-center bg-gradient-to-br from-[#F8F6F0] to-[#E7E8E3] text-slate-400">
+          <div className="w-full h-full flex flex-col items-center justify-center bg-gradient-to-br from-[#F8F6F0] to-[#E7E8E3] text-slate-600">
             <ImageOff className="w-7 h-7 sm:w-10 sm:h-10 mb-1 sm:mb-2 stroke-[1.5]" />
-            <span className="text-[10px] sm:text-[11px] font-medium text-slate-400">Photo indisponible</span>
+            <span className="text-[10px] sm:text-[11px] font-medium text-slate-600">Photo indisponible</span>
           </div>
         )}
 

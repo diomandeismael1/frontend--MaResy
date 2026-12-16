@@ -1,7 +1,7 @@
 import { useState, useEffect, useMemo } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
-import { useSearchParams } from 'react-router-dom';
-import { Map, Building, RotateCcw, ChevronLeft, ChevronRight, LayoutGrid, Zap } from 'lucide-react';
+import { useSearchParams, Link } from 'react-router-dom';
+import { Map, Building, RotateCcw, ChevronLeft, ChevronRight, LayoutGrid, Zap, PlusCircle, ShieldCheck } from 'lucide-react';
 
 // Composants unifiés
 import UnifiedPropertyMap from '../components/property/UnifiedPropertyMap';
@@ -125,6 +125,15 @@ export default function Home() {
 
   // État Redux unifié
   const { items = [], loading, error } = useSelector((state) => state.properties);
+  const { isAuthenticated, user } = useSelector((state) => state.auth);
+  const isHostUser =
+    isAuthenticated &&
+    user &&
+    ['residence_owner', 'rental_owner', 'agency', 'real_estate_company', 'seller', 'host', 'individual_host'].includes(
+      user.role
+    );
+  const primaryCtaTo = isHostUser ? '/addproperty' : '/register/owner';
+  const primaryCtaLabel = isHostUser ? 'Publier une nouvelle annonce' : 'Publier un bien gratuitement';
 
   // Synchronisation backend lors du changement d'onglet ou lors du rafraîchissement (pull-to-refresh)
   useEffect(() => {
@@ -290,14 +299,37 @@ export default function Home() {
 
       <div className="max-w-7xl mx-auto px-2 sm:px-6 lg:px-8 py-4 sm:py-6">
 
+      {/* ── BANDEAU HERO & CTA PRINCIPAL CLAIR AU-DESSUS DE LA LIGNE DE FLOTTAISON ── */}
+      <section
+        aria-label="Appel à l'action principal"
+        className="mb-6 rounded-2xl bg-gradient-to-r from-[#0E2E26] via-[#123C32] to-[#1A4E41] text-[#F8F6F0] border border-[#E5C78B]/30 px-4 py-4 sm:px-6 sm:py-5 shadow-md flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4"
+      >
+        <div className="space-y-1 min-w-0">
+          <div className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[#E5C78B]">
+            <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
+            <span>Annonces vérifiées en Côte d'Ivoire</span>
+          </div>
+          <p className="text-sm sm:text-base font-extrabold text-white leading-snug">
+            Trouvez votre logement idéal ou louez/vendez votre bien sans intermédiaire caché.
+          </p>
+        </div>
+        <Link
+          to={primaryCtaTo}
+          className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-[#E5C78B] hover:bg-[#d9b873] text-[#0E2E26] font-extrabold text-xs sm:text-sm shadow-sm transition shrink-0 whitespace-nowrap"
+        >
+          <PlusCircle className="w-4 h-4 shrink-0" />
+          <span>{primaryCtaLabel}</span>
+        </Link>
+      </section>
+
       {/* ── EN-TÊTE & COMMUTATEUR LISTE / CARTE ── */}
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-6">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-800 tracking-tight">
+          <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
             {headerInfo.title}
           </h1>
-          <p className="text-slate-500 text-sm mt-1">
-            <span className="font-semibold text-slate-700">{filteredProperties.length}</span>{' '}
+          <p className="text-slate-600 text-sm mt-1">
+            <span className="font-semibold text-slate-800">{filteredProperties.length}</span>{' '}
             {filteredProperties.length > 1 ? headerInfo.plural : headerInfo.singular} disponible
             {filteredProperties.length > 1 ? 's' : ''} selon vos critères
           </p>

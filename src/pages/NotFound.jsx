@@ -17,11 +17,13 @@ import {
   Ghost
 } from 'lucide-react';
 import useSeo from '../hooks/useSeo';
+import { useFeatureFlags } from '../hooks/useFeatureFlags';
 
 
 export default function NotFound() {
   const navigate = useNavigate();
   const { user } = useSelector((state) => state.auth);
+  const { monetizationEnabled } = useFeatureFlags();
 
   // Scroll to top on load
   useEffect(() => {
@@ -56,17 +58,17 @@ export default function NotFound() {
 
         {/* En-tête Badge 404 */}
         <div className="text-center mb-8">
-          <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-rose-100/80 border border-rose-200 text-rose-700 text-xs sm:text-sm font-semibold shadow-xs mb-4 animate-bounce">
-            <Ghost className="w-4 h-4 text-rose-600" />
-            <span>Avis de recherche : Page introuvable</span>
+          <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-[#123C32]/10 border border-[#123C32]/20 text-[#123C32] text-xs sm:text-sm font-semibold shadow-xs mb-4">
+            <Ghost className="w-4 h-4 text-[#123C32]" />
+            <span>Page introuvable</span>
           </div>
 
           {/* Grand numéro 404 avec animation & illustration */}
           <div className="relative inline-block select-none my-2">
-            <h1 className="text-8xl sm:text-9xl md:text-[11rem] font-black tracking-tighter text-transparent bg-clip-text bg-gradient-to-r from-rose-500 via-rose-600 to-amber-500 drop-shadow-sm leading-none">
+            <h1 className="text-8xl sm:text-9xl md:text-[11rem] font-black tracking-tighter text-transparent bg-clip-text bg-gradient-to-r from-[#0E2E26] via-[#123C32] to-[#28665A] drop-shadow-sm leading-none">
               404
             </h1>
-            <div className="absolute -top-3 -right-4 sm:-right-8 bg-amber-400 text-slate-900 text-xs font-black px-3 py-1 rounded-full shadow-md rotate-12 border-2 border-white flex items-center gap-1">
+            <div className="absolute -top-3 -right-4 sm:-right-8 bg-[#E5C78B] text-[#0E2E26] text-xs font-black px-3 py-1 rounded-full shadow-md rotate-12 border-2 border-white flex items-center gap-1">
               <Key className="w-3.5 h-3.5" />
               <span>Logement égaré</span>
             </div>
@@ -75,7 +77,7 @@ export default function NotFound() {
           {/* Titre et description principale */}
           <h2 className="text-2xl sm:text-3xl md:text-4xl font-extrabold text-slate-900 mt-2 mb-3 flex items-center justify-center gap-2">
             <span>Oups ! Cette porte ne mène nulle part</span>
-            <DoorOpen className="w-8 h-8 text-rose-500 shrink-0" />
+            <DoorOpen className="w-8 h-8 text-[#123C32] shrink-0" />
           </h2>
           <p className="max-w-2xl mx-auto text-sm sm:text-base text-slate-600 leading-relaxed">
             Même avec notre meilleur GPS immobilier, impossible de trouver cette pièce au cadastre.
@@ -89,11 +91,11 @@ export default function NotFound() {
           <Link
             id="notfound-home-button"
             to="/"
-            className="w-full sm:w-auto inline-flex items-center justify-center gap-3 bg-gradient-to-r from-rose-500 to-rose-600 hover:from-rose-600 hover:to-rose-700 text-white font-bold text-base px-8 py-3.5 rounded-2xl shadow-lg shadow-rose-500/25 hover:shadow-rose-500/40 hover:-translate-y-0.5 active:translate-y-0 active:scale-95 transition-all duration-200 group cursor-pointer"
+            className="w-full sm:w-auto inline-flex items-center justify-center gap-3 bg-[#123C32] hover:bg-[#0E2E26] text-white font-bold text-base px-8 py-3.5 rounded-2xl shadow-lg hover:-translate-y-0.5 active:translate-y-0 active:scale-95 transition-all duration-200 group cursor-pointer"
           >
-            <Home className="w-5 h-5 group-hover:scale-110 transition-transform" />
-            <span>Rentrer à la maison</span>
-            <Sparkles className="w-4 h-4 text-rose-200 animate-pulse" />
+            <Home className="w-5 h-5 text-[#E5C78B] group-hover:scale-110 transition-transform" />
+            <span>Retour à l'accueil</span>
+            <Sparkles className="w-4 h-4 text-[#E5C78B]" />
           </Link>
 
           {/* Bouton retour arrière */}
@@ -135,7 +137,7 @@ export default function NotFound() {
               <span>Comment ça marche</span>
             </Link>
 
-            {user?.role !== 'client' && (
+            {monetizationEnabled && user?.role !== 'client' && (
               <Link
                 to="/subscriptions"
                 className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold bg-white hover:bg-slate-50 text-slate-700 px-4 py-2 rounded-xl border border-slate-200/80 shadow-xs hover:border-slate-300 transition-all"

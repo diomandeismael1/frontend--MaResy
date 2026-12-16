@@ -1,14 +1,42 @@
 import { Link } from 'react-router-dom';
 import BrandLogo from '../common/BrandLogo';
-import { LockKeyhole, BookText, UserCheck, ShieldCheck } from 'lucide-react';
+import { LockKeyhole, BookText, UserCheck, ShieldCheck, Scale, Cookie } from 'lucide-react';
 import { useFeatureFlags } from '../../hooks/useFeatureFlags';
+import { openCookieSettings } from '../../utils/cookieConsent';
 
 export default function Footer() {
   const year = new Date().getFullYear();
   const { monetizationEnabled } = useFeatureFlags();
 
   return (
-    <footer className="hidden md:block bg-[#0E2E26] text-slate-300 mt-auto border-t border-[#1C4D41] pb-safe">
+    <>
+    {/* Barre légale compacte sur mobile (au-dessus de BottomNav) */}
+    <footer className="md:hidden bg-[#0E2E26] text-slate-200 border-t border-[#1C4D41] px-4 pt-5 pb-24 text-xs">
+      <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-2">
+        <Link to="/mentions-legales" className="hover:text-[#E5C78B] transition-colors">
+          Mentions légales
+        </Link>
+        <span aria-hidden="true">·</span>
+        <Link to="/confidentialite" className="hover:text-[#E5C78B] transition-colors">
+          Confidentialité
+        </Link>
+        <span aria-hidden="true">·</span>
+        <Link to="/cgu" className="hover:text-[#E5C78B] transition-colors">
+          CGU
+        </Link>
+        <span aria-hidden="true">·</span>
+        <button
+          type="button"
+          onClick={openCookieSettings}
+          className="hover:text-[#E5C78B] transition-colors cursor-pointer"
+        >
+          Cookies
+        </button>
+      </div>
+      <p className="text-center text-slate-300 mt-3">© {year} IMOYA · Côte d'Ivoire</p>
+    </footer>
+
+    <footer className="hidden md:block bg-[#0E2E26] text-slate-200 mt-auto border-t border-[#1C4D41] pb-safe">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14">
         <div className="grid grid-cols-1 md:grid-cols-4 gap-10 mb-12">
           {/* COLONNE MARQUE & MISSION */}
@@ -16,7 +44,7 @@ export default function Footer() {
             <Link to="/" className="inline-block mb-4">
               <BrandLogo variant="light" size="md" showSlogan={true} />
             </Link>
-            <p className="text-sm leading-relaxed text-slate-300/80 mb-4">
+            <p className="text-sm leading-relaxed text-slate-200 mb-4">
               La référence immobilière en Côte d’Ivoire : résidences meublées d’exception, locations longue durée et ventes de biens & terrains avec sécurisation foncière (ACD).
             </p>
             <div className="flex items-center gap-2 text-xs text-[#E5C78B] font-medium">
@@ -127,25 +155,34 @@ export default function Footer() {
         </div>
 
         {/* LIGNE DE COPYRIGHT & MENTIONS LÉGALES */}
-        <div className="border-t border-[#1C4D41] pt-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-400">
+        <div className="border-t border-[#1C4D41] pt-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-200">
           <p>© {year} IMOYA. Tous droits réservés. L'immobilier à votre portée en Côte d'Ivoire.</p>
           <div className="flex flex-wrap items-center gap-3">
-            <Link to="/a-propos" className="hover:text-white transition-colors">
-              Expertise Fondateur
+            <Link to="/mentions-legales" className="flex items-center gap-1 hover:text-[#E5C78B] transition-colors">
+              <Scale className="w-3.5 h-3.5" /> Mentions légales
             </Link>
-            <span>·</span>
-            <Link to="/privacy" className="flex items-center gap-1 hover:text-white transition-colors">
+            <span aria-hidden="true">·</span>
+            <Link to="/confidentialite" className="flex items-center gap-1 hover:text-[#E5C78B] transition-colors">
               <LockKeyhole className="w-3.5 h-3.5" /> Confidentialité
             </Link>
-            <span>·</span>
-            <Link to="/terms" className="flex items-center gap-1 hover:text-white transition-colors">
-              <BookText className="w-3.5 h-3.5" /> Conditions
+            <span aria-hidden="true">·</span>
+            <Link to="/cgu" className="flex items-center gap-1 hover:text-[#E5C78B] transition-colors">
+              <BookText className="w-3.5 h-3.5" /> CGU
             </Link>
-            <span>·</span>
+            <span aria-hidden="true">·</span>
+            <button
+              type="button"
+              onClick={openCookieSettings}
+              className="flex items-center gap-1 hover:text-[#E5C78B] transition-colors cursor-pointer"
+            >
+              <Cookie className="w-3.5 h-3.5" /> Gérer les cookies
+            </button>
+            <span aria-hidden="true">·</span>
             <span className="text-[#E5C78B] font-medium">🇨🇮 Abidjan · Côte d'Ivoire</span>
           </div>
         </div>
       </div>
     </footer>
+    </>
   );
 }

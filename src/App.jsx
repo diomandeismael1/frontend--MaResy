@@ -36,6 +36,7 @@ import MyBookings from './components/bookings/MyBookings'
 import HostBookings from './components/bookings/BookingHost'
 import PrivacyPolicy from './pages/PrivacyPolicy'
 import TermsOfService from './pages/TermsOfService'
+import LegalNotice from './pages/LegalNotice'
 import HowItWorksPage from './pages/HowItWorksPage'
 import SubscriptionsPage from './pages/SubscriptionsPage'
 import AdminDashboard from './pages/AdminDashboard'
@@ -51,7 +52,18 @@ import useSafeArea from './hooks/useSafeArea'
 import usePushNotifications from './hooks/usePushNotifications'
 import { FeatureFlagsProvider, useFeatureFlags } from './hooks/useFeatureFlags'
 import { ToastProvider } from './components/common/ToastProvider'
+import CookieConsentBanner from './components/common/CookieConsentBanner'
+import { trackPageView } from './utils/analytics'
 import './App.css'
+
+// Suivi d'audience SPA déclenché uniquement si l'utilisateur a accepté les cookies Analytics
+function AnalyticsRouteTracker() {
+  const location = useLocation();
+  useEffect(() => {
+    trackPageView(location.pathname + location.search);
+  }, [location.pathname, location.search]);
+  return null;
+}
 
 // Gestionnaire du bouton retour physique Android dans le contexte du BrowserRouter
 function AndroidBackButtonListener() {
@@ -92,7 +104,11 @@ function AppLayout() {
         <Route path="/rentals/:id" element={<RentalDetailPage />} />
         <Route path="/hosts/:id" element={<HostPublicProfilePage />} />
         <Route path="/terms" element={<TermsOfService />} />
+        <Route path="/cgu" element={<TermsOfService />} />
         <Route path="/privacy" element={<PrivacyPolicy />} />
+        <Route path="/confidentialite" element={<PrivacyPolicy />} />
+        <Route path="/mentions-legales" element={<LegalNotice />} />
+        <Route path="/legal" element={<LegalNotice />} />
         <Route
           path="/subscriptions"
           element={monetizationEnabled ? <SubscriptionsPage /> : <Navigate to="/dashboard" replace />}
@@ -274,7 +290,9 @@ function App() {
         <ToastProvider>
           <AndroidBackButtonListener />
           <PushNotificationsBootstrap />
+          <AnalyticsRouteTracker />
           <AppLayout />
+          <CookieConsentBanner />
         </ToastProvider>
       </FeatureFlagsProvider>
     </BrowserRouter>
