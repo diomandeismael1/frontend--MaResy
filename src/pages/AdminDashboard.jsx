@@ -23,11 +23,13 @@ import {
   AlertTriangle,
   Tag,
   Phone,
-  User
+  User,
+  Flag
 } from 'lucide-react';
 import api from '../services/api';
 import { formatPropertyPrice, getListingBadge, getPropertyCoverImage } from '../utils/propertyHelpers';
 import AdminPlansPage from './admin/AdminPlansPage';
+import AdminReportsTab from './admin/AdminReportsTab';
 
 const ROLES_MAP = {
   client: { label: 'Client', color: 'bg-blue-50 text-blue-700 border-blue-200' },
@@ -63,6 +65,8 @@ export default function AdminDashboard() {
   const [visits, setVisits] = useState([]);
   const [loadingVisits, setLoadingVisits] = useState(false);
   const [visitStatusFilter, setVisitStatusFilter] = useState('all');
+
+  const [reportsRefreshKey, setReportsRefreshKey] = useState(0);
 
   // Modales
   const [roleModalUser, setRoleModalUser] = useState(null);
@@ -329,6 +333,7 @@ export default function AdminDashboard() {
                 if (activeTab === 'properties') fetchProperties();
                 if (activeTab === 'bookings') fetchBookings();
                 if (activeTab === 'visits') fetchVisits();
+                if (activeTab === 'reports') setReportsRefreshKey((k) => k + 1);
               }}
               className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold border border-slate-700 transition cursor-pointer"
               title="Rafraîchir les données"
@@ -356,6 +361,13 @@ export default function AdminDashboard() {
               { id: 'properties', label: 'Annonces & Modération', icon: Building, count: stats?.properties?.total },
               { id: 'bookings', label: 'Réservations', icon: Calendar, count: stats?.bookings?.total },
               { id: 'visits', label: 'Demandes de Visite', icon: Clock, count: stats?.visits?.total },
+              {
+                id: 'reports',
+                label: 'Signalements',
+                icon: Flag,
+                count: stats?.reports?.pending ?? 0,
+                isAlert: (stats?.reports?.pending || 0) > 0
+              },
               { id: 'plans', label: 'Plans & Tarifs', icon: Tag, count: stats?.subscriptions?.active }
             ].map((tab) => {
               const Icon = tab.icon;
@@ -375,7 +387,11 @@ export default function AdminDashboard() {
                   {tab.count !== undefined && (
                     <span
                       className={`text-[11px] px-1.5 py-0.2 rounded-md ${
-                        isActive ? 'bg-white/20 text-white' : 'bg-slate-800 text-slate-400'
+                        isActive
+                          ? 'bg-white/20 text-white'
+                          : tab.isAlert
+                          ? 'bg-amber-500/20 text-amber-300 border border-amber-500/40 font-black'
+                          : 'bg-slate-800 text-slate-400'
                       }`}
                     >
                       {tab.count}
@@ -1027,7 +1043,16 @@ export default function AdminDashboard() {
           </div>
         )}
 
-        {/* 6. ONGLET GESTION DES PLANS & TARIFS */}
+        {/* 6. ONGLET SIGNALEMENTS D'OFFRES */}
+        {activeTab === 'reports' && (
+          <AdminReportsTab
+            onNotify={showToast}
+            onStatsChange={fetchStats}
+            refreshKey={reportsRefreshKey}
+          />
+        )}
+
+        {/* 7. ONGLET GESTION DES PLANS & TARIFS */}
         {activeTab === 'plans' && (
           <AdminPlansPage embedded={true} />
         )}

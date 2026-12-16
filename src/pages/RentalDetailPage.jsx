@@ -7,6 +7,7 @@ import VisitRequestModal from '../components/rental_property/VisitRequestModal';
 import EditRentalModal from '../components/rental_property/EditRentalModal';
 import ImageManagerModal from '../components/common/ImageManagerModal';
 import BoostModal from '../components/property/BoostModal';
+import ReportOfferModal from '../components/property/ReportOfferModal';
 import BoostCountdown from '../components/properties/BoostCountdown';
 import { useFeatureFlags } from '../hooks/useFeatureFlags';
 import useSeo from '../hooks/useSeo';
@@ -47,6 +48,7 @@ import {
   Sofa,
   FileText,
   CheckCircle2,
+  Flag,
 } from 'lucide-react';
 
 // Mappage des icônes pour les aménagements/équipements de location
@@ -85,6 +87,7 @@ export default function RentalDetailPage() {
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [isPhotosModalOpen, setIsPhotosModalOpen] = useState(false);
   const [isBoostModalOpen, setIsBoostModalOpen] = useState(false);
+  const [isReportModalOpen, setIsReportModalOpen] = useState(false);
 
   // Auth & Permissions
   const { user, isAuthenticated } = useSelector((state) => state.auth);
@@ -282,6 +285,19 @@ export default function RentalDetailPage() {
             <Calendar className="w-3.5 h-3.5 shrink-0" />
             <span>Planifier une visite</span>
           </button>
+
+          {!isOwner && (
+            <button
+              type="button"
+              onClick={() => setIsReportModalOpen(true)}
+              title="Signaler cette offre"
+              aria-label="Signaler cette offre"
+              className="inline-flex items-center gap-1.5 h-9 px-2.5 sm:px-3 rounded-xl bg-slate-100 hover:bg-amber-50 text-slate-600 hover:text-amber-700 text-xs font-semibold transition active:scale-95 cursor-pointer"
+            >
+              <Flag className="w-3.5 h-3.5 shrink-0" />
+              <span className="hidden lg:inline">Signaler</span>
+            </button>
+          )}
 
           {isOwner && (
             <>
@@ -767,6 +783,13 @@ export default function RentalDetailPage() {
           fetchRental();
         }}
         property={rental}
+      />
+
+      <ReportOfferModal
+        isOpen={isReportModalOpen}
+        onClose={() => setIsReportModalOpen(false)}
+        offerId={rental?.id || id}
+        offerTitle={rental?.title}
       />
     </div>
   );

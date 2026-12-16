@@ -7,6 +7,7 @@ import BookingModal from '../components/bookings/BookingModal';
 import ImageManagerModal from '../components/common/ImageManagerModal';
 import VisitRequestModal from '../components/rental_property/VisitRequestModal';
 import BoostModal from '../components/property/BoostModal';
+import ReportOfferModal from '../components/property/ReportOfferModal';
 import BoostCountdown from '../components/properties/BoostCountdown';
 import { useFeatureFlags } from '../hooks/useFeatureFlags';
 import useSeo from '../hooks/useSeo';
@@ -17,7 +18,7 @@ import { getPropertyImages } from '../utils/propertyHelpers';
 import {
   Camera, Pencil, Heart, MapPin, Maximize2, FileText, Zap, BedDouble, ShowerHead, Car, Users,
   Calendar, ShieldCheck, ExternalLink, MessageCircle, ChevronLeft, ChevronRight, Sparkles, Wifi,
-  Wind, Tv, Utensils, Share2, Clock, BadgeCheck, Clapperboard, Play, X, Grid2x2, Check,
+  Wind, Tv, Utensils, Share2, Clock, BadgeCheck, Clapperboard, Play, X, Grid2x2, Check, Flag,
 } from 'lucide-react';
 
 /* -------------------------------------------------------------------------- */
@@ -96,6 +97,7 @@ export default function PropertyDetailPage() {
   const [isVisitModalOpen, setIsVisitModalOpen] = useState(false);
   const [isPhotosModalOpen, setIsPhotosModalOpen] = useState(false);
   const [isBoostModalOpen, setIsBoostModalOpen] = useState(false);
+  const [isReportModalOpen, setIsReportModalOpen] = useState(false);
 
   const { user, isAuthenticated } = useSelector((state) => state.auth);
   const favorites = useSelector((state) => state.favorites?.favorites || []);
@@ -446,6 +448,18 @@ export default function PropertyDetailPage() {
             <button onClick={handleShare} title="Partager" aria-label="Partager cette annonce" className={roundBtn}>
               <Share2 className="w-4 h-4" />
             </button>
+            {!isOwner && (
+              <button
+                type="button"
+                onClick={() => setIsReportModalOpen(true)}
+                title="Signaler cette offre"
+                aria-label="Signaler cette offre"
+                className="inline-flex items-center gap-1.5 h-9 px-2.5 sm:px-3 rounded-xl bg-slate-100 hover:bg-amber-50 text-slate-600 hover:text-amber-700 text-xs font-semibold transition active:scale-95 cursor-pointer"
+              >
+                <Flag className="w-3.5 h-3.5 shrink-0" />
+                <span className="hidden lg:inline">Signaler</span>
+              </button>
+            )}
             <button
               onClick={handleToggleFavorite}
               aria-label={isFavorite ? 'Retirer des favoris' : 'Ajouter aux favoris'}
@@ -925,6 +939,13 @@ export default function PropertyDetailPage() {
           fetchProperty();
         }}
         property={property}
+      />
+
+      <ReportOfferModal
+        isOpen={isReportModalOpen}
+        onClose={() => setIsReportModalOpen(false)}
+        offerId={property?.id || id}
+        offerTitle={property?.title}
       />
     </div>
   );
