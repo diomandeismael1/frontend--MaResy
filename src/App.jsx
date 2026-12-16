@@ -46,6 +46,7 @@ import EditPropertyPage from './pages/EditPropertyPage'
 import BookingDeepLinkPage from './pages/BookingDeepLinkPage'
 import VisitDeepLinkPage from './pages/VisitDeepLinkPage'
 import NotificationsPage from './pages/NotificationsPage'
+import PaymentReturnPage from './pages/PaymentReturnPage'
 import NotFound from './pages/NotFound'
 import useAndroidBackHandler from './hooks/useAndroidBackHandler'
 import useSafeArea from './hooks/useSafeArea'
@@ -148,6 +149,11 @@ function AppLayout() {
         <Route path="/notifications" element={
           <ProtectedRoute>
             <NotificationsPage />
+          </ProtectedRoute>
+        } />
+        <Route path="/payment/return" element={
+          <ProtectedRoute>
+            <PaymentReturnPage />
           </ProtectedRoute>
         } />
 

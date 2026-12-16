@@ -21,6 +21,7 @@ import {
   Tag
 } from 'lucide-react';
 import api from '../../services/api';
+import { createSubscriptionCheckout } from '../../services/saspayApi';
 
 export default function SubscriptionPlans({ onSubscriptionChange, showEnterpriseToggle = true }) {
   const navigate = useNavigate();
@@ -275,46 +276,25 @@ export default function SubscriptionPlans({ onSubscriptionChange, showEnterprise
     setPaymentSuccess(false);
   };
 
-  // Validation du paiement Mobile Money
+  // Validation du paiement via Checkout hébergé SasPay (Mobile Money & Carte)
   const handleConfirmMobileMoneyPayment = async () => {
     if (!selectedPlanForPayment) return;
     setIsProcessing(true);
     setPaymentError(null);
 
     try {
-      const response = await api.post('/subscriptions/subscribe', {
-        plan_code: selectedPlanForPayment.code,
-        payment_method: selectedProvider,
-        phone_number: phoneNumber,
-      });
-
-      const { provider_reference, checkout_url } = response.data;
-
-      // Simulation automatique pour le développement / test
-      // Permet de valider immédiatement le webhook sans attendre de webhook externe réel
-      const simResponse = await api.post('/subscriptions/simulate-payment', {
-        provider_reference: provider_reference,
-        status: 'SUCCESS',
-      });
-
-      if (simResponse.status === 200) {
-        setPaymentSuccess(true);
-        // Rafraîchir immédiatement l'utilisateur dans Redux (crédits de boost et rôle)
-        dispatch(fetchMe());
-        setTimeout(async () => {
-          setIsProcessing(false);
-          setSelectedPlanForPayment(null);
-          await fetchSubscriptionData();
-          if (onSubscriptionChange) {
-            onSubscriptionChange(selectedPlanForPayment, simResponse.data);
-          }
-        }, 1500);
+      const data = await createSubscriptionCheckout(selectedPlanForPayment.code);
+      if (data?.checkout_url) {
+        window.location.assign(data.checkout_url);
+        return;
       }
+      setPaymentError("La passerelle SasPay n'a pas renvoyé d'URL de paiement.");
+      setIsProcessing(false);
     } catch (err) {
-      console.error('Erreur souscription:', err);
+      console.error('Erreur souscription SasPay:', err);
       setPaymentError(
         err.response?.data?.error ||
-        "Impossible d'initialiser le paiement Mobile Money. Veuillez réessayer."
+        "Impossible d'initialiser le paiement SasPay. Veuillez réessayer."
       );
       setIsProcessing(false);
     }
