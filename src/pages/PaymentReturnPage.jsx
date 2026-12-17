@@ -8,6 +8,7 @@ import useSeo from '../hooks/useSeo';
 
 const MAX_AUTO_POLLS = 6;
 const POLL_INTERVAL_MS = 4000;
+const refreshedTransactions = new Set();
 
 export default function PaymentReturnPage() {
   const [searchParams] = useSearchParams();
@@ -41,7 +42,8 @@ export default function PaymentReturnPage() {
       setStatus(nextStatus);
       setTransaction(data?.transaction || null);
 
-      if (nextStatus === 'SUCCESS') {
+      if (nextStatus === 'SUCCESS' && !refreshedTransactions.has(txId)) {
+        refreshedTransactions.add(txId);
         dispatch(fetchMe());
       }
       return nextStatus;

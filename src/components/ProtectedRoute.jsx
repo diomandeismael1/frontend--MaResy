@@ -8,7 +8,9 @@ export default function ProtectedRoute({ children, role, allowedRoles, redirectT
   const { user, loading, isCheckingAuth } = useSelector((s) => s.auth);
   const location = useLocation();
 
-  if (loading || isCheckingAuth) {
+  // N'afficher l'écran de blocage que lors de la vérification initiale (aucun utilisateur encore hydraté).
+  // Un rafraîchissement en arrière-plan (dispatch(fetchMe())) ne doit jamais démonter la page active.
+  if (!user && (loading || isCheckingAuth)) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-slate-50">
         <div className="flex flex-col items-center gap-3">
