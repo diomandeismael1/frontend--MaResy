@@ -128,14 +128,14 @@ export default function Login() {
           {/* EMAIL OU TÉLÉPHONE WHATSAPP */}
           <div>
             <label htmlFor="login-identifier" className="block text-sm font-medium text-slate-700 mb-2">
-              Email ou numéro WhatsApp vérifié
+              Email ou numéro WhatsApp
             </label>
             <input
               id="login-identifier"
               type="text"
               name="identifier"
               autoComplete="username"
-              placeholder="ex. nom@domaine.ci ou +225 07 00 00 00 00"
+              placeholder="e-mail ou +225 07 00 00 00 00"
               value={formData.identifier}
               onChange={handleChange}
               required
