@@ -20,7 +20,7 @@ export default function Login() {
   const redirectTarget = searchParams.get('redirect') || fromStateUrl || '/';
 
   const [formData, setFormData] = useState({
-    email: '',
+    identifier: '',
     password: '',
   });
   const [resendMessage, setResendMessage] = useState('');
@@ -57,7 +57,7 @@ export default function Login() {
     setResending(true);
     try {
       const res = await import('../services/api').then(({ default: api }) =>
-        api.post('/auth/resend-verification', { email: formData.email })
+        api.post('/auth/resend-verification', { email: formData.identifier })
       );
       setResendMessage(res.data.message);
     } catch {
@@ -110,7 +110,11 @@ export default function Login() {
             </p>
             <button
               type="button"
-              onClick={() => navigate(`/verify-otp?email=${encodeURIComponent(formData.email)}`)}
+              onClick={() => {
+                const val = formData.identifier.trim();
+                const param = val.includes('@') ? `email=${encodeURIComponent(val)}` : `phone=${encodeURIComponent(val)}`;
+                navigate(`/verify-otp?${param}`);
+              }}
               className="w-full mt-1.5 bg-[#123C32] hover:bg-[#28665A] text-white py-2.5 px-4 rounded-xl font-bold transition flex items-center justify-center gap-2 shadow-sm"
             >
               <span>Saisir mon code de vérification WhatsApp</span>
@@ -121,19 +125,21 @@ export default function Login() {
 
         {/* FORM */}
         <form onSubmit={handleSubmit} className="space-y-5">
-          {/* EMAIL */}
+          {/* EMAIL OU TÉLÉPHONE WHATSAPP */}
           <div>
-            <label className="block text-sm font-medium text-slate-700 mb-2">
-              Email
+            <label htmlFor="login-identifier" className="block text-sm font-medium text-slate-700 mb-2">
+              Email ou numéro WhatsApp vérifié
             </label>
             <input
-              type="email"
-              name="email"
-              placeholder="Votre email"
-              value={formData.email}
+              id="login-identifier"
+              type="text"
+              name="identifier"
+              autoComplete="username"
+              placeholder="ex. nom@domaine.ci ou +225 07 00 00 00 00"
+              value={formData.identifier}
               onChange={handleChange}
               required
-              className="w-full border border-slate-200 rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-rose-400"
+              className="w-full border border-slate-200 rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-[#123C32]/30"
             />
           </div>
 

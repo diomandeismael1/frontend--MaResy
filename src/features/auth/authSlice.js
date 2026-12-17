@@ -6,10 +6,12 @@ import { unregisterDevice } from '../../services/pushNotifications';
 // Connexion utilisateur (persistance hybride @capacitor/preferences + localStorage + cookies HTTP-Only)
 export const loginUser = createAsyncThunk(
   'auth/login',
-  async ({ email, password }, { rejectWithValue }) => {
+  async ({ identifier, email, password }, { rejectWithValue }) => {
     try {
+      const loginId = (identifier ?? email ?? '').trim();
       const res = await api.post('/auth/login', {
-        email,
+        identifier: loginId,
+        email: loginId,
         password,
       });
 
