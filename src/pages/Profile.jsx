@@ -70,6 +70,97 @@ const formatDateFR = (dateStr) => {
   }
 };
 
+// Calcul du temps restant avant expiration d'un forfait
+const getSubscriptionRemainingInfo = (expiresAtStr, nowMs = Date.now()) => {
+  if (!expiresAtStr) {
+    return {
+      hasExpiry: false,
+      expired: false,
+      label: 'Sans date d’expiration',
+      shortLabel: 'Illimité',
+      urgency: 'neutral',
+      daysLeft: null,
+    };
+  }
+
+  // Normalisation ISO (si date naive UTC sans 'Z', on la traite en UTC)
+  const normalized =
+    typeof expiresAtStr === 'string' && !/[zZ]|[+-]\d{2}:\d{2}$/.test(expiresAtStr)
+      ? `${expiresAtStr}Z`
+      : expiresAtStr;
+  const expiryTime = new Date(normalized).getTime();
+  if (Number.isNaN(expiryTime)) {
+    return {
+      hasExpiry: false,
+      expired: false,
+      label: 'Date inconnue',
+      shortLabel: 'N/A',
+      urgency: 'neutral',
+      daysLeft: null,
+    };
+  }
+
+  const diffMs = expiryTime - nowMs;
+  if (diffMs <= 0) {
+    return {
+      hasExpiry: true,
+      expired: true,
+      label: 'Forfait expiré',
+      shortLabel: 'Expiré',
+      urgency: 'danger',
+      daysLeft: 0,
+    };
+  }
+
+  const totalMinutes = Math.floor(diffMs / 60000);
+  const days = Math.floor(totalMinutes / (60 * 24));
+  const hours = Math.floor((totalMinutes % (60 * 24)) / 60);
+  const minutes = totalMinutes % 60;
+
+  let label = '';
+  let shortLabel = '';
+  if (days >= 1) {
+    const dUnit = days > 1 ? 'jours' : 'jour';
+    label = hours > 0 ? `${days} ${dUnit} ${hours} h` : `${days} ${dUnit}`;
+    shortLabel = `${days} j restant${days > 1 ? 's' : ''}`;
+  } else if (hours >= 1) {
+    label = minutes > 0 ? `${hours} h ${minutes} min` : `${hours} h`;
+    shortLabel = `${hours} h restantes`;
+  } else {
+    label = minutes > 0 ? `${minutes} min` : "Moins d'1 min";
+    shortLabel = label;
+  }
+
+  return {
+    hasExpiry: true,
+    expired: false,
+    label,
+    shortLabel,
+    urgency: days <= 5 ? 'warning' : 'ok',
+    daysLeft: days,
+  };
+};
+
+// Libellé du forfait actif à partir du code ou du nom
+const getPlanDisplayName = (quotaInfo, user) => {
+  if (quotaInfo?.plan?.name) return quotaInfo.plan.name;
+  if (user?.subscription?.plan?.name) return user.subscription.plan.name;
+  const code = (
+    quotaInfo?.plan?.code ||
+    quotaInfo?.plan_type ||
+    user?.plan_type ||
+    user?.subscription?.plan?.code ||
+    'free'
+  ).toLowerCase();
+  const labels = {
+    free: 'Plan Gratuit',
+    starter: 'Forfait Starter',
+    pro: 'Forfait Pro',
+    enterprise: 'Forfait Entreprise',
+  };
+  return labels[code] || `Forfait ${code}`;
+};
+
 // Libellé convivial selon le rôle utilisateur
 const getRoleLabel = (role) => {
   switch (role) {
@@ -146,6 +237,7 @@ export default function Profile() {
   const [visitsCount, setVisitsCount] = useState(0);
   const [quotaInfo, setQuotaInfo] = useState(null);
   const [boostCredits, setBoostCredits] = useState(user?.boost_credits ?? 0);
+  const [nowTick, setNowTick] = useState(() => Date.now());
   const [favoriteFilter, setFavoriteFilter] = useState('all'); // 'all' | 'properties' | 'rentals'
   const [activeSection, setActiveSection] = useState('overview'); // 'overview' | 'bookings' | 'portfolio' | 'favorites' | 'support'
 
@@ -260,6 +352,13 @@ export default function Profile() {
         .catch(() => setBoostCredits(user?.boost_credits ?? 0));
     }
   }, [user?.id, isHost]);
+
+  // Mise à jour du compte à rebours d'expiration du forfait chaque minute
+  useEffect(() => {
+    if (!isHost) return undefined;
+    const timer = setInterval(() => setNowTick(Date.now()), 60000);
+    return () => clearInterval(timer);
+  }, [isHost]);
 
   // Déclencheur du boost d'un bien
   const handleOpenBoostSelector = () => {
@@ -479,25 +578,57 @@ export default function Profile() {
                     <span>{user.is_verified ? 'Identité vérifiée' : 'Compte actif'}</span>
                   </span>
 
-                  {/* Badge Forfait Hôte */}
-                  {(() => {
-                    const pCode =
-                      quotaInfo?.plan?.code || user?.subscription?.plan?.code || 'free';
-                    if (pCode === 'pro') {
-                      return (
-                        <span className="inline-flex items-center text-xs font-extrabold px-3 py-1 rounded-full bg-[#123C32] text-[#E5C78B]">
-                          <ShieldCheck className="w-3.5 h-3.5 mr-1" /> Agence Pro Certifiée
+                  {/* Badge Forfait Hôte & Temps restant */}
+                  {isHost && (() => {
+                    const pCode = (
+                      quotaInfo?.plan?.code ||
+                      quotaInfo?.plan_type ||
+                      user?.plan_type ||
+                      user?.subscription?.plan?.code ||
+                      'free'
+                    ).toLowerCase();
+                    const pName = getPlanDisplayName(quotaInfo, user);
+                    const expiresAt =
+                      quotaInfo?.plan_expires_at ||
+                      quotaInfo?.subscription?.expires_at ||
+                      user?.plan_expires_at ||
+                      user?.subscription?.expires_at ||
+                      null;
+                    const remaining = getSubscriptionRemainingInfo(expiresAt, nowTick);
+
+                    const badgeStyle =
+                      pCode === 'pro' || pCode === 'enterprise'
+                        ? 'bg-[#123C32] text-[#E5C78B]'
+                        : pCode === 'starter'
+                        ? 'bg-[#E5C78B]/30 text-[#123C32] border border-[#E5C78B]'
+                        : 'bg-slate-100 text-slate-700 border border-slate-200';
+
+                    return (
+                      <>
+                        <span className={`inline-flex items-center text-xs font-extrabold px-3 py-1 rounded-full ${badgeStyle}`}>
+                          {pCode === 'pro' || pCode === 'enterprise' ? (
+                            <ShieldCheck className="w-3.5 h-3.5 mr-1" />
+                          ) : (
+                            <Sparkles className="w-3.5 h-3.5 mr-1" />
+                          )}
+                          {pName}
                         </span>
-                      );
-                    }
-                    if (pCode === 'starter') {
-                      return (
-                        <span className="inline-flex items-center text-xs font-extrabold px-3 py-1 rounded-full bg-[#E5C78B]/30 text-[#123C32] border border-[#E5C78B]">
-                          <Sparkles className="w-3.5 h-3.5 mr-1" /> Forfait Starter Actif
-                        </span>
-                      );
-                    }
-                    return null;
+                        {remaining.hasExpiry && (
+                          <span
+                            className={`inline-flex items-center gap-1 text-xs font-extrabold px-3 py-1 rounded-full border ${
+                              remaining.expired
+                                ? 'bg-rose-50 text-rose-700 border-rose-200'
+                                : remaining.urgency === 'warning'
+                                ? 'bg-amber-50 text-amber-800 border-amber-200'
+                                : 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                            }`}
+                          >
+                            <Clock className="w-3.5 h-3.5" />
+                            <span>{remaining.shortLabel}</span>
+                          </span>
+                        )}
+                      </>
+                    );
                   })()}
                 </div>
 
@@ -645,6 +776,131 @@ export default function Profile() {
         {/* 2. CARTES DE STATISTIQUES & ACTIONS RAPIDES               */}
         {/* ========================================================= */}
         {activeSection === 'overview' && (
+          <div className="space-y-5">
+            {/* CARTE FORFAIT ACTIF & COMPTE À REBOURS (HÔTES) */}
+            {isHost && (() => {
+              const pCode = (
+                quotaInfo?.plan?.code ||
+                quotaInfo?.plan_type ||
+                user?.plan_type ||
+                user?.subscription?.plan?.code ||
+                'free'
+              ).toLowerCase();
+              const pName = getPlanDisplayName(quotaInfo, user);
+              const expiresAt =
+                quotaInfo?.plan_expires_at ||
+                quotaInfo?.subscription?.expires_at ||
+                user?.plan_expires_at ||
+                user?.subscription?.expires_at ||
+                null;
+              const remaining = getSubscriptionRemainingInfo(expiresAt, nowTick);
+              const activeListings = quotaInfo?.current_active_listings ?? allUserProperties.length;
+              const maxListings =
+                quotaInfo?.plan?.max_active_listings ??
+                quotaInfo?.max_active_listings ??
+                user?.max_simultaneous_listings ??
+                5;
+
+              return (
+                <div className="bg-gradient-to-r from-[#0E2E26] via-[#123C32] to-[#1A4E41] text-[#F8F6F0] rounded-3xl p-5 sm:p-6 shadow-md border border-[#E5C78B]/30 flex flex-col lg:flex-row lg:items-center justify-between gap-5">
+                  <div className="flex items-start gap-4 min-w-0">
+                    <div className="w-12 h-12 rounded-2xl bg-[#E5C78B]/20 border border-[#E5C78B]/40 text-[#E5C78B] flex items-center justify-center shrink-0">
+                      {pCode === 'pro' || pCode === 'enterprise' ? (
+                        <ShieldCheck className="w-6 h-6" />
+                      ) : (
+                        <Sparkles className="w-6 h-6" />
+                      )}
+                    </div>
+                    <div className="min-w-0 space-y-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="text-[11px] font-bold uppercase tracking-wider text-[#E5C78B]">
+                          Forfait actif
+                        </span>
+                        <span
+                          className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-extrabold ${
+                            remaining.expired
+                              ? 'bg-rose-500/20 text-rose-200 border border-rose-400/40'
+                              : remaining.urgency === 'warning'
+                              ? 'bg-amber-500/20 text-amber-200 border border-amber-400/40'
+                              : 'bg-emerald-500/20 text-emerald-200 border border-emerald-400/40'
+                          }`}
+                        >
+                          <span
+                            className={`w-1.5 h-1.5 rounded-full ${
+                              remaining.expired
+                                ? 'bg-rose-400'
+                                : remaining.urgency === 'warning'
+                                ? 'bg-amber-400 animate-pulse'
+                                : 'bg-emerald-400 animate-pulse'
+                            }`}
+                          />
+                          {remaining.expired ? 'Expiré' : 'Actif'}
+                        </span>
+                      </div>
+
+                      <h2 className="text-xl sm:text-2xl font-black text-white truncate">
+                        {pName}
+                      </h2>
+
+                      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-200">
+                        <span>
+                          Annonces actives :{' '}
+                          <strong className="text-white">
+                            {activeListings}
+                            {maxListings < 99999 ? ` / ${maxListings}` : ''}
+                          </strong>
+                        </span>
+                        <span>•</span>
+                        <span>
+                          Crédits Boost : <strong className="text-[#E5C78B]">{boostCredits}</strong>
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Bloc Temps restant avant expiration + CTA */}
+                  <div className="flex flex-col sm:flex-row sm:items-center gap-3 lg:shrink-0">
+                    <div
+                      className={`rounded-2xl px-4 py-3 border ${
+                        remaining.expired
+                          ? 'bg-rose-950/60 border-rose-400/40'
+                          : remaining.urgency === 'warning'
+                          ? 'bg-amber-950/50 border-amber-400/40'
+                          : 'bg-white/10 border-white/15'
+                      }`}
+                    >
+                      <p className="text-[11px] font-bold uppercase tracking-wider text-slate-200 flex items-center gap-1.5">
+                        <Clock className="w-3.5 h-3.5 text-[#E5C78B]" />
+                        <span>Temps restant</span>
+                      </p>
+                      <p className="text-base sm:text-lg font-black text-white mt-0.5">
+                        {remaining.label}
+                      </p>
+                      {remaining.hasExpiry && (
+                        <p className="text-[11px] text-slate-300 mt-0.5">
+                          {remaining.expired ? 'Expiré le' : 'Expire le'} {formatDateFR(expiresAt)}
+                        </p>
+                      )}
+                    </div>
+
+                    {monetizationEnabled && (
+                      <Link
+                        to="/subscriptions"
+                        className="inline-flex items-center justify-center gap-2 px-4 py-3 rounded-2xl bg-[#E5C78B] hover:bg-[#d9b873] text-[#0E2E26] font-extrabold text-xs sm:text-sm transition shadow-sm whitespace-nowrap"
+                      >
+                        <span>
+                          {remaining.expired || pCode === 'free'
+                            ? 'Choisir un forfait'
+                            : 'Gérer / Renouveler'}
+                        </span>
+                        <ArrowRight className="w-4 h-4" />
+                      </Link>
+                    )}
+                  </div>
+                </div>
+              );
+            })()}
+
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
             {/* CARTE 1 : RÉSERVATIONS */}
             <Link
@@ -771,6 +1027,7 @@ export default function Profile() {
                 </p>
               </Link>
             )}
+          </div>
           </div>
         )}
 
